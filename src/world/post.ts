@@ -128,6 +128,9 @@ const shader = (fragmentShader: string, uniforms: Record<string, THREE.IUniform>
 
 /** [light7] Per tier: the scene target's size relative to the canvas, and its multisampling. */
 const RES = { high: 1, medium: 1, low: 0.68 } as const;
+/** [game16] medium on a high-density (phone) screen draws the scene at 85% and scales up smoothly: a quarter fewer pixels
+ * to shade, the difference too fine to see at 2x */
+const resOf = (t: 'high' | 'medium' | 'low', pr: number) => (t === 'medium' && pr >= 1.75 ? 0.85 : RES[t]);
 const MSAA = { high: 4, medium: 2, low: 0 } as const;
 
 export class Post {
@@ -162,7 +165,7 @@ export class Post {
   private dofShift = 1;
   constructor(private gl: THREE.WebGLRenderer, quality: 'low' | 'high' | 'medium') {
     this.tier = quality;
-    this.levels = quality === 'high' ? 6 : quality === 'medium' ? 5 : 4;
+    this.levels = quality === 'high' ? 6 : quality === 'medium' ? 4 : 3; // [game16] one bloom level fewer on medium and low
     this.dofShift = 2;
     this.ink = new Ink(gl, quality);
     this.mBright = shader(/* glsl */ `
@@ -344,7 +347,7 @@ export class Post {
   setTier(t: 'high' | 'medium' | 'low') {
     if (t === this.tier) return;
     this.tier = t;
-    this.levels = t === 'high' ? 6 : t === 'medium' ? 5 : 4;
+    this.levels = t === 'high' ? 6 : t === 'medium' ? 4 : 3;
     this.dofShift = 2;
     this.ink.setTier(t);
     this.w = -1;
@@ -363,7 +366,7 @@ export class Post {
   resize(W: number, H: number) {
     this.cssW = W; this.cssH = H;
     const pr = this.gl.getPixelRatio();
-    this.pixel = this.fixedPixel ?? 1 / RES[this.tier];
+    this.pixel = this.fixedPixel ?? 1 / resOf(this.tier, pr);
     const w = Math.max(64, Math.round((W * pr) / this.pixel)), h = Math.max(64, Math.round((H * pr) / this.pixel));
     if (this.rt && w === this.w && h === this.h && this.rt.samples === MSAA[this.tier]) return;
     this.w = w; this.h = h;

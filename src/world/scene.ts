@@ -50,6 +50,10 @@ export function deviceTier(): Tier {
  * [light7] The canvas's backing-store ratio: the full device resolution (up to 2x). The post chain draws the scene at
  * this size (smaller on the low tier) and composites straight onto it.
  */
+// [game16] scratch values for the per-frame code (no garbage every frame)
+const _H = new THREE.Vector3(), _top = new THREE.Vector3(), _foot = new THREE.Vector3(), _v = new THREE.Vector3(), _v2 = new THREE.Vector2(), _c = new THREE.Color();
+const DOWN = new THREE.Vector3(0, -1, 0), WARM_LAMP = new THREE.Color(0xffe8cc), MOON_BEAM = new THREE.Color(0.55, 0.68, 1);
+
 function canvasRatio(): number {
   return Math.min(typeof devicePixelRatio === 'number' && devicePixelRatio > 0 ? devicePixelRatio : 1, 2);
 }
@@ -664,7 +668,7 @@ export class Scene {
       this.raf = requestAnimationFrame(loop);
       const t = ms / 1000, dt = Math.min(0.05, this.last ? t - this.last : 0.016);
       this.last = t;
-      if (!this.paused) { this.step(dt); this.watchFrames(ms); }
+      if (!this.paused && !document.hidden) { this.step(dt); this.watchFrames(ms); } // [game16] nothing drawn while the page is hidden
     };
     this.raf = requestAnimationFrame(loop);
   }
@@ -761,7 +765,7 @@ export class Scene {
     // follow Pip round the living room (a calm lag, and only while he's in it)
     const o = this.owl.node.position, fy = FLOOR_Y.f1 * PX;
     const lx = o.x - HOUSE.x, lz = o.z - HOUSE.z;
-    if (this.owl.node.visible && Math.hypot(lx, lz) < R_IN * PX + 0.3 && o.y < fy + 2.2) this.pipL.lerp(new THREE.Vector2(lx, lz), 1 - Math.exp(-dt * 1.2));
+    if (this.owl.node.visible && Math.hypot(lx, lz) < R_IN * PX + 0.3 && o.y < fy + 2.2) this.pipL.lerp(_v2.set(lx, lz), 1 - Math.exp(-dt * 1.2));
     // back from the porch (after the morning landing, or a stroll): Pip hops in through the door when we're inside
     if (home && !this.outside && this.owlPlace === 'porch' && !this.trip && this.owl.pose === 'stand' && this.owl.node.visible) {
       if ((this.porchWait += dt) > 1.4) { this.porchWait = 0; this.walkIn(); }
@@ -811,7 +815,7 @@ export class Scene {
       this.scene.add(win, win.target, beam);
       this.insideLights = { win, beam };
     }
-    const L = this.insideLights, fy = FLOOR_Y.f1 * PX, H = new THREE.Vector3(HOUSE.x, 0, HOUSE.z);
+    const L = this.insideLights, fy = FLOOR_Y.f1 * PX, H = _H.set(HOUSE.x, 0, HOUSE.z);
     const flick = 0.94 + Math.sin(this.time * 11.3) * 0.03 + Math.sin(this.time * 6.1) * 0.03;
     // the hanging lantern makes a warm pool (lit even by day), and the open rooms' warm flood (for the oak seen from
     // outside) becomes a soft amber fill in front of Pip, as if off the floorboards (no extra lights: the same two lamps)
@@ -819,27 +823,27 @@ export class Scene {
     this.lantern.intensity = M.lerp(outLantern, (4.6 * day + 16 * night) * flick, k);
     this.lantern.decay = M.lerp(1.4, 2, k);
     this.lantern.distance = M.lerp(10, 14, k);
-    this.lantern.color.setHex(0xffc680).lerp(new THREE.Color(0xffe8cc), day * 0.6 * k); // [look12] a warm lamp pool, golden rather than orange
-    this.room.position.set(H.x, 2.6, H.z + 1.6).lerp(new THREE.Vector3(H.x + this.pipL.x * 0.8, fy + 1.5, H.z + Math.min(4.2, this.pipL.y + 2.4)), k);
+    this.lantern.color.setHex(0xffc680).lerp(WARM_LAMP, day * 0.6 * k); // [look12] a warm lamp pool, golden rather than orange
+    this.room.position.set(H.x, 2.6, H.z + 1.6).lerp(_v.set(H.x + this.pipL.x * 0.8, fy + 1.5, H.z + Math.min(4.2, this.pipL.y + 2.4)), k);
     this.room.intensity = M.lerp(1.4 + night * 9, 1.1 * day + 3.6 * night, k);
     this.room.distance = M.lerp(16, 6, k);
     this.room.decay = M.lerp(1.5, 1.6, k);
     // the beam comes in through the back window on the sun's side, falling across the floor towards the room's middle
     const right = this.sky.sunDir.x >= 0;
     const wa = right ? FACE * 19 : -FACE * 18, wr = R_IN * PX - 0.15;
-    const top = new THREE.Vector3(H.x + Math.sin(wa) * wr, fy + 2.3, H.z + Math.cos(wa) * wr);
-    const foot = new THREE.Vector3(H.x + (right ? 0.7 : -0.7), fy, H.z - 0.6);
+    const top = _top.set(H.x + Math.sin(wa) * wr, fy + 2.3, H.z + Math.cos(wa) * wr);
+    const foot = _foot.set(H.x + (right ? 0.7 : -0.7), fy, H.z - 0.6);
     const overcast = this.weather?.vis.overcast ?? 0;
     const sunny = day * (1 - overcast * 0.8) * Math.min(1, this.sky.sun.intensity * 0.6);
     const moon = THREE.MathUtils.smoothstep(night, 0.6, 0.95) * (1 - overcast) * 0.35;
-    L.win.color.setRGB(1, 0.88, 0.66).lerp(new THREE.Color(0.55, 0.68, 1), moon > sunny ? 1 : 0);
+    L.win.color.setRGB(1, 0.88, 0.66).lerp(MOON_BEAM, moon > sunny ? 1 : 0);
     L.win.position.copy(top);
     L.win.target.position.copy(foot);
     L.win.intensity = k * (sunny * 9 + moon * 5);
     const len = top.distanceTo(foot) * 1.15;
     L.beam.position.copy(top);
     L.beam.scale.set(1, len, 1);
-    L.beam.quaternion.setFromUnitVectors(new THREE.Vector3(0, -1, 0), foot.clone().sub(top).normalize());
+    L.beam.quaternion.setFromUnitVectors(DOWN, _v.copy(foot).sub(top).normalize());
     const bu = (L.beam.material as THREE.ShaderMaterial).uniforms;
     (bu.uCol.value as THREE.Color).copy(L.win.color);
     bu.uA.value = k * (sunny * 0.16 + moon * 0.1);
@@ -852,7 +856,7 @@ export class Scene {
     }
     // the lantern glass glows when its light is on; from inside, the window glass shows the sky, not the lamplight
     // that makes the windows glow gold from outside
-    this.house.panes.color.copy(this.paneBase).lerp(new THREE.Color(this.sky.hemi.color).multiplyScalar(0.3 + day * 0.25), k);
+    this.house.panes.color.copy(this.paneBase).lerp(_c.copy(this.sky.hemi.color).multiplyScalar(0.3 + day * 0.25), k);
     if (k > 0.01) {
       HOUSE_LOOK.glow.multiplyScalar(1 + k * day * 1.1);
       HOUSE_LOOK.pane.copy(this.house.panes.color);
@@ -983,7 +987,7 @@ export class Scene {
       // outside the windows melting into bokeh
       const ink = home && !shot ? 1 - this.outK : 0;
       if (ink > 0.001) {
-        const pd = this.owl.node.visible ? this.camera.position.distanceTo(this.owl.node.position.clone().add(new THREE.Vector3(0, 0.9, 0))) : c.dist * 0.8;
+        const pd = this.owl.node.visible ? this.camera.position.distanceTo(_v.copy(this.owl.node.position).setY(this.owl.node.position.y + 0.9)) : c.dist * 0.8;
         const g = this.post.grade, L = THREE.MathUtils.lerp;
         g.focus = L(g.focus, Math.min(pd, c.dist), ink);
         g.focusRange = L(g.focusRange, 1.5, ink);

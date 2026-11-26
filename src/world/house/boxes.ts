@@ -123,6 +123,36 @@ function cardMat(key: string, map: THREE.Texture, tint: string): THREE.MeshStand
 }
 const darkMat = new THREE.MeshStandardMaterial({ color: 0x2a1e14, roughness: 1 });
 const tapeMat = new THREE.MeshStandardMaterial({ color: 0xb07c44, roughness: 0.38, metalness: 0 });
+// [game16] the build view's cutaway dissolves the cardboard near the camera: the dark inside and the tape must go with it
+// (they were left floating as black squares and loose strips)
+patchCut(darkMat);
+patchCut(tapeMat);
+
+/**
+ * [game16] One draw per material instead of one per face: reorder a box's index so faces sharing a material sit
+ * together (a moving box was 32 draws, 32 more in the shadow pass; now 13).
+ */
+export function boxMesh(geo: THREE.BufferGeometry, faceMats: THREE.Material[]): THREE.Mesh {
+  const idx = geo.getIndex();
+  if (!idx) return new THREE.Mesh(geo, faceMats);
+  const uniq = [...new Set(faceMats)];
+  const src = idx.array as ArrayLike<number>, out: number[] = [];
+  geo.clearGroups();
+  const groups = (geo.userData.faceGroups as { start: number; count: number }[] | undefined) ?? [];
+  for (let m = 0; m < uniq.length; m++) {
+    const start = out.length;
+    faceMats.forEach((fm, f) => { if (fm !== uniq[m]) return; const g = groups[f]; for (let i = g.start; i < g.start + g.count; i++) out.push(src[i]); });
+    geo.addGroup(start, out.length - start, m);
+  }
+  geo.setIndex(out);
+  return new THREE.Mesh(geo, uniq);
+}
+/** a BoxGeometry that remembers its six face groups (for boxMesh) */
+function boxGeo(w: number, h: number, d: number): THREE.BoxGeometry {
+  const g = new THREE.BoxGeometry(w, h, d);
+  g.userData.faceGroups = g.groups.map((x) => ({ start: x.start, count: x.count }));
+  return g;
+}
 
 export function buildMovingBox(id: string): BoxModel {
   const root = new THREE.Group();
@@ -135,10 +165,11 @@ export function buildMovingBox(id: string): BoxModel {
   const side = cardMat('side', sideTex(), tint), flap = cardMat('flap', flapTex(), tint), front = new THREE.MeshStandardMaterial({ map: frontTex(id, label), color: new THREE.Color(tint).multiplyScalar(1.25), roughness: 0.92 });
   patchCut(front);
   // the body: front (label), back, sides, a dark inside seen when the flaps are open
-  const body = new THREE.Mesh(new THREE.BoxGeometry(BOX_W, BOX_H, BOX_D), [side, side, darkMat, side, front, front]);
+  const body = boxMesh(boxGeo(BOX_W, BOX_H, BOX_D), [side, side, darkMat, side, front, front]);
   body.position.y = BOX_H / 2;
-  const add = (o: THREE.Object3D, parent: THREE.Object3D = model) => { o.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) { m.castShadow = true; m.receiveShadow = true; } }); parent.add(o); return o; };
-  add(body);
+  // [game16] only the body casts a shadow (the flaps and tape sit inside its silhouette): 10 fewer shadow draws a box
+  const add = (o: THREE.Object3D, parent: THREE.Object3D = model, cast = false) => { o.traverse((n) => { const m = n as THREE.Mesh; if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; } }); parent.add(o); return o; };
+  add(body, model, true);
   // crushed corner edges: thin darker strips down the vertical edges
   const bones: Record<string, THREE.Object3D> = {};
   const flapSpec: [string, [number, number, number], [number, number, number], [number, number, number]][] = [
@@ -151,7 +182,7 @@ export function buildMovingBox(id: string): BoxModel {
     const b = new THREE.Group();
     b.name = name;
     b.position.set(...piv);
-    const m = new THREE.Mesh(new THREE.BoxGeometry(...size), [flap, flap, flap, darkMat, flap, flap]);
+    const m = boxMesh(boxGeo(...size), [flap, flap, flap, darkMat, flap, flap]);
     m.position.set(...off);
     add(m, b);
     add(b);

@@ -152,6 +152,7 @@ export class GlobeStage implements Stage {
 
   constructor(private renderer: THREE.WebGLRenderer, quality: 'high' | 'low' = 'high') {
     this.samples = quality === 'high' ? 4 : 0;
+    this.maxTex = quality === 'high' ? 8192 : 2048; // [game16] phones: the 4k Earth maps at 2k (a quarter of the GPU memory)
     this.camera.position.z = 1;
     const mk = (fs: string, u: Record<string, THREE.IUniform>) => new THREE.ShaderMaterial({ vertexShader: S.quadVS, fragmentShader: fs, uniforms: u, depthTest: false, depthWrite: false });
     this.m.bright = mk(S.brightFS, { tSrc: { value: null }, uTexel: { value: new THREE.Vector2() }, uThresh: { value: 1.0 } });
@@ -225,9 +226,17 @@ export class GlobeStage implements Stage {
 
   // -------------------------------------------------------------- assets
 
+  private maxTex = 8192;
   private texture(url: string, o: { srgb?: boolean; red?: boolean; repeat?: boolean } = {}): Promise<THREE.Texture> {
     return new Promise((res, rej) => {
       new THREE.TextureLoader().load(url, (t) => {
+        const im = t.image as HTMLImageElement;
+        if (im && im.width > this.maxTex && typeof document !== 'undefined') {
+          const k = this.maxTex / im.width, c = document.createElement('canvas');
+          c.width = this.maxTex; c.height = Math.max(1, Math.round(im.height * k));
+          const g = c.getContext('2d');
+          if (g) { g.imageSmoothingQuality = 'high'; g.drawImage(im, 0, 0, c.width, c.height); t.image = c; }
+        }
         t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
         if (o.red) t.format = THREE.RedFormat;
         t.wrapS = o.repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;

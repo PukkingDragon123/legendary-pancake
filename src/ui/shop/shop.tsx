@@ -17,8 +17,9 @@ import {
 } from '../../game/shop.ts';
 import { level, ownsEntry, save } from '../../game/store.ts';
 import { OwlPortrait } from '../chrome/livepip.tsx';
-import { Lodge } from '../../world/stages/lodge.ts';
-import { BEAVER_NAME } from '../../world/stages/beaver.ts';
+import type { Lodge } from '../../world/stages/lodge.ts'; // [game16] the lodge (and the beaver) load when the shop first opens
+
+const BEAVER_NAME = 'Barnaby';
 import { transition } from '../chrome/transition.ts';
 import { Px } from '../icons.tsx';
 import { haptic, toast, useTick } from '../kit.tsx';
@@ -126,22 +127,27 @@ export function Shop() {
 
   // the lodge: built on open, shown behind a transition
   useEffect(() => {
-    let b: Lodge | null = null;
-    try { b = new Lodge(deals.map((d) => ({ kind: d.kind, id: d.id }))); } catch (e) { console.warn('lodge failed', e); }
-    if (b && sc) {
-      const st = b;
-      st.attach(sc.renderer, sc as unknown as Parameters<Lodge['attach']>[1]);
-      void transition('leaves', () => { sc.setStage(st); });
-      st.onPick = (id) => onPick(id);
-      setStage(st);
-      stageRef.current = st;
-      setTimeout(() => st.act('wave'), 900);
-    }
+    let b: Lodge | null = null, live = true;
+    void import('../../world/stages/lodge.ts').then(({ Lodge: L }) => {
+      if (!live) return;
+      try { b = new L(dealsRef.current.map((d) => ({ kind: d.kind, id: d.id }))); } catch (e) { console.warn('lodge failed', e); }
+      if (b && sc) {
+        const st = b;
+        st.attach(sc.renderer, sc as unknown as Parameters<Lodge['attach']>[1]);
+        void transition('leaves', () => { if (live) sc.setStage(st); });
+        st.onPick = (id) => onPick(id);
+        setStage(st);
+        stageRef.current = st;
+        setTimeout(() => { if (live) st.act('wave'); }, 900);
+      }
+      if (import.meta.env.DEV) (window as unknown as { hhShop: { stage: unknown } }).hhShop.stage = b;
+    }).catch((e) => console.warn('lodge failed to load', e));
     const t = setTimeout(() => say(firstVisit() ? 'Welcome, *friend!* Tap a price tag to look closer, then *stamp* it to buy. Wishes are by the ~barrel!~' : pick(LINES.hello), 6000), 1100);
     const onResize = () => setLayout(isSide() ? 'side' : 'top');
     addEventListener('resize', onResize);
     if (import.meta.env.DEV) (window as unknown as { hhShop: unknown }).hhShop = { stage: b, open: (id: string) => openSeries(id), say, moment: rewardMoment, card: (c: string) => openCard(c), section: (x: Section) => go(x) };
     return () => {
+      live = false;
       clearTimeout(t);
       removeEventListener('resize', onResize);
       if (sc && b && sc.stage === b) sc.setStage(null);
