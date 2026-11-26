@@ -8,7 +8,7 @@ import type { BoxSpec } from '../gfx/box.ts';
 import {
   CELL, cellKey, FLOOR_IDS, floorCells, GN, R_IN, ROOM_H, slotOf, UNLOCK, WALL_SLOTS, wallSlotFree, type FloorId,
 } from '../world/house/plan.ts';
-import { progress } from './quests.ts';
+import { progress, track } from './quests.ts';
 import { edit, level, save, type Placed, type RoomState, type Save } from './store.ts';
 
 export type { FloorId, Placed, RoomState };
@@ -414,6 +414,7 @@ export function doPlace(fid: FloorId, p: Omit<Placed, 'uid'>, buy: boolean): { u
     else uid = placeFromInventory(x, fid, { ...p, on: fit.on })?.uid ?? '';
   });
   decorated();
+  if (uid) { track('place'); if (buy) track('buy'); }
   return { uid };
 }
 export function doFinish(fid: FloorId, kind: 'wall' | 'floor', finish: string): string | null {
@@ -423,11 +424,13 @@ export function doFinish(fid: FloorId, kind: 'wall' | 'floor', finish: string): 
     const pr = { coins: f.gems ? 0 : f.price, gems: f.gems ?? 0 };
     if (!canAfford(s, pr)) return pr.gems ? 'Not enough moon gems' : 'Not enough acorns';
     edit((x) => { pay(x, pr); x.owned.finishes.push(finish); setFinish(x, fid, kind, finish); });
+    track('buy');
   } else edit((x) => { setFinish(x, fid, kind, finish); });
   decorated();
+  track('finish');
   return null;
 }
-export function doOpenBox(id: string): Opened | null { let r: Opened | null = null; edit((s) => { r = openBox(s, id); }); return r; }
+export function doOpenBox(id: string): Opened | null { let r: Opened | null = null; edit((s) => { r = openBox(s, id); }); if (r) track('unbox'); return r; }
 export function doUnlock(fid: FloorId): boolean { let ok = false; edit((s) => { ok = unlockFloor(s, fid, level.value.level); }); return ok; }
 
 /** Every item placed anywhere, with its floor. */

@@ -161,7 +161,7 @@ export function BreatheSession() {
     const night = phase.value === 'sleeping';
     const reward = night ? 0 : first ? 20 : 5;
     edit((x) => { x.breath.sessions++; x.breath.minutes += minutes; x.breath.lastDay = today; x.coins += reward; x.xp += night ? 0 : 10; });
-    progress('breathe');
+    progress('breathe'); progress('breatheMin', minutes);
     if (reward) setTimeout(() => flyReward('acorn', reward * 3), 600);
     sound.play('bowl', { volume: night ? 0.35 : 0.6 });
     sc?.breathFx(null);

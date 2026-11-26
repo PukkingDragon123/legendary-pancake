@@ -3,6 +3,7 @@
 // facts, the souvenir turning in a glass case (the real 3D model), how the place opens (or "Explore tonight")
 // and its passport stamp.
 // [globe] OWNED BY THE GLOBE BUILDER.
+import { track } from '../../game/quests.ts';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { sound } from '../../audio/sound.ts';
 import { ITEM_BY_ID, type Area } from '../../game/catalog.ts';
@@ -67,6 +68,7 @@ export function PlaceView(p: { a: Area; shown: boolean; side: boolean; onBack: (
   const souv = a.souvenirs.map((id) => ({ id, name: ITEM_BY_ID[id]?.name ?? id, have: s.owned.items.includes(id), info: SOUVENIR_INFO[id] }));
   const cur = souv[Math.min(svi, souv.length - 1)];
 
+  useEffect(() => { track('visit'); }, [a.id]);
   useEffect(() => { setSvi(0); setLb(null); body.current?.scrollTo({ top: 0 }); const r = body.current?.querySelector('.gb-prints'); r?.scrollTo({ left: 0 }); }, [a.id]);
   useEffect(() => {
     if (!canvas.current) return;
@@ -78,6 +80,7 @@ export function PlaceView(p: { a: Area; shown: boolean; side: boolean; onBack: (
   const explore = () => {
     if (!open || isTonight) return;
     edit((x) => { x.area = a.id; });
+    track('explore');
     tap('ui_confirm');
     sound.play('reward_unlock', { volume: 0.3 });
     sound.play('owl_hoot', { volume: 0.25 });

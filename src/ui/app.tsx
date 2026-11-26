@@ -1,7 +1,9 @@
 // The app shell: HUD, dock, tonight's ticket, Pip's speech bubble, and whichever sheet, panel or
 // overlay is open. The 3D scene lives underneath on its own canvas.
 import { useEffect, useRef, useState } from 'preact/hooks';
-import { Ceremony, Dialogs, Flyers, QuestBoard } from './fx.tsx';
+import { Ceremony, Dialogs, Flyers } from './fx.tsx';
+import { QuestBoard } from './questboard.tsx';
+import { Tutorial } from './tutorial.tsx';
 import { bedtimeOf, phase } from '../game/night.ts';
 import { save } from '../game/store.ts';
 import { AREA } from '../game/catalog.ts';
@@ -149,6 +151,7 @@ export function App() {
       {ph === 'ringing' && <AlarmOverlay />}
       {ph === 'morning' && <Morning />}
       {!s.onboarded && ph === 'day' && <Intro />}
+      {s.onboarded && <Tutorial />}
       <Flyers />
       <Ceremony />
       <Dialogs />

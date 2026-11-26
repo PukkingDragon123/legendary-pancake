@@ -9,7 +9,9 @@ import { dayKey, edit, save, zones } from './game/store.ts';
 import { consumeLaunchAction, onSWMessage, registerSW } from './sleep/index.ts';
 import { App } from './ui/app.tsx';
 import { flyReward, watchLevel } from './ui/fx.tsx';
-import { progress } from './game/quests.ts';
+import { progress, track } from './game/quests.ts';
+import { installQuestWatch } from './ui/questwatch.ts';
+import { installTutorial } from './ui/tutorial.tsx';
 import { IcoAcorn, IcoCandle, IcoSparkle, IcoStone } from './ui/icons.tsx';
 import { toast } from './ui/kit.tsx';
 import { breathing, lines, panel, say, sceneRef, tab } from './ui/state.ts';
@@ -61,25 +63,28 @@ async function boot() {
       sound.play('sparkle', { volume: 0.5 });
       edit((x) => { x.coins += 1; });
       flyReward('acorn', 10, { x: e.x, y: e.y });
-      if (progress('catch')) toast('Quest done: fireflies caught!', IcoSparkle);
+      progress('catch');
     }
     if (e.type === 'pet' && phase.value === 'day') {
       scene.owl.setMood('love', 1.6);
       scene.owl.play('nod');
       sound.play('pet_purr', { volume: 0.35, gap: 900 });
       const o = scene.owl.node.position; scene.fx.burst('hearts', o.x, o.y + 1.3, o.z, 2);
-      if (progress('pet')) toast('Quest done: Pip feels very loved', IcoSparkle);
+      progress('pet');
     }
     if (e.type === 'tapGround' && phase.value === 'day' && !breathing.value && !panel.value && tab.value === 'home') {
       if (scene.hopTo(e.x, e.z)) { progress('hop'); sound.play('rustle_grass', { volume: 0.3, gap: 300 }); }
     }
     if (e.type === 'tapOwl' && phase.value === 'day' && !breathing.value) {
       scene.owl.poke();
+      track('tapPip');
       say(lines.poke());
       if (save.value.daily.pets < 5) { edit((x) => { x.daily.pets++; x.coins += 2; }); }
     }
   });
 
+  installQuestWatch();
+  installTutorial();
   render(<App />, document.getElementById('ui')!);
 
   // ---- keep the scene in step with the save

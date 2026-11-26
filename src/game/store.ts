@@ -10,6 +10,8 @@ import { defaultBlockConfig, type BlockConfig } from './blocker.ts';
 import { DEFAULT_FRAME, FRAME_BY_ID, FRAME_V, STARTER_FRAMES } from '../assets/frames.ts';
 import { AREAS, ITEM_BY_ID, levelOf, TRINKET, ZONE_LEVEL, type LootEntry } from './catalog.ts';
 import type { AdventureResult } from './adventure.ts';
+import type { QuestSave } from './quests.ts';
+import type { TutState } from './tutorial.ts';
 
 export interface SleepPrefs {
   goalMin: number;
@@ -108,6 +110,10 @@ export interface Save {
   onboarded: boolean;
   daily: { day: string; gift: boolean; pets: number };
   seen: { zones: string[]; areas: string[] };
+  /** daily, weekly and story quest progress (quests.ts); older saves may hold the old daily-only shape */
+  quests?: QuestSave | { day: string; list: unknown[] };
+  /** Pip's tour (tutorial.ts); undefined until the first visit home after the interview */
+  tutorial?: TutState;
 }
 
 const KEY = 'hoot-hollow:save:v1';
@@ -150,6 +156,8 @@ function load(): Save {
       if (s.gems === undefined && s.stones !== undefined) { s.gems = s.stones; delete s.stones; }
       s.v = 2;
       migrateSpecies(s); // [owl3] the owl line is eight species: retired ones move to their nearest relative
+      // players from before the tour don't get it pushed on them (Settings can replay it)
+      if (s.onboarded && !s.tutorial) s.tutorial = { step: 0, stage: 'point', done: true, ticks: [] };
       // shallow-merge new fields into older saves
       return migrateFrames({ ...f, ...s, frameV: s.frameV, home: { ...f.home, ...s.home }, profile: { ...f.profile, ...s.profile }, shop: { ...f.shop, ...s.shop }, look: { ...f.look, ...s.look }, sleep: { ...f.sleep, ...s.sleep }, breath: { ...f.breath, ...s.breath }, settings: { ...f.settings, ...s.settings }, plus: { ...f.plus, ...s.plus }, owned: { ...f.owned, ...s.owned }, daily: { ...f.daily, ...s.daily }, seen: { ...f.seen, ...s.seen }, blocker: { ...f.blocker, ...s.blocker } });
     }
@@ -236,6 +244,7 @@ export function buy(b: Buyable): string | null {
   if (p.gems && s.gems < p.gems) return 'Not enough moonstones';
   if (p.coins && s.coins < p.coins) return 'Not enough coins';
   edit((x) => { x.coins -= p.coins ?? 0; x.gems -= p.gems ?? 0; grant(x, b); });
+  void import('./quests.ts').then((q) => q.track('buy'));
   return null;
 }
 
@@ -246,10 +255,10 @@ export function wear(slot: OutfitSlot, id: string | null) {
 /** [ui5] Put a frame round the owl portrait (only one you own). Returns false when it isn't yours. */
 export function setFrame(id: string): boolean {
   if (!FRAME_BY_ID[id] || !ownsEntry(save.value, { kind: 'frame', id })) return false;
-  if (save.value.frame !== id) { edit((s) => { s.frame = id; }); void import('./quests.ts').then((q) => q.progress('dress')); }
+  if (save.value.frame !== id) { edit((s) => { s.frame = id; }); void import('./quests.ts').then((q) => { q.track('dress'); q.track('frame'); }); }
   return true;
 }
-export function setCoat(id: string) { edit((s) => { s.look.palette = id; }); void import('./quests.ts').then((q) => q.progress('dress')); }
+export function setCoat(id: string) { edit((s) => { s.look.palette = id; }); void import('./quests.ts').then((q) => { q.track('dress'); q.track('coat'); }); }
 
 export function placeFurniture(slot: string, item: string | null) {
   edit((s) => { if (item) { for (const [k, v] of Object.entries(s.furniture)) if (v === item) delete s.furniture[k]; s.furniture[slot] = item; } else delete s.furniture[slot]; });

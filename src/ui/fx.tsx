@@ -6,12 +6,11 @@ import type { ComponentChildren } from 'preact';
 import { useEffect, useState } from 'preact/hooks';
 import { sound } from '../audio/sound.ts';
 import { AREAS, ZONE_LEVEL, ZONE_NAME } from '../game/catalog.ts';
-import { claim, questDef, todaysQuests } from '../game/quests.ts';
 import { level, save } from '../game/store.ts';
-import { IcoAcorn, IcoStar, Px } from './icons.tsx';
+import { Px } from './icons.tsx';
 import { spriteURL } from './px/sprites.js';
-import { haptic, Sheet, tap } from './kit.tsx';
-import { panel, sceneRef } from './state.ts';
+import { haptic, tap } from './kit.tsx';
+import { sceneRef } from './state.ts';
 import { owlIconAsync } from './portraits.ts';
 import { RuneCircle } from './chrome/lvup.tsx';
 import { openPanel } from './chrome/hud.tsx';
@@ -159,41 +158,7 @@ export function watchLevel() {
   level.subscribe((l) => { if (l.level > lastLevel) ceremony.value = { level: l.level }; lastLevel = l.level; });
 }
 
-// ------------------------------------------------------------------ quest board
-
-export function QuestBoard() {
-  const list = todaysQuests();
-  void save.value;
-  const left = Math.max(0, Math.ceil((new Date().setHours(24, 0, 0, 0) - Date.now()) / 3.6e6));
-  return (
-    <Sheet class="short qb" title={<span class="row" style="gap:6px"><Px name="clipboard" size={40} />Today's quests</span>} sub={`New quests in ${left}h`} onClose={() => { if (panel.value === 'quests') panel.value = null; }}>
-      <div class="col" style="gap:8px">
-        {list.map((q) => {
-          const d = questDef(q.kind), done = q.prog >= d.goal;
-          return (
-            <div class={'quest card' + (q.claimed ? ' claimed' : done ? ' ready' : '')}>
-              <div class="row" style="gap:8px">
-                <span class="quest-icon"><Px name={d.sprite} size={40} /></span>
-                <div class="grow col" style="gap:4px">
-                  <b class="display" style="font-size:var(--t1);font-weight: 700">{d.title}</b>
-                  <div class="qbar"><i style={{ width: `${(q.prog / d.goal) * 100}%` }} /><span>{q.prog}/{d.goal}</span></div>
-                </div>
-                {q.claimed ? <span class="stamp">Done!</span> : (
-                  <button class={'btn sm ' + (done ? 'pillow honey' : 'soft')} disabled={!done} onClick={(e) => {
-                    const r = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                    const got = claim(q.kind);
-                    if (got) { sound.play('reward_quest', { volume: 0.6 }); flyReward('acorn', got.coins, { x: r.left + r.width / 2, y: r.top }); }
-                  }}><IcoAcorn size={30} />{d.coins}</button>
-                )}
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      <p class="small muted center row" style="justify-content:center;gap:4px"><IcoStar size={20} />Quests also give XP towards Pip's next level.</p>
-    </Sheet>
-  );
-}
+// the quest board lives in questboard.tsx
 
 // dev and screenshot hooks
 if (typeof window !== 'undefined') (window as unknown as { hhFx: unknown }).hhFx = { ask, ceremony, flyReward };

@@ -8,7 +8,7 @@ import { AlarmClock, analyze, closeAlarmNotification, demoNight, nextOccurrence,
 import { rollAdventure } from './adventure.ts';
 import { BlockerBridge, type BlockStatus } from './blocker.ts';
 import { dayKey, edit, flush, grant, ownsEntry, save, type DayPlan } from './store.ts';
-import { progress } from './quests.ts';
+import { progress, track } from './quests.ts';
 import { alarmDays, nextWakeFromRoutine, tonightPlan } from './routine.ts';
 
 export type Phase = 'day' | 'sleeping' | 'ringing' | 'morning';
@@ -242,7 +242,7 @@ function finishSession(s: SleepSession, area: string, peeks: number[]) {
     }
   });
   flush();
-  if (!s.simulated && report.asleep >= 7 * 3600_000) progress('sleep7');
+  if (!s.simulated) { track('sleep'); if (goalMet) track('goal'); if (report.asleep >= 7 * 3600_000) track('sleep7'); }
   phase.value = 'morning';
 }
 

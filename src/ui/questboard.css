@@ -1,0 +1,17 @@
+/* The quest board's extras (the cards themselves use .quest / .qbar / .stamp from style.css). Plain Nunito text. */
+.qb-tabs { justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
+.qb-tab { display: inline-flex; align-items: center; gap: 5px; padding: 2px 4px; }
+.qb-dot { display: inline-grid; place-items: center; min-width: 20px; height: 20px; padding: 0 5px; border-radius: 10px; background: #c0392b; color: #fff8ec; font: 800 13px/1 var(--font-body); font-style: normal; box-shadow: 0 1px 0 rgba(40, 10, 5, 0.5); }
+.qb-all { flex: none; }
+.qb-title { font-size: var(--t1); font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
+.qb-hint { font: 500 13px/1.25 var(--font-small); color: var(--ink-3); }
+.qb-rw { display: flex; flex-wrap: wrap; gap: 4px 8px; align-items: center; }
+.qb-chip { display: inline-flex; align-items: center; gap: 2px; font: 700 14px/1 var(--font-body); color: var(--ink-2); }
+.qb-chip.gem { color: #4a5aa8; }
+.qb-chip.thing { color: #7a4a1c; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.qb-claim { flex: none; min-width: 64px; }
+.qb-chapter { display: flex; flex-direction: column; gap: 6px; }
+.qb-chapter + .qb-chapter { margin-top: 10px; }
+.qb-chead { margin: 2px 2px 0; font: 800 16px/1.2 var(--font-title); color: var(--ink); display: flex; align-items: center; gap: 8px; }
+.qb-cdone { font: 700 12px/1 var(--font-small); color: #3f7a3a; text-transform: uppercase; letter-spacing: 0.06em; }
+.qb-chapter.done .quest { opacity: 0.7; }

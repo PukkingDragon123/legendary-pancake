@@ -10,6 +10,7 @@ import { FRAME_BY_ID, STORE_FRAMES, type FrameDef } from '../assets/frames.ts';
 import { freshPity, pull, type Pity, type PullResult, type Rng } from './gacha.ts';
 import { PULL_COST, SERIES, SERIES_BY_ID, type RewardKind, type Series, type SeriesEntry, type Stars } from './series.ts';
 import { dayKey, edit, grant, ownsEntry, save, type Save } from './store.ts';
+import { track } from './quests.ts';
 
 // ------------------------------------------------------------------ names and lookups
 
@@ -148,6 +149,7 @@ export function buyDeal(d: Deal): string | null {
     grant(x, d);
     x.shop.bought.push(d.key);
   });
+  track('buy');
   return null;
 }
 
@@ -183,6 +185,7 @@ export function buyFrame(o: FrameOffer, wearIt = true): string | null {
     if (wearIt) x.frame = o.frame.id;
     x.shop.bought.push(o.key);
   });
+  track('buy');
   return null;
 }
 
@@ -199,6 +202,7 @@ export function claimGift(): Gift | null {
   if (giftClaimed(save.value)) return null;
   const g = dailyGift();
   edit((x) => { rollDay(x); x.shop.free = true; x.coins += g.coins ?? 0; x.gems += g.gems ?? 0; });
+  track('gift');
   return g;
 }
 
@@ -261,6 +265,7 @@ export function wish(seriesId: string, n: 1 | 10, rng: Rng = Math.random, anyWee
     prizes = r.results.map((res) => applyPrize(x, res));
   });
   logWishes(s.id, prizes);
+  track('wish', n);
   return { prizes };
 }
 
