@@ -273,7 +273,7 @@ export function SleepScreen() {
 
       <div class="sf-foot">
         <HoldButton ms={1500} label="Hold to go to sleep" class="sf-sleep hh-btn-night" onDone={lightsOut}>
-          <Px name="candle" size={40} /><span>Hold to sleep</span>
+          <span>Go to sleep</span>
         </HoldButton>
         <p>Pip flies off to {area?.name ?? 'the woods'}</p>
       </div>

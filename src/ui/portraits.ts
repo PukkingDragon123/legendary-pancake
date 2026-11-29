@@ -15,6 +15,7 @@ import { buildOwl, modelIdOf, owlReady, type OwlLook, type OwlModel } from '../o
 import { OWL_RIGS } from '../owl/rig.gen.ts';
 import { piecesLoaded, piecesReady } from '../owl/outfits.ts';
 import { ITEMS } from '../world/scene.ts';
+import { plainAlpha } from '../gfx/ink.ts';
 
 const S = 192;
 let R: THREE.WebGLRenderer | null = null, scene: THREE.Scene, cam: THREE.OrthographicCamera;
@@ -24,7 +25,7 @@ export const iconVersion = signal(0);
 
 function setup() {
   const c = document.createElement('canvas');
-  R = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
+  R = plainAlpha(new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }));
   R.setSize(S, S, false);
   R.setClearColor(0x000000, 0);
   R.outputColorSpace = THREE.SRGBColorSpace;
