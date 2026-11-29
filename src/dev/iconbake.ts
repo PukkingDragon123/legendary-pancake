@@ -410,6 +410,134 @@ function moonJewel(R: number, cut: number, off: [number, number]): THREE.Group {
   planarUV((j.children[0] as THREE.Mesh).geometry);
   return j;
 }
+/** [icons16] the moon's face: soft butter-cream with gentle grey-gold maria and small rimmed craters, smooth (a drawn
+ * texture, planar-mapped over the front) */
+function moonTex(): THREE.Texture {
+  return drawTex('moon16', 256, 256, (g) => {
+    const gr = g.createRadialGradient(96, 84, 10, 128, 128, 190);
+    gr.addColorStop(0, '#fff6d2'); gr.addColorStop(0.55, '#f6e2a4'); gr.addColorStop(1, '#e2be6e');
+    g.fillStyle = gr; g.fillRect(0, 0, 256, 256);
+    // the seas: soft, irregular blotches
+    for (const [x, y, rx, ry, a] of [[150, 70, 40, 26, 0.5], [178, 120, 30, 38, -0.3], [120, 170, 34, 22, 0.2], [70, 110, 22, 30, 0.4]] as const) {
+      const m = g.createRadialGradient(x, y, 2, x, y, Math.max(rx, ry));
+      m.addColorStop(0, 'rgba(196,160,96,0.55)'); m.addColorStop(0.7, 'rgba(204,170,104,0.3)'); m.addColorStop(1, 'rgba(204,170,104,0)');
+      g.save(); g.translate(x, y); g.rotate(a); g.scale(1, ry / rx); g.translate(-x, -y); g.fillStyle = m; g.beginPath(); g.arc(x, y, rx, 0, 7); g.fill(); g.restore();
+    }
+    // craters: a shadowed bowl with a lit rim on the lower right
+    for (const [x, y, r] of [[60, 70, 13], [196, 176, 10], [110, 210, 8], [92, 132, 6], [204, 70, 7], [150, 150, 5], [46, 168, 7], [170, 36, 5]] as const) {
+      const b = g.createRadialGradient(x - r * 0.25, y - r * 0.25, 0, x, y, r);
+      b.addColorStop(0, 'rgba(180,140,80,0.55)'); b.addColorStop(0.8, 'rgba(190,150,90,0.35)'); b.addColorStop(1, 'rgba(190,150,90,0)');
+      g.fillStyle = b; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill();
+      g.strokeStyle = 'rgba(255,250,226,0.75)'; g.lineWidth = Math.max(1.2, r * 0.22);
+      g.beginPath(); g.arc(x, y, r * 0.92, -0.2, Math.PI * 0.75); g.stroke();
+    }
+    grain(g, 256, 256, 0.05);
+  });
+}
+/** [icons16] a plump crescent moon: a deep, pillowy bevel all round (it reads as round, not as a flat badge), its face
+ * glowing softly from within */
+function moon16(R: number, cut: number, off: [number, number]): THREE.Mesh {
+  const m = new THREE.MeshStandardMaterial({ map: moonTex(), roughness: 0.55, emissive: 0xffd88a, emissiveIntensity: 0.18 });
+  // a thick, rounded bevel in depth but a slim one in the outline, so the horns keep their points
+  const geo = new THREE.ExtrudeGeometry(shape(crescentPts(R, cut, off, 192)), { depth: R * 0.14, bevelEnabled: true, bevelThickness: R * 0.2, bevelSize: R * 0.045, bevelSegments: 8, curveSegments: 192 });
+  geo.translate(0, 0, -R * 0.07);
+  const me = mesh(planarUV(geo), m);
+  return me;
+}
+/** [icons16] a plump pillow: a quilted cushion that bulges in the middle and pinches at its corners, in soft
+ * lavender-blue linen with a cream piping, a gold star button and tassels (the nap and snooze icon) */
+function pillow16(): O {
+  const lin = M(0x6c7cc4, { rough: 0.85, tex: 'weave', rep: 2 });
+  const W = 1.7, H = 1.24, seg = 48;
+  const geo = new THREE.PlaneGeometry(W, H, seg, seg);
+  const pos = geo.attributes.position as THREE.BufferAttribute;
+  // pinch the corners in and puff the middle out: a pillow's silhouette is a rounded square with concave sides
+  for (let i = 0; i < pos.count; i++) {
+    const x = pos.getX(i) / (W / 2), y = pos.getY(i) / (H / 2);
+    const sx = x * (1 - 0.07 * (1 - y * y)), sy = y * (1 - 0.08 * (1 - x * x));
+    const puff = Math.pow(Math.max(0, (1 - x * x) * (1 - y * y)), 0.42) * 0.42;
+    pos.setXYZ(i, sx * (W / 2), sy * (H / 2), puff);
+  }
+  geo.computeVertexNormals();
+  const front = mesh(geo, lin);
+  const back = mesh(geo.clone(), lin); back.scale.z = -1;
+  (back.material as THREE.Material).side = THREE.DoubleSide;
+  // the piping round the seam
+  const edge: THREE.Vector3[] = [];
+  for (let i = 0; i <= 160; i++) {
+    const t = (i / 160) * 4; const side = Math.floor(t) % 4, f = t - Math.floor(t);
+    const [x, y] = side === 0 ? [-1 + 2 * f, -1] : side === 1 ? [1, -1 + 2 * f] : side === 2 ? [1 - 2 * f, 1] : [-1, 1 - 2 * f];
+    edge.push(new THREE.Vector3(x * (1 - 0.07 * (1 - y * y)) * (W / 2), y * (1 - 0.08 * (1 - x * x)) * (H / 2), 0));
+  }
+  const pipe = mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(edge, true), 200, 0.045, 8, true), M(0xf2e6cc, { rough: 0.7, tex: 'weave' }));
+  const g = grp(front, back, pipe);
+  // tufts: four little dimples ringed by a stitch, and a gold star button in the middle
+  g.add(at(goldStar(0.22, 0.1), 0, 0, 0.42));
+  for (const [x, y] of [[-0.84, 0.6], [0.84, 0.6], [-0.84, -0.6], [0.84, -0.6]] as [number, number][]) {
+    const tas = grp(at(ball(0.055, C.gold()), 0, 0, 0), at(cyl(0.03, 0.065, 0.13, M(0xd8a848, { rough: 0.8, tex: 'weave' }), 10), 0, -0.09, 0));
+    g.add(at(tas, x * 1.04, y * 1.05, 0, 0, 0, Math.atan2(y, x) + Math.PI / 2));
+  }
+  // lying back a little, as on a bed
+  return at(grp(g), 0, 0, 0, -1.05, 0, 0.1);
+}
+/** [icons16] the explorer's map: aged parchment with a coast, a blue sea, hills and woods drawn in ink, a dotted red
+ * route to a red X and a compass rose (a drawn texture, folded in three) */
+function map16Tex(): THREE.Texture {
+  return drawTex('map16', 384, 256, (g) => {
+    const pg = g.createRadialGradient(192, 128, 40, 192, 128, 260);
+    pg.addColorStop(0, '#f6e6c0'); pg.addColorStop(0.7, '#ecd3a0'); pg.addColorStop(1, '#c99a5c');
+    g.fillStyle = pg; g.fillRect(0, 0, 384, 256);
+    // the sea on the right, with a wavy coast
+    g.beginPath(); g.moveTo(384, 0); g.lineTo(250, 0);
+    for (let y = 0; y <= 256; y += 8) g.lineTo(250 + Math.sin(y * 0.07) * 18 + Math.sin(y * 0.19) * 8 - (y > 150 ? (y - 150) * 0.5 : 0), y);
+    g.lineTo(384, 256); g.closePath();
+    g.fillStyle = '#9cc4cc'; g.fill(); g.strokeStyle = '#4a5a6a'; g.lineWidth = 2.5; g.stroke();
+    g.strokeStyle = 'rgba(70,100,120,0.5)'; g.lineWidth = 1.5;
+    for (const [x, y] of [[320, 40], [340, 110], [300, 200], [350, 170]]) { g.beginPath(); g.moveTo(x - 10, y); g.quadraticCurveTo(x - 5, y - 5, x, y); g.quadraticCurveTo(x + 5, y + 5, x + 10, y); g.stroke(); }
+    // a lake
+    g.fillStyle = '#9cc4cc'; g.beginPath(); g.ellipse(80, 190, 34, 20, 0.2, 0, 7); g.fill(); g.strokeStyle = '#4a5a6a'; g.lineWidth = 2; g.stroke();
+    // hills
+    g.strokeStyle = '#6a4a2c'; g.lineWidth = 2.5; g.fillStyle = '#c8a870';
+    for (const [x, y, s] of [[60, 70, 1], [100, 56, 1.3], [140, 76, 0.9]] as const) { g.beginPath(); g.moveTo(x - 20 * s, y + 14 * s); g.lineTo(x, y - 14 * s); g.lineTo(x + 20 * s, y + 14 * s); g.closePath(); g.fill(); g.stroke(); }
+    // woods: little round trees
+    for (const [x, y] of [[170, 150], [186, 162], [160, 172], [200, 140], [150, 136], [210, 184]]) {
+      g.fillStyle = '#5a8a4a'; g.beginPath(); g.arc(x, y, 9, 0, 7); g.fill(); g.strokeStyle = '#2e4a2a'; g.lineWidth = 2; g.stroke();
+      g.beginPath(); g.moveTo(x, y + 9); g.lineTo(x, y + 14); g.stroke();
+    }
+    // the route and the X
+    g.strokeStyle = '#b02a22'; g.lineWidth = 4; g.setLineDash([9, 7]);
+    g.beginPath(); g.moveTo(30, 236); g.bezierCurveTo(90, 140, 140, 236, 190, 110); g.bezierCurveTo(210, 60, 240, 70, 226, 44); g.stroke(); g.setLineDash([]);
+    g.lineWidth = 6; g.beginPath(); g.moveTo(214, 24); g.lineTo(238, 48); g.moveTo(238, 24); g.lineTo(214, 48); g.stroke();
+    // a compass rose bottom right
+    const cx = 330, cy = 214;
+    g.fillStyle = '#f6e6c0'; g.beginPath(); g.arc(cx, cy, 26, 0, 7); g.fill(); g.strokeStyle = '#4a3a2a'; g.lineWidth = 2; g.stroke();
+    for (let i = 0; i < 4; i++) {
+      const a = (i * Math.PI) / 2;
+      g.fillStyle = i === 0 ? '#b02a22' : '#4a3a2a';
+      g.beginPath(); g.moveTo(cx + Math.sin(a) * 30, cy - Math.cos(a) * 30); g.lineTo(cx + Math.sin(a + 0.6) * 7, cy - Math.cos(a + 0.6) * 7); g.lineTo(cx + Math.sin(a - 0.6) * 7, cy - Math.cos(a - 0.6) * 7); g.closePath(); g.fill();
+    }
+    grain(g, 384, 256, 0.08);
+  });
+}
+function map16(): O {
+  const g = grp(), tx = map16Tex(), paper = new THREE.MeshStandardMaterial({ map: tx, side: THREE.DoubleSide, roughness: 0.85 });
+  for (let i = 0; i < 3; i++) {
+    const p = mesh(new THREE.PlaneGeometry(0.7, 1.4), paper.clone());
+    const uv = p.geometry.attributes.uv as THREE.BufferAttribute;
+    for (let k = 0; k < uv.count; k++) uv.setX(k, (uv.getX(k) + i) / 3);
+    // the fold shades the panels a touch differently
+    (p.material as THREE.MeshStandardMaterial).color.setScalar(i === 1 ? 0.92 : 1);
+    g.add(at(p, -0.67 + i * 0.67, 0, i % 2 ? -0.1 : 0, 0, i % 2 ? 0.3 : -0.3, 0));
+  }
+  // a small brass compass lying on the corner
+  const comp = grp(at(cyl(0.24, 0.26, 0.08, C.brass(), 40), 0, 0, 0, Math.PI / 2),
+    at(cyl(0.2, 0.2, 0.02, M(0xf4ead0, { rough: 0.5, tex: 'plain' }), 40), 0, 0, 0.042, Math.PI / 2),
+    at(ext(shape([[0, 0.17], [0.035, 0], [0, -0.17], [-0.035, 0]]), 0.01, M(0xb02a22, { rough: 0.4, tex: 'plain' }), 0.005, 1), 0, 0, 0.055, 0, 0, -0.5),
+    at(cyl(0.2, 0.2, 0.01, M(0xd0e8f0, { rough: 0.05, metal: 0.1, tex: null, opacity: 0.25, env: 1.5 }), 40), 0, 0, 0.075, Math.PI / 2),
+    at(torus(0.05, 0.02, C.brass(), Math.PI * 2, 8, 20), 0, 0.29, 0));
+  g.add(at(comp, 0.62, -0.48, 0.22, 0, 0, 0.2));
+  return g;
+}
 /** [icons9] a glossy acorn (the packs, heaps): the currency's acorn, smaller; scales only where they can show */
 function acorn(s = 1, tilt = 0): THREE.Group { return acorn9(s * 0.7, tilt, s >= 0.5); }
 /** a lobed oak leaf blade, base at the origin pointing up, bent a little (veins painted in its texture) */
@@ -1818,10 +1946,10 @@ const ICONS: Record<string, Spec> = {
   star: { make: () => grp(goldStar(0.98, 0.44), at(ext(shape(offsetPts(starPts(0.98, 0.44), 0.05)), 0.06, M(0xb07a2a, { metal: 0.6, rough: 0.35, tex: null }), 0.02, 1), 0, 0, -0.06)), yaw: 0.22, pitch: 0.22 },
   heart: { make: () => cloison(HEART, vitreous(0xb83a52), { h: 0.1 }), yaw: 0.24, pitch: 0.24 },
   sparkle: { make: () => grp(goldStar(0.98, 0.26, 4), at(goldStar(0.34, 0.12, 4, M(0xfff0c0, { metal: 0.3, rough: 0.3, tex: null, glow: 0.25 })), 0.64, 0.62, 0.12)), yaw: 0.22, pitch: 0.22 },
-  moon: { make: () => moonJewel(0.86, 0.72, [0.38, 0.22]), yaw: 0.28, pitch: 0.26 },
+  moon: { make: () => grp(moon16(0.92, 0.76, [0.42, 0.26]), at(goldStar(0.2, 0.085), 0.5, 0.55, 0.18), at(goldStar(0.13, 0.055), 0.72, 0.12, 0.12)), yaw: 0.3, pitch: 0.22 }, // [icons16] a plump glowing crescent
   sun: { make: () => { const g = grp(facetSolid(circlePts(0.52, 16), 0.16, 0.14, gilt())); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; g.add(at(facetSolid([[-0.14, 0], [0.14, 0], [0, 0.34]], 0.08, 0.08, gilt(0xec9a34), 0, 0.1), Math.cos(a) * 0.62, Math.sin(a) * 0.62, -0.02, 0, 0, a - Math.PI / 2)); } return g; }, yaw: 0.22, pitch: 0.22 },
   shield: { make: () => { const pts = roundPoly([[-0.7, 0.78], [0.7, 0.78], [0.7, 0.06], [0.48, -0.44], [0, -0.88], [-0.48, -0.44], [-0.7, 0.06]], 0.1); return grp(cloison(pts, vitreous(COBALT), { rim: 0.08 }), at(goldStar(0.4, 0.18), 0, 0.06, 0.16)); }, yaw: 0.24, pitch: 0.22 },
-  zzz: { make: () => sleepyZ(), yaw: 0.22, pitch: 0.2 },
+  zzz: { make: () => pillow16(), yaw: 0.35, pitch: 0.3 }, // [icons16] nap: a plump pillow, not Zs
   bolt: { make: () => cloison(roundPoly([[0.15, 0.95], [-0.55, -0.1], [-0.05, -0.1], [-0.25, -0.95], [0.55, 0.15], [0.05, 0.15]], 0.05), vitreous(0xe8a028, 0.3)), yaw: 0.24, pitch: 0.24 },
   ice_flake: { make: () => { const ice = M(0x9ad2ee, { rough: 0.18, metal: 0.1, env: 1.2, tex: 'glass' }), g = grp(jewel(circlePts(0.16, 6), ice, { rim: 0, depth: 0.08, bevel: 0.05 })); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a); g.add(strokeMesh([[c * 0.1, s * 0.1], [c * 0.92, s * 0.92]], 0.1, ice, 0.08, 0.035)); for (const fr of [0.48, 0.72]) { const px = c * fr, py = s * fr, l = fr < 0.6 ? 0.24 : 0.17; for (const sg of [-1, 1]) g.add(strokeMesh([[px, py], [px + Math.cos(a + sg * 0.75) * l, py + Math.sin(a + sg * 0.75) * l]], 0.08, ice, 0.07, 0.03)); } } return g; }, yaw: 0.24, pitch: 0.24 },
   alarm: { make: () => alarmClock(), yaw: 0.3, pitch: 0.14 },
@@ -1884,7 +2012,7 @@ const ICONS: Record<string, Spec> = {
         ...[-0.32, 0.32].map((x) => grp(at(ext(shape(rrectPts(0.12, 0.5, 0.04)), 0.02, dk, 0.01, 1), x, -0.2, 0.3), at(ext(shape(rrectPts(0.18, 0.14, 0.03)), 0.03, C.brass(), 0.015, 1), x, -0.32, 0.32))),
         tube([[-0.6, 0.2, 0], [-0.52, 0.72, 0], [0, 0.94, 0], [0.52, 0.72, 0], [0.6, 0.2, 0]], 0.06, dk, 24, 8)); }, yaw: 0.34, pitch: 0.22,
   },
-  map: { make: () => foldedMap(), yaw: 0.2, pitch: 0.25 },
+  map: { make: () => map16(), yaw: 0.2, pitch: 0.3 }, // [icons16] a parchment explorer's map with a brass compass
   gear: { make: () => gear(M(0xe6ae50, { metal: 0.55, rough: 0.32, tex: 'plain', env: 1.0 }), 10, M(0xa8722e, { metal: 0.6, rough: 0.36, tex: 'plain' })), yaw: 0.3, pitch: 0.3 },
   treehouse: {
     make: () => { const lv = [M(0x4caa3c, { rough: 0.6, tex: 'foliage' }), M(0x62c448, { rough: 0.6, tex: 'foliage' }), M(0x3e9434, { rough: 0.6, tex: 'foliage' })];
@@ -2437,7 +2565,8 @@ async function bake() {
     w.__done = true;
     return;
   }
-  if (only) { w.__done = true; return; }
+  // [icons16] ?only=...&cells=1: hand back just these icons' drawings (a tools script lays them into the atlas's cells)
+  if (only) { if (q.get('cells')) (w as unknown as { __cells: Record<string, string> }).__cells = Object.fromEntries(Object.entries(icons).map(([n, i]) => [n, artCanvas(cells[i].hd).toDataURL('image/png')])); w.__done = true; return; }
   // the icons' atlas: the 256 px drawings, 16 to a row
   const AW = 4096, grids = {} as Record<SizeName, [number, number, number]>;
   let y = 0;

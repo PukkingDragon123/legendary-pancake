@@ -15,6 +15,7 @@ import type { RewardKind, Series } from '../../game/series.ts';
 import { ITEMS } from '../../assets/registry.ts';
 import { iconVersion, itemIcon, owlFull, pieceIcon } from '../portraits.ts';
 import { frameWithSky } from '../chrome/frameart.ts';
+import { plainAlpha } from '../../gfx/ink.ts';
 
 // ------------------------------------------------------------------ a pixel canvas
 
@@ -252,7 +253,7 @@ async function shootBig(look: OwlLook, size: number): Promise<string> {
   try {
     if (!R) {
       const c = document.createElement('canvas');
-      R = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true });
+      R = plainAlpha(new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, preserveDrawingBuffer: true }));
       R.setClearColor(0, 0); R.outputColorSpace = THREE.SRGBColorSpace;
       scene = new THREE.Scene();
       scene.add(new THREE.HemisphereLight(0xf4ecd8, 0x5b4a3c, 1.5));
