@@ -9,6 +9,7 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 import { sceneSound } from '../../audio/sound.ts';
 import { OwlActor, type OwlAction, type OwlMood } from '../../owl/actor.ts';
 import type { OwlLook } from '../../owl/model.ts';
+import { plainAlpha } from '../../gfx/ink.ts';
 
 export type PerchMode = 'perch' | 'hover';
 export interface Goal {
@@ -65,7 +66,7 @@ export class GuideOwl {
     this.size = size;
     const c = (this.canvas = document.createElement('canvas'));
     c.className = 'tt-pip';
-    this.R = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+    this.R = plainAlpha(new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' })); // solid colours, not milky
     this.R.setClearColor(0x000000, 0);
     this.R.outputColorSpace = THREE.SRGBColorSpace;
     this.R.toneMapping = THREE.ACESFilmicToneMapping;
