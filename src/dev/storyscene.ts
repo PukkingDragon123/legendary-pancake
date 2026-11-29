@@ -40,6 +40,26 @@ const sc = new Scene(canvas, save.value.look, (q.get('q') as 'high' | 'medium' |
 bindHome(sc);
 for (let i = 0; i < 40; i++) sc.step(1 / 30, false);
 sc.snapCamera();
+// the hollow's wooden sign reads the innovation's name, ฝันดี (its lettering is part of the signs' texture)
+{
+  const thai = new FontFace('Story Thai D', 'url(/_story/fonts/trirong-thai-700-normal.woff2)', { weight: '700' });
+  await thai.load().then((f) => document.fonts.add(f)).catch(() => 0);
+  sc.scene.traverse((o) => {
+    const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
+    const img = m?.map?.image as HTMLCanvasElement | undefined;
+    if (!img || !(img instanceof HTMLCanvasElement) || img.width !== 320 || img.height !== 192 || img.dataset.fandee) return;
+    const g = img.getContext('2d')!;
+    // the board's face, repainted plain (grain lines, a groove) and lettered in cream with a dark edge
+    const gr = g.createLinearGradient(0, 4, 0, 52); gr.addColorStop(0, '#c08a52'); gr.addColorStop(1, '#9c6a38');
+    g.fillStyle = gr; g.fillRect(4, 4, 184, 46);
+    g.fillStyle = 'rgba(80,44,20,0.25)'; for (let y = 8; y < 50; y += 5) g.fillRect(4, y, 184, 1);
+    g.font = '700 34px "Story Thai D"'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.lineWidth = 5; g.strokeStyle = '#3a2210'; g.strokeText('ฝันดี', 96, 30);
+    g.fillStyle = '#fbefd2'; g.fillText('ฝันดี', 96, 30);
+    img.dataset.fandee = '1';
+    m!.map!.needsUpdate = true;
+  });
+}
 const bs = new Bedside(sc);
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
 const look = (from: THREE.Vector3, at: THREE.Vector3, fov = 34): CamShot => {
