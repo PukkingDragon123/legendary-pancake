@@ -1,28 +1,25 @@
-Hoot Hollow · Story Board 1 นาที · credits (everything is free to use)
+ฝันดี · Story Board 1 นาที · credits (everything is free to use)
 
-PHOTOS (Wikimedia Commons)
-- "Insomnia and Social Media" by xusenru (Pixabay) · CC0 · https://commons.wikimedia.org/wiki/File:Insomnia_and_Social_Media.jpg
-- "Sleeping students" by Love Krittaya · Public domain · https://commons.wikimedia.org/wiki/File:Sleeping_students.jpg
-- Everything else comes from the Hoot Hollow game itself: screenshots, the walnut/brass/parchment interface kit, the shelf's lamp, cuckoo clock and journal, the brass alarm clock, the 3D icons, and the 3D transitions between sections (night falling, velvet curtains, page turns, blinds, dream haze, blueprint, clock face, acorns, sunrise).
+PICTURES
+- No photos. Every picture is a 3D scene from the game itself, rendered for the video: Pip and his owl friends
+  (barn, snowy, burrowing and saw-whet owls) in the treehouse, the clearing, the phone-lock feature and the
+  night flight over the Hollow.
+- The small icons and the two 3D transitions (the curtain before the title, the page turn before the references)
+  are the game's own.
 
 MUSIC AND SOUNDS (all from the game's sound library; CC0 1.0 or public domain)
 - Music: "A Small Fire Will Do (Calming Loop)" by Trex0n (Cal McEachern) · CC0 · https://opengameart.org/content/a-small-fire-will-do-calming-loop
 - Night ambience: Barred Owl, Weir Farm National Historical Park · U.S. National Park Service · public domain
-- Tawny owl, whooshes, chimes ("Dream", "Cluster Chimes", "Idea"), champagne cork, clock ticks by Joseph Sardin (BigSoundBank) · CC0
-- Ticking clock by bart · CC0 (OpenGameArt)
-- Interface sounds by Kenney (www.kenney.nl) · CC0
-- Pleasing bell by Spring Spring · CC0 · Open chest by Oiboo · CC0 · Win jingle by Fupi · CC0
-- UI shimmer by Robin Lamb · CC0 · Sparkle by Vehicle (Jan Schupke) · CC0 · Stamp by OwlishMedia · CC0
-- Kalimba loop by extenz · CC0
-- Transition and prop sounds: cloth whooshes, page turns, paper, wood knocks, clock winding, bird song, book, alarm bells (the game's own library, CC0 / public domain; full list in the game's CREDITS.txt)
+- Whooshes, page turn, clock winding by Joseph Sardin (BigSoundBank) · CC0
+- The phone-lock sounds (drag, place, drawer, metal, stamp) and interface sounds by Kenney (www.kenney.nl) and the game's library · CC0 (full list in the game's CREDITS.txt)
 
 FONTS
 - Alegreya and Alegreya Sans (the game's own fonts) · SIL Open Font License 1.1
 - Thai letters: Trirong and IBM Plex Sans Thai Looped · SIL Open Font License 1.1
 
 FILES
-- Hoot_Hollow_1min.mp4          the video, 1920x1080, 60 s, music + sound effects (record your voice over it)
-- บทพูด_Script_HootHollow.pdf    the script to say, timed to the video, plus answers for every storyboard box and the references
-- บทพูด_Script.txt               the same script as plain text (copy into a teleprompter app)
-- soundtrack_music_sfx.wav      the music and sound effects on their own, for your video editor
-- hoot-hollow-game.zip          the game itself (newest version with the fixes): upload to itch.io as an HTML5 game, or unzip and serve the folder
+- ฝันดี_1min.mp4                 the video, 1920x1080, 60 s, music + sound effects (record your voice over it)
+- บทพูด_Script_ฝันดี.pdf          the script to say, timed to the video, plus answers for every storyboard box and the references
+- บทพูด_Script.txt               the same script as plain text
+- soundtrack_music_sfx.wav      the music and sound effects on their own
+- hoot-hollow-game.zip          the game itself (newest version with the fixes)
