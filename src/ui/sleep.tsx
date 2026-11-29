@@ -12,10 +12,10 @@ import { playDeparture } from '../world/cinematics.ts';
 import { WoodClock } from './clock.tsx';
 import { Px } from './icons.tsx';
 import { fmtDur, fmtTime, SlideToConfirm, tap, useTick } from './kit.tsx';
-import { Art, dtone, hash, tone } from './px/sleepart.ts';
-import { moon, moonPhase, nest } from './px/sleepprops.ts';
+import { moonPhase } from './px/sleepprops.ts';
 import { PipPix } from './pippix.tsx';
-import { ArtCanvas, HoldButton, injectSleepFrames, nowT, Paper } from './sleepkit.tsx';
+import { PaintedMoon, SleepingPipPainted, SoftStars } from './nightpaint.tsx';
+import { HoldButton, injectSleepFrames, nowT, Paper } from './sleepkit.tsx';
 import { breathing, panel, sceneRef } from './state.ts';
 import { TalkText } from './talkview.tsx'; // [dialog10] the captions type on like a voice
 import { voice, type Tts } from './voice.ts';
@@ -53,7 +53,6 @@ export function SoundTiles(p: { options: { v: string; label: string }[]; value: 
             if (ms) timer.current = window.setTimeout(() => setHearing(null), ms);
           }}>
             <span class="sky" style={{ '--a': a.sky[0], '--b': a.sky[1] } as any}>
-              <i class="star s1" /><i class="star s2" /><i class="star s3" />
               <Px name={a.sprite} size={40} />
               {live_ && <span class="eq"><i /><i /><i /><i /></span>}
             </span>
@@ -119,46 +118,6 @@ function Departure() {
 
 // ------------------------------------------------------------------ the night screen
 
-/** A sky strip with a dotted trail from the hollow to tonight's area; Pip flies along it. */
-function Journey(p: { frac: number; color: string }) {
-  const W = 120, H = 30;
-  return <ArtCanvas w={W} h={H} k={3} fps={6} class="journey" label="Pip's trip tonight" deps={[Math.round(p.frac * 100), p.color]} draw={(a, t, f) => {
-    // hills
-    for (let x = 0; x < W; x++) {
-      const h1 = 22 + Math.sin(x * 0.09) * 2 + Math.sin(x * 0.23 + 1) * 1.2;
-      for (let y = Math.floor(h1); y < H; y++) a.px(x, y, dtone('navy', 1.6 - (y - h1) * 0.08, x, y));
-    }
-    // the oak at home (left) and the area's landmark (right)
-    a.rect(6, 12, 3, 11, tone('wood', 1));
-    a.ell(7.5, 11, 6, 5, (x, y) => dtone('moss', 1.4 + (hash(x, y) - 0.5) * 0.6, x, y));
-    a.px(8, 17, '#e9d5ae'); a.px(9, 17, '#dbc3a5');
-    a.ell(W - 10, 21, 7, 4, (x, y) => dtone('navy', 2.4, x, y));
-    for (let i = 0; i < 5; i++) a.px(W - 14 + i * 2, 19 - (i % 2), p.color);
-    // dotted trail (an arc)
-    const pt = (u: number): [number, number] => [12 + u * (W - 26), 20 - Math.sin(u * Math.PI) * 13];
-    for (let u = 0; u <= 1.0001; u += 1 / 40) { const [x, y] = pt(u); a.px(x, y, u <= p.frac ? '#eae2d1' : '#405060'); }
-    // twinkles
-    for (let i = 0; i < 14; i++) { const sx = Math.floor(hash(i, 3) * W), sy = Math.floor(hash(i, 4) * 12); if ((f + i) % 5) a.px(sx, sy, (f + i) % 3 ? '#526272' : '#c7d4e9'); }
-    // Pip's lantern travelling the trail, a few sparks drifting behind it
-    const [ox, oy] = pt(Math.max(0.02, Math.min(0.98, p.frac)));
-    const bob = Math.round(Math.sin(t * 3) * 0.6), lx = Math.round(ox), ly = Math.round(oy) - 4 + bob;
-    for (let i = 1; i <= 3; i++) { const [sx, sy] = pt(Math.max(0, p.frac - i * 0.035)); if ((f + i) % 3) a.px(sx, sy - 3 + ((f + i) % 2), i === 1 ? '#f1d39a' : '#c8a764'); }
-    a.rect(lx - 1, ly - 4, 3, 1, tone('iron', 2)); a.px(lx, ly - 5, tone('iron', 3));
-    a.rect(lx - 2, ly - 3, 5, 5, (x, y) => (x === lx - 2 || x === lx + 2 ? tone('brass', 2) : (f % 2 && y === ly - 1) ? '#fff2c9' : '#f1d39a'));
-    a.rect(lx - 2, ly + 2, 5, 1, tone('brass', 1));
-    a.px(lx - 3, ly - 1, '#c8a764'); a.px(lx + 3, ly - 1, '#c8a764');
-  }} />;
-}
-
-/** The moon clock: tonight's real moon phase, softly glowing, with a few stars. */
-function MoonClock(p: { size: number }) {
-  const N = 44;
-  return <ArtCanvas w={N} h={N} k={p.size} fps={4} class="moonclock" draw={(a, t, f) => {
-    for (let i = 0; i < 10; i++) { const x = Math.floor(hash(i, 1, 2) * N), y = Math.floor(hash(i, 2, 2) * N); if (Math.hypot(x - N / 2, y - N / 2) > 17 && (f + i) % 6) a.px(x, y, (f + i) % 4 ? '#607081' : '#f6f1e5'); }
-    moon(a, N / 2, N / 2, 12, { phase: moonPhase(), glow: 0.7, face: 'sleep' });
-    void t;
-  }} />;
-}
 
 function Squiggle() {
   const t = trace.value.slice(-90);
@@ -189,22 +148,24 @@ export function NightOverlay() {
   const span = (wake ?? a.session.start + 8 * 3600_000) - a.session.start;
   const frac = Math.max(0, Math.min(1, (Date.now() - a.session.start) / Math.max(1, span)));
   const st = blockStatus.value;
-  const wide = innerWidth >= 900;
   return (
     <div class={'overlay night2' + (dim ? ' dimmed' : '')} onClick={() => setDim((d) => !d)}>
       <div class="n-top">
-        <span class="n-chip"><Px name="map" size={30} />Pip is exploring <b>{area?.name ?? 'the woods'}</b></span>
+        <span class="n-sign hh-wood-sm"><small>Pip is exploring</small><b>{area?.title ?? 'The woods'}</b></span>
       </div>
       <div class="n-mid">
-        <MoonClock size={wide ? 4 : 3} />
-        <div class="n-time">{clock}{ampm && <small>{ampm}</small>}</div>
+        <div class="n-plate"><span class="n-time">{clock}{ampm && <small>{ampm}</small>}</span></div>
         <div class="n-alarm"><Px name="alarm" size={30} />{wake ? <>Alarm {fmtTime(wake, h12)}{s.sleep.smartMin ? <span class="soft"> · smart from {fmtTime(wake - s.sleep.smartMin * 60000, h12)}</span> : null}</> : 'No alarm tonight'}</div>
       </div>
-      <div class="n-trip">
-        <Journey frac={frac} color={area?.color ?? '#e9d5ae'} />
-        <div class="n-trip-l"><span>Home</span><span>{fmtDur(Date.now() - a.session.start)} away</span><span>{area?.name}</span></div>
+      <div class="n-spacer" />
+      {/* the trip as a brass rail: home to tonight's place, Pip's lantern travelling along it */}
+      <div class="n-rail" style={{ '--p': frac.toFixed(3) } as Record<string, string>}>
+        <span class="end">Home</span>
+        <span class="bar"><i class="fill" /><i class="pip" /></span>
+        <span class="end">{area?.title ?? 'The woods'}</span>
+        <small>{fmtDur(Date.now() - a.session.start)} away</small>
       </div>
-      <div class="n-bottom" onClick={(e) => e.stopPropagation()}>
+      <div class="n-bottom hh-wood-dark" onClick={(e) => e.stopPropagation()}>
         <div class="n-row">
           <span class={'n-chip mic ' + micState.value}><Px name="mic" size={30} /><span class="grow">{micLine()}{micState.value === 'listening' && <> · {eventsTonight.value} sounds</>}</span>{micState.value === 'listening' && <Squiggle />}{micState.value === 'listening' && <i class="n-dot" style={{ opacity: live.value ? 0.4 + Math.min(0.6, (live.value.db - live.value.floor) / 20) : 0.4 }} />}</span>
         </div>
@@ -284,7 +245,7 @@ function CantSleep(p: { onClose: () => void }) {
     <div class="calm" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) p.onClose(); }}>
       <div class="calm-board hh-wood-dark">
         <header class="calm-head">
-          {view !== 'menu' ? <button class="calm-x" aria-label="Back" onClick={() => { tap('ui_back', 0.3); setView('menu'); }}><Px name="arrow_left" size={30} /></button> : <span class="calm-moon"><Px name="owl" size={40} /></span>}
+          {view !== 'menu' ? <button class="calm-x" aria-label="Back" onClick={() => { tap('ui_back', 0.3); setView('menu'); }}><Px name="arrow_left" size={30} /></button> : <span class="calm-moon"><Px name="nights" size={44} /></span>}
           <div class="grow"><h2>{view === 'sounds' ? 'Something to listen to' : view === 'story' ? 'Shh… a story' : "Can't sleep? That's okay."}</h2>{view === 'menu' && <p>Lying awake happens to everyone. Let's make it softer.</p>}</div>
           <button class="calm-x" aria-label="Close" onClick={() => { tap('ui_close', 0.3); p.onClose(); }}><Px name="cross" size={30} /></button>
         </header>
@@ -314,20 +275,7 @@ function CantSleep(p: { onClose: () => void }) {
 // ------------------------------------------------------------------ the phone lock
 
 function SleepingPip() {
-  return <ArtCanvas w={64} h={46} k={4} fps={5} class="lock-pip" label="Pip asleep in the nest" draw={(a, t, f) => {
-    // a soft cloud, and Pip's nest on it with the blanket rising and falling
-    for (const [cx, cy, r] of [[18, 38, 9], [32, 35, 12], [46, 38, 9], [30, 42, 10]] as const) a.disc(cx, cy, r, (x, y) => dtone('lilac', 3.6 + (y < cy - r * 0.4 ? 1 : 0) - (y > 42 ? 0.8 : 0), x, y));
-    a.outline('#232a39');
-    nest(a, 31, 28, 0.95, Math.sin(t * 1.4) > 0.2 ? 1 : 0);
-    // drifting z's
-    for (let i = 0; i < 3; i++) {
-      const k = ((t * 0.35 + i / 3) % 1), zx = 44 + k * 12 + Math.sin(k * 6 + i) * 2, zy = 14 - k * 14;
-      if (k > 0.85) continue;
-      const c = k < 0.5 ? '#ebedef' : '#9aa9bd', sz = i === 1 ? 5 : 4;
-      a.rect(zx, zy, sz, 1, c); for (let j = 1; j < sz - 1; j++) a.px(zx + sz - 1 - j, zy + j, c); a.rect(zx, zy + sz - 1, sz, 1, c);
-    }
-    void f;
-  }} />;
+  return <SleepingPipPainted />;
 }
 
 function PhoneLock() {
@@ -341,7 +289,8 @@ function PhoneLock() {
   return (
     <div class="plock" role="dialog" aria-label="Phone locked for the night" onClick={(e) => e.stopPropagation()}>
       <div class="lock-sky" />
-      <div class="lock-moon"><ArtCanvas w={40} h={40} k={4} fps={0} draw={(a) => moon(a, 20, 20, 13, { phase: moonPhase(), glow: 0.8 })} /></div>
+      <SoftStars />
+      <div class="lock-moon"><PaintedMoon size={120} phase={moonPhase()} /></div>
       <div class="lock-time">{hh}</div>
       <p class="lock-sub">{wake ? `Your phone is resting until ${fmtTime(wake, h12)}.` : 'Your phone is resting until morning.'}</p>
       <SleepingPip />
@@ -371,7 +320,7 @@ function PhoneLock() {
 
 function WakingPip() {
   // a render of the 3D Pip, in art pixels, stretching awake (CSS steps)
-  return <span class="wake-pip"><PipPix n={46} size={184} shot="full" label="Pip waking up" /></span>;
+  return <span class="wake-pip"><PipPix size={184} shot="full" smooth label="Pip waking up" /></span>;
 }
 
 export function AlarmOverlay() {

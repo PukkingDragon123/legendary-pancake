@@ -10,6 +10,7 @@ art/shop/_build/
 art/shop/__pycache__/
 dist-itch
 hoot-hollow-itch.zip
+hoot-hollow-*.zip
 
 # big packaged download (rebuilt from deliverables/ + the itch build)
 deliverables/*.zip

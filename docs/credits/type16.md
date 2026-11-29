@@ -1,0 +1,4 @@
+# Type
+
+- **Alegreya** by Juan Pablo del Peral (Huerta Tipográfica), https://github.com/huertatipografica/Alegreya, SIL Open Font License 1.1. The display face (titles, signs, buttons, names, big numbers; its italic is Pip's handwriting). From npm @fontsource-variable/alegreya@5.3.0 (latin, variable weight, normal and italic), unmodified: `src/assets/fonts/alegreya.woff2`, `alegreya-italic.woff2`; licence `src/assets/fonts/Alegreya-OFL.txt`.
+- **Alegreya Sans** by Juan Pablo del Peral (Huerta Tipográfica), https://github.com/huertatipografica/Alegreya-Sans, SIL Open Font License 1.1. The body face. From npm @fontsource/alegreya-sans@5.3.0 (latin; 400, 500, 700, 800, 400 italic, 700 italic), unmodified: `src/assets/fonts/alegreya-sans-*.woff2`; licence `src/assets/fonts/AlegreyaSans-OFL.txt`.

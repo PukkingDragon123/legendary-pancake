@@ -34,6 +34,8 @@ import { injectSleepFrames, PaintCanvas, Paper } from './sleepkit.tsx';
 import { paintPresent } from './real/present.ts';
 import { uiBurst } from './chrome/uifx.ts';
 import { fxMoment } from './fx/moment.ts'; // [fx10]
+import { Postcard } from './globe/postcard.tsx'; // [postcard]
+import { postcardDate } from '../game/postcards.ts';
 import './morning.css';
 
 // ------------------------------------------------------------------ the night report
@@ -101,7 +103,7 @@ export function NightReport(p: { s: SleepSession; onNext?: () => void; onClose?:
         </div>
         {r.notes.length > 0 && <div class="col" style="gap:6px">{r.notes.map((n) => <p class="note">“{n}”</p>)}</div>}
         <div><div class="label" style="margin-bottom:8px">How do you feel?</div>
-          <div class="moods">{MOODS.map((m, i) => <button class={'mood' + (mood === i ? ' on' : '')} aria-label={m} onClick={() => setMood(i)}><Px name={'mood' + i} size={40} /></button>)}</div>
+          <div class="moods">{MOODS.map((m, i) => <button class={'mood' + (mood === i ? ' on' : '')} aria-pressed={mood === i} onClick={() => setMood(i)}><Px name={'mood' + i} size={44} /><small>{m}</small></button>)}</div>
         </div>
         <textarea class="field" placeholder="Dreams, thoughts, anything…" value={save.value.nights.find((y) => y.id === s.id)?.note ?? ''} onInput={(e) => { const v = (e.target as HTMLTextAreaElement).value; edit((x) => { const ni = x.nights.find((y) => y.id === s.id); if (ni) ni.note = v; }); if (v.trim().length > 3) progress('note'); }} />
       </div></div>
@@ -390,6 +392,13 @@ function Haul(p: { finds: Find[]; night: SleepSession; onReport: () => void; onC
           <span><Px name="star" size={40} />+{adv.xp}<small>XP</small></span>
           {adv.gems > 0 && <span><Px name="moongem" size={40} />+{adv.gems}<small>moon gems</small></span>}
         </div>
+        {/* [postcard] the first night at a place mails its postcard home */}
+        {adv.postcard && AREA[adv.postcard] && (
+          <div class="haul-postcard">
+            <Postcard a={AREA[adv.postcard]} date={postcardDate(s, adv.postcard) ?? Date.now()} />
+            <div><b>A postcard from {AREA[adv.postcard].name}!</b><small>Your first night there. It’s in your passport now; tap it to read Pip’s note.</small></div>
+          </div>
+        )}
       </div>
 
       <div class="haul-row">

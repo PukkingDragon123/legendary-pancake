@@ -26,6 +26,65 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Optional premium**: moonstones and a Hoot Hollow Plus subscription. The bundled store is a
   clearly labelled demo (`src/ui/market.tsx`, `PurchaseProvider`): nothing is charged.
 
+## What's new in the bedtime journey update (v16)
+
+- **Bedtime is a journey in 3D** (`src/ui/sleepflow.tsx`): Pip's lamplit bedroom high in the oak
+  (`src/world/stages/bedroom.ts`) with the real forest in its arched window and moonlight falling through the glazing
+  bars. The things in the room are the controls: a microphone on the sill (sleep tracking), a record player that spins
+  while a sleep sound is on, the brass alarm clock, the moon lamp. Brass tags float over them and a smoked-glass panel
+  (a sheet on phones) holds the settings.
+- **"I'm going to bed"**: Pip tucks the phone into its little wooden bed, padlocks it and turns the key with his beak;
+  then he packs (his trail backpack goes on), spins the floor globe, and the real Earth comes up to choose tonight's place.
+- **The breathing flight** (`src/world/nightflight.ts`): five minutes circling high over the real Hollow at night (the
+  great oak, the clearing and the game's own forest belts rolling away to the hills, under a big moon). Pip rises with
+  full wingbeats on each in-breath and glides on each out-breath; a halo breathes round him, quiet questions to think
+  about drift in, and the time to arrival counts down. When he lands, the night begins.
+- **Every transition is a little 3D set** (`src/ui/chrome/trans3d.ts`, the sets in `src/ui/chrome/t3d/`): autumn leaves
+  tumbling with light through them, a leafy branch swept across, acorns, wing feathers and down, a page that curls over,
+  a blueprint unrolling from its roll, velvet curtains on a brass rail, wooden blinds, flipping carved tiles, a walnut and
+  brass camera iris, a brass hand painting a clock face, cumulus banks, a dream haze, the night with a cratered moon,
+  dawn over painted hills, snow with frost creeping over the glass, fireflies, and a painted dusk. One renderer, instanced
+  things, small painted textures, no shadow maps or post passes; built in idle time after loading, and the resolution
+  drops on a device that cannot keep up. *Calm motion* gets a plain fade. Dev page: `/dev-trans.html`
+  (`?kind=page&T=0.6`, `?sheet=1&T=1`, `?play=curtain`; `hhTrans.bench(kind)` / `hhTrans.benchAll()` time the frames).
+- **The Clock** is now set in Barnaby's workshop: drag the moon and sun hands on the cuckoo clock's dial to set bedtime
+  and wake time; settings live in a walnut panel beside it (`src/world/stages/clockshop.ts`).
+
+### Art pass: the last old icons, and more pixel life
+
+- **No more old sprites in the interface**: the morning moods (a storm cloud, a grey cloud, the moon over a cloud, the
+  crescent and its stars, the sun), a claw hammer, the mystery parcel, the build view's blueprints and the wishes'
+  rarity stars are now detailed 3D icons in the atlas (`?append=1` on `/dev-iconbake.html` adds new names after the
+  last cell, so older cells never move); the journal's mood stamps use them too; the level-up medal is the enamel
+  medallion.
+- **Hand-made pixel art** (`src/ui/chrome/pixlife.tsx`, `src/ui/px/nightart.ts`), always at a whole number of device
+  pixels per art pixel and still under *Calm motion*: a snail inching along the name sign, a ladybird on the acorn
+  sign, moths at night, a round window on the sky under the gem sign (tonight's real moon phase or the sun, with the
+  Hollow's weather; tap it and Pip tells you), a vine divider under every panel's title and ivy over its top edge,
+  a little scene behind each sleep sound, and on the night screen a detailed moon, twinkling pixel stars with the odd
+  shooting star, and Pip's journey with his lantern.
+
+### Profile, photo studio and friends
+
+- **Tap Pip's portrait** on the name sign to open the profile: a walnut cabinet over a little 3D photo studio, with
+  Studio, Frames, Friends and Ranks tabs (`src/ui/profile/`).
+- **Photo studio** (`src/world/stages/studio.ts`): a chroma-green muslin on backdrop stands, softboxes, a fresnel on
+  the screen and a walnut bellows camera on a wooden tripod whose ground glass shows the shot live. Pick a pose (wave,
+  proud, wing up, thinking, dancing, flying, hug, ta-da, sleepy, stretch), an expression, a framing and a backdrop.
+  It is a real key: the studio is rendered from the lens, the green is keyed out in a shader (matte, choke, despill,
+  light wrap) and Pip is laid over a painted plate (`backdrops.ts`: moonlit wood, full moon, Milky Way, meadow, the old
+  oak, golden hour, six paper rolls). The shutter fires the strobes and saves a 256 px WebP into the save; the frame
+  on the name sign then shows the photo (or the live owl again, at a tap).
+- **Fourteen portrait frames**, each a modelled object with its own silhouette (carved walnut, a cast brass porthole
+  with glass, twisted willow and moss, knitted wool, silver filigree, a fairy ring, gilt laurel, frost, an orrery,
+  gingerbread, a starry night, and new: honeycomb, driftwood and hemp, a rose window).
+- **Friends and ranks, honestly local**: there is no server, so your friend code (`hoot1.…`, versioned and checksummed,
+  or a `#friend=` link) is a snapshot of your name, owl, level, streaks and sleep averages. Paste a friend's code to add
+  them, a newer one to refresh them. The board ranks you, your friends and the Hollow's neighbours (Barnaby, Hazel,
+  Fennimore, Mabel, Juniper: characters, shown as cut-paper silhouettes) by streak, sleep or level; ties share a place.
+  Dev page: `/dev-profile.html` (`?tab=ranks&friends=1`, `?frames=1`).
+
+
 ## What's new in the golden diorama update (v4)
 
 - **Light and colour**: realistic lighting (filmic tone mapping, sun and sky fill, reflections) with bloom,
@@ -46,8 +105,11 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **A visual interview**: one-line questions answered by tapping hand-painted 3D objects (drinks, cassette tapes that
   slide into a recorder and play, a pillow tower, sheep over a stile), a floating fountain pen that writes, ticks and
   signs, and a pretend phone that shows the bedtime phone lock (also in the Sleep panel).
-- **Barnaby's Lodge Store**: a beaver shopkeeper in a log-cabin general store; price tags, packs, banners and
-  the Lucky Barrel wishes are all physical objects.
+- **Barnaby's Lodge Store**: a beaver shopkeeper in a log-cabin general store; price tags, packs, the handmade
+  shelf and the Lucky Barrel wishes are all physical objects. Besides three daily deals, frames and the stash, a
+  handmade shelf over the barrel holds the week's porch pieces sold only at the lodge (bench, picnic blanket, lantern
+  post, stone lantern, campfire, mailbox, wishing well, birdhouse), two bench-made pieces a little under catalogue
+  price, and two wrapped bundles (three pieces of furniture and an outfit piece, 25% off the set); one of each a day.
 - **The Earth**: NASA imagery with city lights, clouds, relief and a real-time terminator; fly down to 20 real
   places with photos, facts and their souvenirs.
 - **UI as objects**: a walnut, brass and leather HUD; a glass moon lamp, a carved cuckoo clock (real time, an owl that
@@ -79,12 +141,17 @@ furniture and outfits. The better you sleep, the fuller the satchel.
   overlapping scales; the moon gem is a brilliant cut whose facets flash in turn as the light swings round it. On the
   shelf, Sleep is a brass oil lamp with a ruby glass font and a flame in its glass chimney, and the journal is plain
   tooled leather with gilt corners (no logos).
-- **Clean type (v15)**: every word in the game (screens, signs, tags, the book, the globe, the interview's forms
-  and props, the shop's signs, the pretend phone, Pip's and Barnaby's lines) is set in one warm, rounded, very
-  readable face, Nunito (SIL OFL 1.1; bundled as WOFF2, no web fonts), in a regular-bold body and an extra-bold for
-  titles and signs. Text is plain and calm: dark ink on paper, warm cream on dark wood, with one soft shadow only
-  where the background needs it; emphasis is bold, italic or a single accent colour. Dialogue types on at a
-  readable pace.
+  Polished (icons10): the flat symbols (tick, cross, plus, minus, info, arrows, play, pause, heart, shield, notes,
+  waves) are cloisonné, domed glassy enamel in a fine brass wire on a bevelled brass back, and stars and the sun are
+  burnished gilt. The alarm is a brass twin-bell alarm clock (the clock stays the cuckoo), the microphone a vintage
+  chrome broadcast mic on a brass yoke, the jar a corked firefly jar, the nest woven twigs with a robin-blue egg, the
+  pointer a cartoon glove, the hanger shaped wood with a brass hook, stats glass level tubes, nights a night-sky
+  medallion, things an open keepsake box.
+- **Storybook type (v16)**: two faces, both SIL OFL 1.1 and bundled as WOFF2 (no web fonts), defined once in
+  `src/ui/font.ts`: **Fraunces** with its soft terminals for titles, signs, buttons, names and big numbers (and its
+  italic for Pip's handwriting), and **Figtree**, a clear, friendly sans, for copy, dialogue and small text. Text is
+  plain and calm: dark ink on paper, warm cream on dark wood, with one soft shadow only where the background needs
+  it; emphasis is bold, italic or a single accent colour. Dialogue types on at a readable pace.
 - **Inked, full-colour interface (v12)**: every panel, button, tab, card, ribbon and frame has a bold near-black ink
   outline (like the outlined 3D world and the icons) and richer, saturated enamel, wood and brass. Pip's portrait sits
   in a carved walnut frame of honey-oak leaves and acorns by default. Zoom in and out of the oak with a pinch or the
@@ -119,7 +186,7 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Transitions**: 15 of them.
 - **Interview**: in Pip's office, with a desk, a real view out of the window, office props and hands-on
   widgets.
-- **The lodge store**: Barnaby Birchbark, a hand-painted beaver, keeps a general store in his log lodge: deals on gnawed stumps, acorn sacks and gem chests, a gift parcel, series banners over the Lucky Barrel, and a
+- **The lodge store**: Barnaby Birchbark, a hand-painted beaver, keeps a general store in his log lodge: deals on gnawed stumps, acorn sacks and gem chests, a gift parcel, the Lucky Barrel for wishes, and a
   window onto the real forest.
 - **Book**: a simpler diary of your stats.
 - **Explore the world**: a hand-painted globe with 20 real places, each with a real photo, a souvenir

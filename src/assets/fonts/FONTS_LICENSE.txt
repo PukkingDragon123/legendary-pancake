@@ -1,11 +1,9 @@
-Bundled fonts
-=============
+The game's typefaces are licensed under the SIL Open Font License, Version 1.1.
 
-nunito.woff2, nunito-italic.woff2   (THE game font since round 15; src/ui/font.ts, src/ui/style.css)
-  "Nunito" by Vernon Adams, Jacques Le Bailly, Manvel Shmavonyan and Alexei Vanyashin
-  (The Nunito Project Authors, https://github.com/googlefonts/nunito).
-  Licensed under the SIL Open Font License, Version 1.1 - full text in Nunito-OFL.txt next to this file
-  (https://openfontlicense.org).
-  Taken unmodified from the npm package @fontsource-variable/nunito@5.3.0 (latin subset, variable weight axis
-  200-1000): files/nunito-latin-wght-normal.woff2 and files/nunito-latin-wght-italic.woff2.
-  Credited in docs/credits/text15.md.
+  "Alegreya" by Juan Pablo del Peral (Huerta Tipografica, https://github.com/huertatipografica/Alegreya).
+  Full text of the licence in Alegreya-OFL.txt next to this file.
+
+  "Alegreya Sans" by Juan Pablo del Peral (Huerta Tipografica, https://github.com/huertatipografica/Alegreya-Sans).
+  Full text of the licence in AlegreyaSans-OFL.txt next to this file.
+
+Both are bundled unmodified (latin subsets, WOFF2, from the @fontsource npm packages).
