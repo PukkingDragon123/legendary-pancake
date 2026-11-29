@@ -14,3 +14,5 @@ hoot-hollow-*.zip
 
 # big packaged download (rebuilt from deliverables/ + the itch build)
 deliverables/*.zip
+# the storyboard video page's pictures, screenshots and Thai fonts (dev-storyvideo.html)
+public/_story/

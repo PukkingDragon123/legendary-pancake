@@ -61,6 +61,7 @@ function seed() {
     x.nights = nights;
     x.streak = 3; x.bestStreak = 6;
     x.profile = { ...x.profile, latency: 'long', phone: 'nightly', caffeine: 'late', chronotype: 'owl', goals: ['Fall asleep faster', 'Less stress'], relax: ['reading'], interviewed: true };
+    x.tutorial = { done: true, step: 99, gift: true }; // dev screens: the tour is over
   });
 }
 function startFakeNight() {
