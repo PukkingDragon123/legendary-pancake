@@ -207,6 +207,9 @@ async function boot() {
     let cur = SCENES[0][1];
     for (const [a, id] of SCENES) if (t >= a) cur = id;
     for (const [, id] of SCENES) $(id)!.style.display = id === cur ? 'block' : 'none';
+    // a deeper shade where the text column is long or the footage behind it is busy
+    const deep = cur === 's3' || cur === 's5' || cur === 's6' || cur === 's7';
+    $('shade')!.style.background = deep ? 'linear-gradient(90deg, rgba(9,10,18,0.95) 0%, rgba(9,10,18,0.9) 44%, rgba(9,10,18,0.5) 62%, rgba(9,10,18,0.08) 80%)' : '';
     let drawn = false;
     for (const [c, kind, ci, co] of CUTS) if (t >= c - ci && t < c + co) { preview3D(kind, Math.min(1.999, t < c ? (t - (c - ci)) / ci : 1 + (t - c) / co), {}, t); drawn = true; }
     if (!drawn) hide3D();
