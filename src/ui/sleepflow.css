@@ -91,10 +91,8 @@
   .bd:not(.bd-globe) .bd-foot { right: 0; bottom: calc(min(48vh, 460px) + 12px); }
 }
 .bd-globe .bd-foot { right: 0; }
-.bd-go { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 26px 14px 14px !important; text-align: left; animation: bd-go-in 0.8s var(--ease) both 0.35s; }
+.bd-go { position: relative; display: flex; align-items: center; justify-content: center; gap: 12px; padding: 14px 34px 16px !important; text-align: center; animation: bd-go-in 0.8s var(--ease) both 0.35s; }
 .bd-go:disabled { opacity: 0.6; cursor: default; }
-.bd-go-moon { position: relative; flex: none; width: 46px; height: 46px; border-radius: 50%; background: radial-gradient(circle at 38% 34%, #fff8e4, #f2d9a0 55%, #c79c52); box-shadow: 0 0 18px rgba(255, 226, 160, 0.75), 0 0 40px rgba(255, 210, 140, 0.35); overflow: hidden; }
-.bd-go-moon::after { content: ''; position: absolute; width: 40px; height: 40px; border-radius: 50%; left: 15px; top: -6px; background: #26305e; box-shadow: inset 4px 2px 8px rgba(0, 0, 0, 0.3); }
 .bd-go-txt { display: grid; gap: 1px; }
 .bd-go-txt b { font-family: var(--font-display); font-weight: 700; font-size: 23px; color: #fff4dc; text-shadow: 0 1px 0 #10142e; }
 .bd-go-txt small { font-size: 14px; color: #d4d8f4; font-weight: 500; }
