@@ -126,9 +126,8 @@ const SHOTS: Record<string, Shot> = {
   },
   // 01 title: the hollow oak under the stars, Pip waving from the balcony
   title: {
-    setup: () => { reset(22.6); sc.placeOwl('balcony'); pip().setMood('happy', 99); },
+    setup: () => { reset(22.6); sc.placeOwl('balcony'); pip().setMood('calm', 99); },
     cam: (t) => { const c = oakAt(), a = -0.35 + t * 0.05, d = 26 - t * 0.6; return look(c.clone().add(V(Math.sin(a) * d, 4 + t * 0.25, Math.cos(a) * d)), c.clone().add(V(0, 1.2, 0)), 34); },
-    beats: [[1.2, () => pip().play('wave')], [3.0, () => pip().play('hop')]],
   },
   // 02 problem: still awake, scrolling; a yawn, then worried
   late: {
@@ -163,34 +162,30 @@ const SHOTS: Record<string, Shot> = {
   asleep: {
     setup: () => { reset(2.4); sc.placeOwl('bed'); pip().pose = 'sleep'; pip().setMood('asleep', 99); },
     cam: (t) => bedCam(t, 3.4 - t * 0.2, 0.25, 0.7, 30),
-    every: (t) => { if (Math.floor(t * 0.8) !== Math.floor((t - 1 / 30) * 0.8)) { const p = pip().node.position; sc.fx.burst('zzz', p.x + 0.2, p.y + pipH() * 0.9, p.z, 1); } },
   },
   // 05 morning: Pip wakes rested and happy, stretches and dances
   morning: {
     setup: () => { reset(7.6); sc.placeOwl('bed'); pip().pose = 'sleep'; pip().setMood('asleep', 99); },
     cam: (t) => bedCam(t, 4.6 - t * 0.1, -0.2, 0.55, 32),
-    beats: [[0.8, () => { pip().pose = 'stand'; pip().setMood('happy', 99); }], [1.4, () => pip().play('stretch')], [3.2, () => { pip().setMood('joy', 99); pip().play('dance'); }], [6.0, () => pip().play('hop')], [7.6, () => pip().play('flap')]],
-    every: (t) => { if (t > 3.2 && Math.floor(t * 1.2) !== Math.floor((t - 1 / 30) * 1.2)) { const p = pip().node.position; sc.fx.burst('sparkle', p.x, p.y + pipH() * 0.9, p.z, 2); } },
+    beats: [[1.0, () => { pip().pose = 'stand'; pip().setMood('calm', 99); }], [2.2, () => pip().play('stretch')], [6.0, () => pip().setMood('happy', 99)]],
   },
   // 06 together: a bright day in the clearing, Pip and his friends rested and happy
   together: {
     setup: () => {
-      reset(11.5); sc.placeOwl('log'); pip().setMood('joy', 99); pip().node.rotation.y = 0.1;
+      reset(11.5); sc.placeOwl('log'); pip().setMood('calm', 99); pip().node.rotation.y = 0.1;
       const p = sc.spot('log');
-      friend('barn', p.clone().add(V(-1.15, 0, 0.25)), 0.3, 'happy');
-      friend('snowy', p.clone().add(V(1.2, 0, 0.2)), -0.25, 'joy');
-      friend('burrowing', p.clone().add(V(2.3, -0.05, 0.6)), -0.35, 'excited');
-      friend('sawwhet', p.clone().add(V(-2.2, -0.05, 0.7)), 0.45, 'love');
+      friend('barn', p.clone().add(V(-1.15, 0, 0.25)), 0.3, 'calm');
+      friend('snowy', p.clone().add(V(1.2, 0, 0.2)), -0.25, 'calm');
+      friend('burrowing', p.clone().add(V(2.3, -0.05, 0.6)), -0.35, 'neutral');
+      friend('sawwhet', p.clone().add(V(-2.2, -0.05, 0.7)), 0.45, 'calm');
     },
     cam: (t) => { const p = sc.spot('log').add(V(0.3, 0.6, 0.2)); return look(p.clone().add(V(1.2 - t * 0.28, 1.6, 7.4 - t * 0.12)), p, 32); },
-    beats: [[0.5, () => pip().play('dance')], [0.9, () => friends[1]?.play('dance')], [1.6, () => friends[0]?.play('wave')], [2.2, () => friends[2]?.play('hop')], [3.2, () => friends[3]?.play('spin')], [4.4, () => pip().play('wave')], [5.6, () => friends[1]?.play('hop')], [6.6, () => friends[2]?.play('dance')]],
-    every: (t) => { pip().node.rotation.y = 0.1; if (Math.floor(t * 0.9) !== Math.floor((t - 1 / 30) * 0.9)) { const p = pip().node.position; sc.fx.burst('hearts', p.x, p.y + pipH(), p.z, 1); } },
+    every: () => { pip().node.rotation.y = 0.1; },
   },
   // 07 dawn over the oak
   dawn: {
-    setup: () => { reset(6.4); sc.placeOwl('porch'); pip().setMood('happy', 99); },
+    setup: () => { reset(6.4); sc.placeOwl('porch'); pip().setMood('calm', 99); },
     cam: (t) => { const c = oakAt(), a = -0.3 + t * 0.03, d = 25 - t * 0.5; return look(c.clone().add(V(Math.sin(a) * d, 4.2, Math.cos(a) * d)), c.clone().add(V(0, 1.4, 0)), 34); },
-    beats: [[0.4, () => pip().play('wave')]],
   },
 };
 
