@@ -302,22 +302,23 @@ export class CineSet implements Stage {
   }
 
   private buildWorkshop() {
-    const floor = this.mesh(new THREE.PlaneGeometry(9, 7), M.floor(), false);
+    const floor = this.mesh(new THREE.PlaneGeometry(9, 9.5), M.floor(), false);
     (M.floor() as THREE.MeshStandardMaterial).map!.repeat.set(1, 1);
     floor.rotation.x = -Math.PI / 2;
+    floor.position.z = 1.4;
     this.add(floor);
     // log walls behind and to the left
     const back: { geo: THREE.BufferGeometry; m: THREE.Matrix4 }[] = [];
     for (let row = 0; row < 11; row++) back.push({ geo: logGeo(8, 0.15, row * 7 + 3), m: mtx(0, 0.15 + row * 0.27, -2.05) });
-    for (let row = 0; row < 11; row++) back.push({ geo: logGeo(5, 0.15, row * 5 + 1), m: mtx(-3.0, 0.15 + row * 0.27, 0.3, Math.PI / 2) });
-    for (let row = 0; row < 11; row++) back.push({ geo: logGeo(5, 0.15, row * 3 + 2), m: mtx(3.0, 0.15 + row * 0.27, 0.3, Math.PI / 2) });
+    for (let row = 0; row < 11; row++) back.push({ geo: logGeo(7.4, 0.15, row * 5 + 1), m: mtx(-3.0, 0.15 + row * 0.27, 1.5, Math.PI / 2) });
+    for (let row = 0; row < 11; row++) back.push({ geo: logGeo(7.4, 0.15, row * 3 + 2), m: mtx(3.0, 0.15 + row * 0.27, 1.5, Math.PI / 2) });
     // roof beams across, over a dark plank ceiling (wide shots never look out into the dark)
-    for (let i = 0; i < 5; i++) back.push({ geo: logGeo(6.4, 0.11, i * 11 + 4), m: mtx(0, 2.92, -1.8 + i * 1.1, 0) });
+    for (let i = 0; i < 7; i++) back.push({ geo: logGeo(6.4, 0.11, i * 11 + 4), m: mtx(0, 2.92, -1.8 + i * 1.1, 0) });
     const walls = this.mesh(merged(back), M.log(), false);
     this.add(walls);
-    const ceilMat = new THREE.MeshStandardMaterial({ map: houseTex('planks', 6, 5), color: 0x5a4030, roughness: 0.9 });
-    const ceil = this.mesh(new THREE.PlaneGeometry(6.2, 5.6), ceilMat, false);
-    ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.04, 0.6);
+    const ceilMat = new THREE.MeshStandardMaterial({ map: houseTex('planks', 6, 7), color: 0x5a4030, roughness: 0.9 });
+    const ceil = this.mesh(new THREE.PlaneGeometry(6.2, 7.6), ceilMat, false);
+    ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.04, 1.6);
     this.add(ceil);
     const tb = toolBoard(2.4, 1.2, 0.95);
     tb.group.position.set(0.1, 0, -1.88);

@@ -53,7 +53,7 @@ function film(set: CineSet, dir: Director, p0: Pose, clock: number) {
 /** Whether a camera position is inside the set's walls (a wide shot on a tall screen may want to back out of them). */
 function inRoom(set: CineSet, v: THREE.Vector3): boolean {
   if (set.kind === 'room') return Math.hypot(v.x, v.z - 0.15) < 2.0 && v.y < 2.55;
-  return Math.abs(v.x) < 2.8 && v.z < 3.2 && v.z > -1.9 && v.y < 2.85;
+  return Math.abs(v.x) < 2.8 && v.z < 4.9 && v.z > -1.9 && v.y < 2.85;
 }
 /** Keep the camera inside the set: dolly in toward the subject and widen the lens to match (the subject keeps its size). */
 function keepInside(set: CineSet, p: Pose): Pose {
@@ -697,7 +697,7 @@ export async function unlockScene(set: CineSet, dir: Director, o: SceneOpts): Pr
   const pipBox = () => body(P, top, OWL_R + 0.04);
   const S: Shot[] = wear ? [
     { t: 0, dur: 1.7, a: () => frameAll(pipBox(), 0.08, 0.32, 0.14, { fill: 0.72 }), b: () => frameAll(pipBox(), 0.08, 0.14, 0.12, { fill: 0.78 }) },
-    { t: 1.7, dur: 3.6, a: () => frameAll(pipBox(), 0.2, -0.12, 0.1, { fill: 0.78, card: true }), b: () => frameAll(pipBox(), 0.2, -0.42, 0.12, { fill: 0.8, card: true }) },
+    { t: 1.7, dur: 3.6, a: () => frameAll(pipBox(), 0.08, -0.12, 0.1, { fill: 0.84, card: true }), b: () => frameAll(pipBox(), 0.08, -0.42, 0.12, { fill: 0.88, card: true }) },
   ] : [
     { t: 0, dur: 1.4, a: () => frameAll([...body(F, fh, fr), ...body(P, ph, OWL_R)], 0.08, 0.1, 0.34, { fill: 0.74 }), b: () => frameAll([...body(F, fh, fr), ...body(P, ph, OWL_R)], 0.08, 0.06, 0.3, { fill: 0.8 }) },
     { t: 1.4, dur: 1.0, a: () => frameOn(F.clone().add(Y(fh * 0.5)), fh * 0.6 + 0.1, -0.12, 0.08, { fill: 0.76 }), b: () => frameOn(F.clone().add(Y(fh * 0.5)), fh * 0.6 + 0.1, -0.06, 0.08, { fill: 0.78 }) },

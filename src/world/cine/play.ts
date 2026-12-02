@@ -16,6 +16,15 @@ export function lightNow(): Light {
   return h < 6 || h >= 20 ? 'night' : h < 8.5 ? 'dawn' : 'day';
 }
 
+/** The set's light to match the world on screen (its sky, which follows the clock or a dev hour), else the clock. */
+function lightOf(sc: Scene): Light {
+  const night = (sc as { sky?: { night?: number } }).sky?.night;
+  if (typeof night !== 'number') return lightNow();
+  if (night > 0.5) return 'night';
+  const l = lightNow();
+  return l === 'night' ? 'day' : l;
+}
+
 export async function playCine(sc: Scene | null, name: CineName, o: SceneOpts & { light?: Light; /** straight on from another cinematic: start dipped to black with the bars already in */ chain?: boolean } = {}): Promise<{ how: EndHow; action: string | null }> {
   const dir = new Director(null, { dip: o.chain });
   if (!sc) { dir.cancel(); return dir.finished; }
@@ -26,7 +35,7 @@ export async function playCine(sc: Scene | null, name: CineName, o: SceneOpts & 
     set?.dispose(); disposeProps();
   };
   try {
-    set = new CineSet(sc.renderer, name === 'buy' ? 'workshop' : 'room', o.light ?? (name === 'wake' ? 'dawn' : lightNow()), { look: save.value.look, tier: sc.tier, skip: [o.reward?.id ?? '', ...(o.extra ?? []).map((r) => r.id)] });
+    set = new CineSet(sc.renderer, name === 'buy' ? 'workshop' : 'room', o.light ?? (name === 'wake' ? 'dawn' : lightOf(sc)), { look: save.value.look, tier: sc.tier, skip: [o.reward?.id ?? '', ...(o.extra ?? []).map((r) => r.id)] });
     await set.ready;
     const script = await SCRIPTS[name](set, dir, o);
     if (dir.done) { restore(); return dir.finished; }
@@ -68,7 +77,14 @@ export function worldCine(sc: Scene | null, start: (onDone: () => void) => () =>
   dir.load(script);
   sc.tickers.add(tick);
   try { cancel = start(() => { cancel = null; script.dur = 0; }); } catch (e) { console.warn('world cinematic failed', e); script.dur = 0; }
-  // a world that is not stepping (hidden tab, a stage up) must not leave the overlay up for ever
-  setTimeout(() => { if (!dir.done) { script.skip!(); dir.tick(0); if (!dir.done) dir.cancel(); } }, (maxDur + 4) * 1000);
+  // a world that has stopped stepping (a stage put up over it) must not leave the overlay up for ever
+  let lastT = -1, still = 0;
+  const watch = setInterval(() => {
+    if (dir.done) { clearInterval(watch); return; }
+    if (document.hidden) return;
+    still = dir.t === lastT ? still + 1 : 0;
+    lastT = dir.t;
+    if (still >= 4) { clearInterval(watch); script.skip!(); dir.tick(0); if (!dir.done) dir.cancel(); }
+  }, 1000);
   return dir.finished;
 }
