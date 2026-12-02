@@ -9,11 +9,25 @@ import { IcoAcorn, IcoStar, IcoStone, Px } from './icons.tsx';
 import { Sheet, Tags, toast } from './kit.tsx';
 import { panel } from './state.ts';
 import { flyReward } from './fx.tsx';
+import { sceneRef } from './state.ts';
+import { playCine } from '../world/cine/play.ts'; // [cine18]
+import type { Reveal } from '../world/cine/props.ts';
 import './questboard.css';
 
 const tabKey = 'hoot-hollow:questTab';
 const loadTab = (): Tier => { try { const v = localStorage.getItem(tabKey); if (v === 'daily' || v === 'weekly' || v === 'story') return v; } catch { /* storage blocked */ } return 'daily'; };
 
+/** [cine18] the quest-complete cinematic: the scroll is sealed and the reward pops out in 3D */
+function questCine(title: string, r: Reward) {
+  const list: Reveal[] = [];
+  if (r.item) list.push({ kind: 'item', id: r.item });
+  if (r.piece) list.push({ kind: 'piece', id: r.piece });
+  if (r.coins) list.push({ kind: 'coins', id: 'acorns', n: r.coins });
+  if (r.gems) list.push({ kind: 'gems', id: 'gems', n: r.gems * 10 });
+  if (!list.length) list.push({ kind: 'xp', id: 'xp' });
+  const parts = [r.coins ? `+${r.coins} acorns` : '', r.gems ? `+${r.gems} moon gems` : '', r.xp ? `+${r.xp} XP` : ''].filter(Boolean).join(' · ');
+  return playCine(sceneRef.current, 'quest', { title, line1: parts, reward: list[0], extra: list.slice(1, 3), card: { kicker: 'Quest complete', tone: '#ffd36b', title, sub: parts, actions: [{ label: 'Hooray!', tone: 'gold' }] } });
+}
 function fly(r: Reward, el: Element) {
   const b = el.getBoundingClientRect(), at = { x: b.left + b.width / 2, y: b.top };
   if (r.coins) flyReward('acorn', r.coins, at);
@@ -51,7 +65,7 @@ function QuestCard(p: { v: QuestView }) {
             const got = claim(d.id);
             if (!got) return;
             sound.play('reward_quest', { volume: 0.6 });
-            fly(got.reward, el);
+            void questCine(d.title, got.reward).then(() => fly(got.reward, el));
             if (got.reward.item || got.reward.frame || got.reward.piece) toast(`New: ${got.reward.item ? ITEM_BY_ID[got.reward.item]?.name : got.reward.frame ? FRAME_BY_ID[got.reward.frame]?.name + ' frame' : got.reward.piece}!`, IcoStar, 3600);
           }}>{ready ? 'Claim' : <IcoAcorn size={26} />}</button>
         )}
@@ -79,7 +93,7 @@ export function QuestBoard() {
     const r = claimAll();
     if (!r.n) return;
     sound.play('reward_quest', { volume: 0.7 });
-    fly(r.reward, el);
+    void questCine(`${r.n} quests done`, r.reward).then(() => fly(r.reward, el));
     toast(`Quest rewards: +${r.reward.coins} acorns${r.reward.gems ? `, +${r.reward.gems} gems` : ''}`, IcoStar);
   };
   // the story in chapters: the open ones first, finished ones folded at the end of each chapter

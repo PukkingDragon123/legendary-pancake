@@ -185,8 +185,11 @@ export class Sound {
   /** [audio3] The director's day beds: they never keep the audio running in a background tab (the sleep soundscape does). */
   setBeds(ids: readonly string[]) { for (const id of ids) this.bedIds.add(id); }
 
+  /** [cine18] one-shots are dropped while set (a skipped cinematic fast-forwards silently) */
+  muted = false;
   /** Play a one-shot. `gap` (ms) throttles sounds that can fire in bursts. */
   play(id: string, o: PlayOpts = {}) {
+    if (this.muted) return;
     const to = this.routes.get(id)?.(o);
     if (to && to !== id && this.man?.sounds[to]) id = to;
     const e = this.man?.sounds[id];

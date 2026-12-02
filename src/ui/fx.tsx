@@ -19,6 +19,7 @@ import { PxAnim, seq } from './chrome/pxanim.tsx';
 import { uiBurstAt } from './chrome/uifx.ts';
 import { pixelate, PxBurst } from './pxfx.tsx';
 import { fxMoment } from './fx/moment.ts'; // [fx10]
+import { playCine } from '../world/cine/play.ts'; // [cine18]
 
 // ------------------------------------------------------------------ dialogs
 
@@ -155,7 +156,19 @@ function CeremonyOwl() {
 let lastLevel = level.value.level;
 /** Call once at boot: shows the ceremony whenever the level goes up. */
 export function watchLevel() {
-  level.subscribe((l) => { if (l.level > lastLevel) ceremony.value = { level: l.level }; lastLevel = l.level; });
+  level.subscribe((l) => { if (l.level > lastLevel) void levelCine(l.level); lastLevel = l.level; });
+}
+/** [cine18] the level-up cinematic (3D: runes, a beam of light, Pip spins up, the level medallion); its end card says
+ * what opened up and offers to go and see it. */
+export async function levelCine(lv: number) {
+  const zone = (Object.entries(ZONE_LEVEL) as [keyof typeof ZONE_LEVEL, number][]).find(([, x]) => x === lv);
+  const area = AREAS.find((a) => a.level === lv);
+  const sub = zone ? `New room unlocked: ${ZONE_NAME[zone[0]]}` : area ? `New place to explore: ${area.name}` : 'Rarer treasures turn up on adventures now.';
+  const actions = [...(zone ? [{ label: 'Go see', tone: 'green' as const, id: 'room' }] : area ? [{ label: 'Open map', tone: 'green' as const, id: 'map' }] : []), { label: 'Hooray!', tone: 'gold' as const, id: 'ok' }];
+  const r = await playCine(sceneRef.current, 'levelup', { level: lv, title: save.value.name + ' is growing up!', card: { kicker: `Level ${lv}`, tone: '#ffd36b', title: `${save.value.name} is growing up!`, sub, actions } });
+  if (r.how === 'cancel' && !sceneRef.current) { ceremony.value = { level: lv }; return; }
+  if (r.action === 'room') openPanel('decorate');
+  if (r.action === 'map') openPanel('map');
 }
 
 // the quest board lives in questboard.tsx

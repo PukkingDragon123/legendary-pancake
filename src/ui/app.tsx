@@ -2,6 +2,7 @@
 // overlay is open. The 3D scene lives underneath on its own canvas.
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { Ceremony, Dialogs, Flyers } from './fx.tsx';
+import { CineView } from './cineview.tsx'; // [cine18]
 import { QuestBoard } from './questboard.tsx';
 import { Tutorial } from './tutorial.tsx';
 import { bedtimeOf, phase } from '../game/night.ts';
@@ -154,6 +155,7 @@ export function App() {
       {s.onboarded && <Tutorial />}
       <Flyers />
       <Ceremony />
+      <CineView />
       <Dialogs />
       <Toasts />
     </div>
