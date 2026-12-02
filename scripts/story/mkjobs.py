@@ -5,7 +5,7 @@ fdt = 4 * math.pi / 9.5 / 40
 for name, sp, out, yaw in [("pip", "tawny", cap, -0.75), ("barn", "barn", {}, -0.75), ("snowy", "snowy", {}, -0.75), ("eagle", "eagle", {}, -0.75), ("greatgrey", "greatgrey", {}, -0.75), ("sawwhet", "sawwhet", {}, -0.75)]:
     J.append({"name": f"fly_{name}", "spec": {"species": sp, "outfit": out, "pose": "fly", "yaw": yaw, "pitch": 0.05, "margin": 1.25, "mood": "happy"}, "frames": 20, "dt": fdt * 2, "warm": 1.2})
 ddt = (4 * math.pi / 7.5) / 50
-for name, sp, out, yaw in [("pip", "tawny", cap, -0.25), ("barn", "barn", {}, 0.3), ("snowy", "snowy", {}, -0.3), ("burrowing", "burrowing", {}, 0.25), ("sawwhet", "sawwhet", {}, -0.2), ("horned", "horned", {}, 0.3)]:
+for name, sp, out, yaw in [("pip", "tawny", cap, -0.85), ("barn", "barn", {}, 0.85), ("snowy", "snowy", {}, -0.85), ("burrowing", "burrowing", {}, 0.85), ("sawwhet", "sawwhet", {}, -0.85), ("horned", "horned", {}, 0.85)]:
     J.append({"name": f"dance_{name}", "spec": {"species": sp, "outfit": out, "action": "dance", "actionAt": 0.35, "yaw": yaw, "margin": 1.45}, "frames": 25, "dt": ddt * 2})
 sdt = (2 * math.pi / 1.15) / 60
 for name, sp, out, yaw in [("pip", "tawny", cap, -0.3), ("barn", "barn", {}, 0.35), ("snowy", "snowy", {}, -0.35), ("burrowing", "burrowing", {}, 0.3)]:
