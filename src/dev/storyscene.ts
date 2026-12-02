@@ -29,8 +29,9 @@ function runTimers() {
 
 // ------------------------------------------------------------------ the world
 const q = new URLSearchParams(location.search);
-// a lived-in hollow: every moving box unpacked
-edit((x) => { const f = freshSave(); x.home = f.home; x.inventory = f.inventory; x.furniture = {}; seedHome(x); for (const id of [...x.home.boxes]) openBox(x, id); x.onboarded = true; });
+// a lived-in hollow: every moving box unpacked (?open=1: every floor open too, no padlocks) [film21]
+const q0 = new URLSearchParams(location.search);
+edit((x) => { const f = freshSave(); x.home = f.home; if (q0.get('open')) x.home.unlocked = ['f1', 'f2', 'f3']; x.inventory = f.inventory; x.furniture = {}; seedHome(x); for (const id of [...x.home.boxes]) openBox(x, id); x.onboarded = true; });
 await preloadOwls(['barn', 'snowy', 'burrowing', 'sawwhet', 'greatgrey'].map((sp) => ({ skin: 'owl', species: sp, palette: sp, outfit: {} })));
 const canvas = document.getElementById('world') as HTMLCanvasElement;
 const sc = new Scene(canvas, save.value.look, (q.get('q') as 'high' | 'medium' | 'low') ?? 'high');
@@ -172,6 +173,16 @@ const SHOTS: Record<string, Shot> = {
     cam: (t) => { const p = sc.spot('log').add(V(0.3, 0.6, 0.2)); return look(p.clone().add(V(1.0 - t * 0.25, 1.5, 7.6 - t * 0.12)), p, 32); },
     every: () => { pip().node.rotation.y = 0.1; },
     beats: [[0.3, () => friends[1]?.play('dance')], [0.8, () => pip().play('wave')]],
+  },
+  // [film21] the morning after a late night: your owl up in bed, worn out and grumpy, in a flat grey light
+  tiredam: {
+    setup: () => { reset(7.1); sc.weather.hold = { kind: 'cloudy', intensity: 0.7, source: 'seasonal', temp: 12 } as never; sc.placeOwl('bed'); pip().pose = 'stand'; pip().setMood('grumpy', 99); turnToCam(0.25); },
+    cam: (t) => bedCam(t, 3.0 - t * 0.1, 0.25, 0.45, 30),
+  },
+  // [film21] blue hour: the oak from the meadow, low and wide
+  bluehour: {
+    setup: () => { reset(19.4); sc.placeOwl('balcony'); pip().setMood('calm', 99); },
+    cam: (t) => oakCam(t, 0.05, 30, 4.2),
   },
   // dawn over the oak
   dawn: {
