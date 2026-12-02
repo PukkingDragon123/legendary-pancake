@@ -105,9 +105,9 @@ function skyCanvas(l: Light): THREE.Texture {
   return t;
 }
 
-interface Prop { id: string; h: number; at: [number, number, number]; ry: number }
+export interface Prop { id: string; h: number; at: [number, number, number]; ry: number }
 const ROOM_PROPS: Prop[] = [
-  { id: 'roundrug', h: 0.05, at: [0, 0.004, 0.05], ry: 0 },
+  { id: 'roundrug', h: 0.05, at: [0, 0.004, 0.05], ry: Math.PI },
   { id: 'armchair', h: 0.82, at: [-1.32, 0, -0.95], ry: 0.75 },
   { id: 'bookshelf', h: 1.55, at: [-0.55, 0, -1.72], ry: 0.18 },
   { id: 'fireplace', h: 1.05, at: [1.25, 0, -1.38], ry: -0.62 },
@@ -119,7 +119,7 @@ export class CineSet implements Stage {
   readonly scene = new THREE.Scene();
   readonly camera = new THREE.PerspectiveCamera(35, 1, 0.04, 80);
   readonly fx = new Fx(1400);
-  readonly look: Look = { exposure: 1.02, bloom: 0.62, bloomThreshold: 1.05, focus: 2.5, focusRange: 0.9, blur: 0.5, vignette: 0.32, warm: 0.07, saturation: 1.2, vibrance: 0.34, contrast: 1.07, split: 0.32, grain: 0.016, outline: 1, outlineFar: 14 };
+  readonly look: Look = { exposure: 1.0, bloom: 0.5, bloomThreshold: 1.1, focus: 2.5, focusRange: 0.9, blur: 0.4, vignette: 0.28, warm: 0.03, saturation: 1.06, vibrance: 0.16, contrast: 1.06, split: 0.28, grain: 0.014, outline: 1, outlineFar: 14 };
   readonly ready: Promise<void>;
   pip: OwlActor | null = null;
   beaver: Beaver | null = null;
@@ -142,11 +142,13 @@ export class CineSet implements Stage {
   private pmrem: THREE.PMREMGenerator | null = null;
   private env: THREE.Texture | null = null;
   private disposers: (() => void)[] = [];
+  /** furniture models loading (the set is ready when they are in) */
+  private propLoads: Promise<unknown>[] = [];
   private time = 0;
   private moteT = 0;
   private dead = false;
 
-  constructor(renderer: THREE.WebGLRenderer, readonly kind: SetKind, readonly light: Light, o: { look?: OwlLook; beaver?: boolean; tier?: 'high' | 'medium' | 'low' } = {}) {
+  constructor(renderer: THREE.WebGLRenderer, readonly kind: SetKind, readonly light: Light, o: { look?: OwlLook; beaver?: boolean; tier?: 'high' | 'medium' | 'low'; /** room furniture to leave out (the reward itself, so it is not in the room twice) */ skip?: string[] } = {}) {
     const s = this.scene;
     s.background = new THREE.Color(kind === 'workshop' ? 0x1a120c : 0x1c130d);
     this.pmrem = new THREE.PMREMGenerator(renderer);
@@ -166,9 +168,9 @@ export class CineSet implements Stage {
     this.sun.position.set(2.2, 3.4, -2.6);
     this.sun.target.position.set(-0.2, 0, 0.4);
     s.add(this.hemi, this.key, this.key.target, this.rim, this.fill, this.sun, this.sun.target, this.glow, this.fx.group);
-    if (kind === 'room') this.buildRoom(); else this.buildWorkshop();
+    if (kind === 'room') this.buildRoom(o.skip ?? []); else this.buildWorkshop();
     this.setLight(light);
-    const waits: Promise<unknown>[] = [];
+    const waits: Promise<unknown>[] = [...this.propLoads];
     if (o.look) {
       const pip = (this.pip = new OwlActor(o.look, {
         fx: (k, at, n) => { if (k === 'sparkle') this.fx.burst('sparkle', at.x, at.y, at.z, n ?? 4); else if (k === 'heart') this.fx.burst('hearts', at.x, at.y, at.z, n ?? 3); else if (k === 'note') this.fx.burst('notes', at.x, at.y, at.z, n ?? 3); else if (k === 'dust') this.fx.burst('dust', at.x, at.y, at.z, n ?? 4); else if (k === 'zzz') this.fx.burst('zzz', at.x, at.y, at.z, n ?? 3); },
@@ -202,16 +204,16 @@ export class CineSet implements Stage {
     return m;
   }
 
-  private buildRoom() {
+  private buildRoom(skip: string[]) {
     // the floor: the hollow's own planks
-    const floorMat = new THREE.MeshStandardMaterial({ map: houseTex('deck', 4, 4), roughness: 0.78, color: 0xf2e2cc });
+    const floorMat = new THREE.MeshStandardMaterial({ map: houseTex('deck', 4, 4), roughness: 0.78, color: 0xe4d8cc });
     const floor = this.mesh(new THREE.CircleGeometry(3.4, 48), floorMat, false);
     floor.rotation.x = -Math.PI / 2;
     this.add(floor);
     // the curved wall of the hollow: vertical boards on the inside of the trunk
     const R = 2.15, H = 2.7, a0 = -Math.PI * 0.62, a1 = Math.PI * 0.62;
-    const wallMat = new THREE.MeshStandardMaterial({ map: houseTex('planks', 9, 2.6), roughness: 0.84, color: 0xffeedd, side: THREE.BackSide });
-    const wall = this.mesh(new THREE.CylinderGeometry(R, R, H, 64, 1, true, Math.PI + a0, a1 - a0), wallMat, false);
+    const wallMat = new THREE.MeshStandardMaterial({ map: houseTex('planks', 15, 2.6), roughness: 0.84, color: 0xe6dcd2, side: THREE.BackSide });
+    const wall = this.mesh(new THREE.CylinderGeometry(R, R, H, 128, 1, true) /* all the way round: wide shots never see past its end (from outside, the near side is culled) */, wallMat, false);
     wall.position.set(0, H / 2, 0.15);
     this.add(wall);
     // a dark ceiling with a beam, and a skirting rail round the foot of the wall
@@ -247,7 +249,7 @@ export class CineSet implements Stage {
     this.add(shaft);
     this.aimShaft(V(-0.1, 0, 0.35));
     // furniture: the game's own models, fitted to height
-    for (const p of ROOM_PROPS) void this.prop(p);
+    for (const p of ROOM_PROPS) if (!skip.includes(p.id)) this.propLoads.push(this.prop(p));
     // a hanging lantern in the corner, glowing at night
     this.lamp(V(-1.15, 1.95, -0.9), 0xffb766, 2.2);
   }
@@ -264,12 +266,13 @@ export class CineSet implements Stage {
     this.sun.target.position.copy(to);
   }
 
-  private async prop(p: Prop) {
+  /** Put one of the game's furniture models on the set, fitted to height `h` (null if it has no model). */
+  async prop(p: Prop): Promise<THREE.Group | null> {
     const def = ITEMS[p.id];
-    if (!def?.model) return;
+    if (!def?.model) return null;
     try {
       const { root } = await instanceGLB(def.model);
-      if (this.dead) return;
+      if (this.dead) return null;
       const g = new THREE.Group();
       g.add(root);
       root.updateMatrixWorld(true);
@@ -283,7 +286,9 @@ export class CineSet implements Stage {
       if (p.id !== 'roundrug') g.add(contactShadow(s.x * k * 1.15, s.z * k * 1.15, 0.45));
       this.add(g);
       if (p.id === 'fireplace') { this.lamp(V(p.at[0] - 0.08, 0.32, p.at[2] + 0.22), 0xff8a3a, 3.2, 0.5); }
-    } catch { /* a missing model just leaves the space */ }
+      g.userData.size = new THREE.Vector3(s.x * k, s.y * k, s.z * k);
+      return g;
+    } catch { return null; /* a missing model just leaves the space */ }
   }
 
   private lamp(at: THREE.Vector3, color: number, base: number, size = 0.7) {
@@ -304,8 +309,15 @@ export class CineSet implements Stage {
     const back: { geo: THREE.BufferGeometry; m: THREE.Matrix4 }[] = [];
     for (let row = 0; row < 11; row++) back.push({ geo: logGeo(8, 0.15, row * 7 + 3), m: mtx(0, 0.15 + row * 0.27, -2.05) });
     for (let row = 0; row < 11; row++) back.push({ geo: logGeo(5, 0.15, row * 5 + 1), m: mtx(-3.0, 0.15 + row * 0.27, 0.3, Math.PI / 2) });
+    for (let row = 0; row < 11; row++) back.push({ geo: logGeo(5, 0.15, row * 3 + 2), m: mtx(3.0, 0.15 + row * 0.27, 0.3, Math.PI / 2) });
+    // roof beams across, over a dark plank ceiling (wide shots never look out into the dark)
+    for (let i = 0; i < 5; i++) back.push({ geo: logGeo(6.4, 0.11, i * 11 + 4), m: mtx(0, 2.92, -1.8 + i * 1.1, 0) });
     const walls = this.mesh(merged(back), M.log(), false);
     this.add(walls);
+    const ceilMat = new THREE.MeshStandardMaterial({ map: houseTex('planks', 6, 5), color: 0x5a4030, roughness: 0.9 });
+    const ceil = this.mesh(new THREE.PlaneGeometry(6.2, 5.6), ceilMat, false);
+    ceil.rotation.x = Math.PI / 2; ceil.position.set(0, 3.04, 0.6);
+    this.add(ceil);
     const tb = toolBoard(2.4, 1.2, 0.95);
     tb.group.position.set(0.1, 0, -1.88);
     this.add(tb.group);

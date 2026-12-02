@@ -220,6 +220,13 @@ export function runeRing(r: number, color: number): THREE.Mesh {
 
 // ------------------------------------------------------------------ painted faces (plaque, medallion, scroll)
 
+/** The largest size up to `size` at which `text` fits in `w` px (bold, the game's face). */
+function fitSize(g: CanvasRenderingContext2D, text: string, w: number, size: number): number {
+  let sz = size;
+  for (; sz > 12; sz -= 1) { g.font = fontAt(sz, { weight: 800 }); if (g.measureText(text).width <= w) break; }
+  return sz;
+}
+
 async function faceCanvas(w: number, h: number, paint: (g: CanvasRenderingContext2D) => void): Promise<THREE.Texture> {
   await Promise.race([fontReady(), new Promise((r) => setTimeout(r, 1500))]);
   const c = document.createElement('canvas');
@@ -240,8 +247,8 @@ export async function scorePlaque(score: number, line1: string, line2: string): 
     x.strokeStyle = 'rgba(80,40,14,0.55)'; x.lineWidth = 6; x.strokeRect(22, 22, 468, 284);
     canvasText(x, 'LAST NIGHT', 256, 70, '#5a2f12', { size: 30, align: 'center', shadow: 'rgba(255,230,180,0.5)' });
     canvasText(x, String(score), 256, 178, '#4a230b', { size: 120, align: 'center', shadow: 'rgba(255,230,180,0.6)' });
-    canvasText(x, line1, 256, 246, '#5a2f12', { size: 32, align: 'center', shadow: 'rgba(255,230,180,0.5)' });
-    canvasText(x, line2, 256, 286, '#6e3d1a', { size: 26, align: 'center', shadow: 'rgba(255,230,180,0.5)' });
+    canvasText(x, line1, 256, 246, '#5a2f12', { size: fitSize(x, line1, 440, 32), align: 'center', shadow: 'rgba(255,230,180,0.5)' });
+    canvasText(x, line2, 256, 286, '#6e3d1a', { size: fitSize(x, line2, 440, 26), align: 'center', shadow: 'rgba(255,230,180,0.5)' });
   });
   const faceMat = own(new THREE.MeshStandardMaterial({ map: face, roughness: 0.72 }));
   const board = mesh(new RoundedBoxGeometry(W, H, D, 3, 0.018), own(new THREE.MeshStandardMaterial({ color: 0x8a5a2c, roughness: 0.75 })));
@@ -302,10 +309,22 @@ export async function questScroll(title: string, sub: string): Promise<{ group: 
     x.font = fontAt(34, { weight: 800 });
     for (const w of words) { const n = cur ? cur + ' ' + w : w; if (x.measureText(n).width > 300 && cur) { lines.push(cur); cur = w; } else cur = n; }
     if (cur) lines.push(cur);
-    lines.slice(0, 3).forEach((l, i) => canvasText(x, l, 192, 136 + i * 44, '#3e2410', { size: 34, align: 'center' }));
-    if (sub) canvasText(x, sub, 192, 300, '#6e4a24', { size: 24, align: 'center' });
-    // three ticked boxes
-    for (let i = 0; i < 3; i++) { const y = 340 + i * 30, xx = 120; x.strokeStyle = '#6e4a24'; x.lineWidth = 2; x.strokeRect(xx, y - 10, 18, 18); x.strokeStyle = '#2f7a3a'; x.lineWidth = 4; x.beginPath(); x.moveTo(xx + 3, y); x.lineTo(xx + 8, y + 6); x.lineTo(xx + 20, y - 10); x.stroke(); x.fillStyle = 'rgba(110,74,36,0.35)'; x.fillRect(xx + 30, y - 3, 110 - i * 18, 5); }
+    const shown = lines.slice(0, 3);
+    shown.forEach((l, i) => canvasText(x, l, 192, 136 + i * 44, '#3e2410', { size: fitSize(x, l, 320, 34), align: 'center' }));
+    // the rewards as a ticked list (or three ticked lines when there are none)
+    const parts = sub ? sub.split(/\s*·\s*/).filter(Boolean).slice(0, 3) : [];
+    const y0 = shown.length > 2 ? 268 : 238;
+    const rows = parts.length ? parts.length : 3;
+    let wMax = 0;
+    for (const t of parts) { x.font = fontAt(26, { weight: 800 }); wMax = Math.max(wMax, x.measureText(t).width); }
+    const xx = parts.length ? Math.max(40, 192 - (Math.min(260, wMax) + 30) / 2) : 120;
+    for (let i = 0; i < rows; i++) {
+      const y = y0 + i * 40;
+      x.strokeStyle = '#6e4a24'; x.lineWidth = 2; x.strokeRect(xx, y - 14, 20, 20);
+      x.strokeStyle = '#2f7a3a'; x.lineWidth = 4; x.beginPath(); x.moveTo(xx + 3, y - 3); x.lineTo(xx + 9, y + 4); x.lineTo(xx + 22, y - 14); x.stroke();
+      if (parts[i]) canvasText(x, parts[i], xx + 32, y + 4, '#5a3a1c', { size: fitSize(x, parts[i], 380 - xx - 52, 26) });
+      else { x.fillStyle = 'rgba(110,74,36,0.35)'; x.fillRect(xx + 30, y - 6, 110 - i * 18, 5); }
+    }
   });
   face.wrapS = THREE.ClampToEdgeWrapping;
   const pm = own(new THREE.MeshStandardMaterial({ map: face, roughness: 0.92, side: THREE.DoubleSide }));
@@ -338,7 +357,7 @@ export async function questScroll(title: string, sub: string): Promise<{ group: 
   const acorn = mesh(new THREE.SphereGeometry(0.022, 12, 10), wax);
   acorn.scale.set(0.8, 1, 0.4); acorn.position.z = 0.012;
   seal.add(sb, emb, acorn);
-  const sealAt = V(0.16, -H + 0.12, 0.012);
+  const sealAt = V(0.19, -H + 0.11, 0.012);
   seal.position.copy(sealAt);
   seal.visible = false;
   g.add(seal);

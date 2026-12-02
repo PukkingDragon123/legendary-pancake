@@ -25,7 +25,7 @@ export async function playCine(sc: Scene | null, name: CineName, o: SceneOpts & 
     set?.dispose(); disposeProps();
   };
   try {
-    set = new CineSet(sc.renderer, name === 'buy' ? 'workshop' : 'room', o.light ?? (name === 'wake' ? 'dawn' : lightNow()), { look: save.value.look, tier: sc.tier });
+    set = new CineSet(sc.renderer, name === 'buy' ? 'workshop' : 'room', o.light ?? (name === 'wake' ? 'dawn' : lightNow()), { look: save.value.look, tier: sc.tier, skip: [o.reward?.id ?? '', ...(o.extra ?? []).map((r) => r.id)] });
     await set.ready;
     const script = await SCRIPTS[name](set, dir, o);
     if (dir.done) { restore(); return dir.finished; }

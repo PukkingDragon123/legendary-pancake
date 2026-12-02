@@ -27,6 +27,8 @@ export type Ease = (k: number) => number;
 
 // ------------------------------------------------------------------ camera poses
 
+const _up = new THREE.Vector3(0, 1, 0);
+
 export interface Pose { pos: THREE.Vector3; at: THREE.Vector3; fov: number; roll?: number }
 export const pose = (pos: THREE.Vector3 | [number, number, number], at: THREE.Vector3 | [number, number, number], fov = 35, roll = 0): Pose => ({
   pos: Array.isArray(pos) ? new THREE.Vector3(...pos) : pos.clone(), at: Array.isArray(at) ? new THREE.Vector3(...at) : at.clone(), fov, roll,
@@ -34,17 +36,72 @@ export const pose = (pos: THREE.Vector3 | [number, number, number], at: THREE.Ve
 export function mixPose(a: Pose, b: Pose, k: number): Pose {
   return { pos: a.pos.clone().lerp(b.pos, k), at: a.at.clone().lerp(b.at, k), fov: a.fov + (b.fov - a.fov) * k, roll: (a.roll ?? 0) + ((b.roll ?? 0) - (a.roll ?? 0)) * k };
 }
+/** A pose, or one worked out when it is needed (framing that follows the screen's shape or a moving subject). */
+export type PoseOf = Pose | (() => Pose);
+const poseOf = (p: PoseOf): Pose => (typeof p === 'function' ? p() : p);
 /** One shot of a cut list: from `t` for `dur` seconds the camera moves from `a` to `b` (holds `a` without b). */
-export interface Shot { t: number; dur: number; a: Pose; b?: Pose; ease?: Ease; /** arc the move through this point */ via?: THREE.Vector3 }
+export interface Shot { t: number; dur: number; a: PoseOf; b?: PoseOf; ease?: Ease; /** arc the move through this point */ via?: THREE.Vector3 }
 /** The camera at time t of a cut list (shots in order; each shot starts as a cut). */
 export function shotAt(list: Shot[], t: number): Pose {
   let s = list[0];
   for (const x of list) if (t >= x.t) s = x;
-  if (!s.b) return s.a;
+  const a = poseOf(s.a);
+  if (!s.b) return a;
+  const b = poseOf(s.b);
   const k = (s.ease ?? EASE.inOut)((t - s.t) / s.dur);
-  const p = mixPose(s.a, s.b, k);
-  if (s.via) p.pos.copy(new THREE.QuadraticBezierCurve3(s.a.pos, s.via, s.b.pos).getPoint(k));
+  const p = mixPose(a, b, k);
+  if (s.via) p.pos.copy(new THREE.QuadraticBezierCurve3(a.pos, s.via, b.pos).getPoint(k));
   return p;
+}
+
+/** The letterbox bar height in CSS px (cineview.css --bar: min(12vh, 96px)). */
+export const barPx = () => Math.min(innerHeight * 0.12, 96);
+/** The share of the screen's height left between the bars. */
+export const visFrac = () => 1 - (2 * barPx()) / Math.max(1, innerHeight);
+
+/**
+ * A pose that frames a subject (a sphere: centre `c`, radius `r`) seen from a direction (`yaw` round y, 0 = from +z;
+ * `pitch` up from level), so it fills `fill` of the picture between the letterbox bars at the screen's current shape,
+ * portrait or landscape. `dx`/`dy` move the subject off centre (fractions of the half-width / half-height between the
+ * bars: dx > 0 puts it right of centre, dy > 0 above).
+ */
+export function frameOn(c: THREE.Vector3, r: number, yaw: number, pitch: number, o: { fov?: number; fill?: number; dx?: number; dy?: number; roll?: number; aspect?: number } = {}): Pose {
+  const fov = o.fov ?? 34, fill = o.fill ?? 0.8, aspect = o.aspect ?? innerWidth / Math.max(1, innerHeight);
+  const fv = fitFov(fov, aspect), tv = Math.tan((fv * Math.PI) / 360);
+  const th = tv * aspect, tvis = tv * visFrac();
+  const dist = r / (Math.min(th, tvis) * fill);
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const pos = c.clone().addScaledVector(dir, dist);
+  const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, _up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+  const at = c.clone().addScaledVector(right, -(o.dx ?? 0) * th * dist).addScaledVector(up, -(o.dy ?? 0) * tvis * dist);
+  return { pos, at, fov, roll: o.roll ?? 0 };
+}
+/**
+ * Frame a group of points (each with `pad` of room to its sides and half that above and below) seen from yaw/pitch: the camera backs off until every
+ * point fits the picture between the bars, width and height each on their own (a tall group fills a tall screen, a
+ * wide one a wide screen), nearer points counted bigger. `fill`, `dx`, `dy` as in frameOn.
+ */
+export function frameAll(pts: THREE.Vector3[], pad: number, yaw: number, pitch: number, o: Parameters<typeof frameOn>[4] = {}): Pose {
+  const fov = o.fov ?? 34, fill = o.fill ?? 0.8, aspect = o.aspect ?? innerWidth / Math.max(1, innerHeight);
+  const fv = fitFov(fov, aspect), tv = Math.tan((fv * Math.PI) / 360);
+  const th = tv * aspect * fill, tvis = tv * visFrac() * fill;
+  const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+  const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, _up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
+  const c0 = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
+  // centre the group on screen (its extent across and up the picture)
+  let x0 = Infinity, x1 = -Infinity, y0 = Infinity, y1 = -Infinity;
+  const d = new THREE.Vector3();
+  for (const p of pts) { d.subVectors(p, c0); const x = d.dot(right), y = d.dot(up); x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); }
+  const c = c0.clone().addScaledVector(right, (x0 + x1) / 2).addScaledVector(up, (y0 + y1) / 2);
+  let dist = 0.2;
+  for (const p of pts) {
+    d.subVectors(p, c);
+    const x = Math.abs(d.dot(right)) + pad, y = Math.abs(d.dot(up)) + pad * 0.5, z = d.dot(dir) + pad * 0.5;
+    dist = Math.max(dist, x / th + z, y / tvis + z);
+  }
+  const pos = c.clone().addScaledVector(dir, dist);
+  const at = c.clone().addScaledVector(right, -(o.dx ?? 0) * (th / fill) * dist).addScaledVector(up, -(o.dy ?? 0) * (tvis / fill) * dist);
+  return { pos, at, fov, roll: o.roll ?? 0 };
 }
 /** Which shot is on at t (for cut detection). */
 export const shotIndex = (list: Shot[], t: number) => { let i = 0; list.forEach((x, j) => { if (t >= x.t) i = j; }); return i; };
@@ -56,7 +113,6 @@ export function fitFov(fov: number, aspect: number, wide = 1.3): number {
   return Math.min(78, (Math.atan(h) * 360) / Math.PI);
 }
 
-const _up = new THREE.Vector3(0, 1, 0);
 /** Put a camera at a pose (with the director's shake). */
 export function applyPose(cam: THREE.PerspectiveCamera, p: Pose, shake = 0, t = 0) {
   cam.position.copy(p.pos);
