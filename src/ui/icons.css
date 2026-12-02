@@ -1,0 +1,8 @@
+/* [icons10] Icon-only buttons sit on a hand-made walnut push-plate in a beaded brass bezel (roundButton in
+   src/ui/real/kit.ts, the same plate the round buttons use), never a flat CSS box. */
+.icon-btn:not(.dark), .calm-x, .read-aloud { background: var(--rb-walnut) center / 46px 46px no-repeat; }
+.calm-x { width: 46px; height: 46px; }
+.calm-x .ico { margin: -6px; }
+.icon-btn:not(.dark):active, .calm-x:active, .read-aloud:active { transform: translateY(2px) scale(0.97); filter: brightness(0.94); }
+/* the neutral blank (an icon the atlas doesn't hold, or before it is in) takes up its room and nothing else */
+.px.ico.blank { background: none; }

@@ -33,6 +33,27 @@ function atlas(ready?: () => void): HTMLImageElement | null {
 /** start loading the sprites early */
 export const preloadAlarmArt = () => { atlas(); };
 
+/** [icons10] the black ink round the clock's silhouette, like every 3D icon in the game (sprite px) */
+const INK = 11;
+let inked: HTMLCanvasElement | null = null;
+/** the clock's body with its ink outline, made once */
+function inkedBody(im: HTMLImageElement): HTMLCanvasElement {
+  if (inked) return inked;
+  const w = BODY[2] + INK * 2, h = BODY[3] + INK * 2;
+  const sil = document.createElement('canvas');
+  sil.width = w; sil.height = h;
+  const sg = sil.getContext('2d')!;
+  sg.drawImage(im, BODY[0], BODY[1], BODY[2], BODY[3], INK, INK, BODY[2], BODY[3]);
+  sg.globalCompositeOperation = 'source-in';
+  sg.fillStyle = '#120a10'; sg.fillRect(0, 0, w, h);
+  const c = document.createElement('canvas');
+  c.width = w; c.height = h;
+  const cg = c.getContext('2d')!;
+  for (let i = 0; i < 24; i++) { const a = (i / 24) * Math.PI * 2; cg.drawImage(sil, Math.cos(a) * INK * 0.85, Math.sin(a) * INK * 0.85); }
+  cg.drawImage(im, BODY[0], BODY[1], BODY[2], BODY[3], INK, INK, BODY[2], BODY[3]);
+  inked = c;
+  return c;
+}
 const angOf = (min: number) => ((((min % 720) + 720) % 720) / 720) * Math.PI * 2;
 
 export interface ClockState {
@@ -73,7 +94,8 @@ export function paintAlarm(g: CanvasRenderingContext2D, k: number, o: ClockState
     const side = Math.floor(o.ring * 14) % 2, a = (side ? 1 : -1) * 0.04, fx = SIDE + bw * FEET[side ? 0 : 1];
     g.translate(fx, GROUND); g.rotate(a); g.translate(-fx, -GROUND - 2);
   }
-  g.drawImage(im, BODY[0], BODY[1], BODY[2], BODY[3], SIDE, TOP, BODY[2], BODY[3]);
+  const ob = inkedBody(im);
+  g.drawImage(ob, SIDE - INK, TOP - INK);
   // tonight's sleep, a band of ink just inside the numerals
   if (o.bed !== undefined && o.wake !== undefined) {
     const span = Math.min(720, ((o.wake - o.bed + 1440) % 1440) || 1440);

@@ -18,115 +18,20 @@ import { fmtDur, fmtHM, tap, toast, useTick } from './kit.tsx';
 import { CuckooStage, type CuckooPrefs as Prefs3, type RoutineDay, type Sticker } from '../world/stages/cuckoo.ts';
 import { FINISHES as FINISHES3 } from '../world/stages/cuckookit.ts';
 import { NightReport } from './morning.tsx';
-import { Art, dtone, hash, tone } from './px/sleepart.ts';
-import { CH, CK, CW, DOOR, DROP_MAX, FACE, FINISHES, paintCuckoo, PIVOT, WEIGHTS } from './px/cuckoo.ts';
+import { hash } from './px/sleepart.ts';
+import { CW } from './px/cuckoo.ts';
 import { stickerURL } from './px/sleepprops.ts';
-import { ArtCanvas, injectSleepFrames, nowT, Paper, sparkleAt } from './sleepkit.tsx';
+import { injectSleepFrames, Paper, sparkleAt } from './sleepkit.tsx';
 import { bubble, panel, sceneRef } from './state.ts';
 import { uiBurstAt } from './chrome/uifx.ts';
 import { boardCSS, clipboardClip, wallpaperTile, type BoardOpts } from './chrome/objects.ts';
 import './clockscreen.css';
 
-// ------------------------------------------------------------------ the cuckoo clock
+// ------------------------------------------------------------------ the cuckoo clock (no WebGL)
 
-const PREF_KEY = 'hoot-hollow:cuckoo';
-interface CuckooPrefs { finish: string; mute: boolean; wound: [number, number] }
-function loadPrefs(): CuckooPrefs {
-  const d: CuckooPrefs = { finish: 'oak', mute: false, wound: [Date.now() - 9 * 3600_000, Date.now() - 15 * 3600_000] };
-  try { return { ...d, ...JSON.parse(localStorage.getItem(PREF_KEY) ?? '{}') }; } catch { return d; }
-}
-const savePrefs = (p: CuckooPrefs) => { try { localStorage.setItem(PREF_KEY, JSON.stringify(p)); } catch { /* */ } };
-const dropOf = (wound: number) => Math.max(0, Math.min(DROP_MAX, ((Date.now() - wound) / 86400_000) * DROP_MAX));
-
-function CuckooClock(p: { k: number }) {
-  const [prefs, setPrefs] = useState(loadPrefs);
-  const st = useRef({ cu: null as null | { t0: number; n: number }, lastSign: 0, lastHour: -1, wind: [0, 0] as [number, number], drag: -1, dragY: 0 });
-  const finish = FINISHES.find((f) => f.id === prefs.finish) ?? FINISHES[0];
-  const dev = (window as unknown as { __cuckooOut?: boolean }).__cuckooOut;
-
-  const cuckoo = (n: number) => {
-    const s = st.current;
-    if (s.cu && nowT() - s.cu.t0 < 0.6 + s.cu.n * 0.9) return;
-    s.cu = { t0: nowT(), n };
-    sound.play('drawer', { volume: 0.25, rate: 1.6 });
-    for (let i = 0; i < n; i++) setTimeout(() => sound.play('owl_hoot', { volume: 0.45, rate: 1.05 + (i % 2) * 0.06 }), 520 + i * 900);
-  };
-  const cuckooAt = (t: number) => {
-    if (dev) return { v: 1, hoot: true };
-    const c = st.current.cu;
-    if (!c) return { v: 0, hoot: false };
-    const e = t - c.t0, hootsEnd = 0.5 + c.n * 0.9;
-    if (e < 0.5) return { v: e / 0.5, hoot: false };
-    if (e < hootsEnd) return { v: 1, hoot: ((e - 0.5) % 0.9) < 0.38 };
-    if (e < hootsEnd + 0.5) return { v: 1 - (e - hootsEnd) / 0.5, hoot: false };
-    st.current.cu = null;
-    return { v: 0, hoot: false };
-  };
-
-  const draw = (a: Art, t: number) => {
-    const s = st.current;
-    const swing = 0.2 * Math.sin((t / 1.6) * Math.PI * 2);
-    const sign = Math.sign(swing);
-    if (sign !== s.lastSign && s.lastSign !== 0 && !prefs.mute && !document.hidden) sound.play('clock_tick', { volume: 0.12, rate: sign > 0 ? 1 : 0.92, gap: 200 });
-    s.lastSign = sign;
-    const d = new Date();
-    if (d.getMinutes() === 0 && d.getSeconds() < 3 && s.lastHour !== d.getHours()) { s.lastHour = d.getHours(); cuckoo(Math.min(12, d.getHours() % 12 || 12)); }
-    const c = cuckooAt(t);
-    const drop: [number, number] = [0, 1].map((i) => Math.max(0, dropOf(prefs.wound[i]) - s.wind[i])) as [number, number];
-    paintCuckoo(a, { now: d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60, swing, cuckoo: c.v, hoot: c.hoot, drop, finish });
-  };
-
-  const art = (e: PointerEvent) => { const r = (e.currentTarget as HTMLElement).getBoundingClientRect(); return { x: ((e.clientX - r.left) / r.width) * CW, y: ((e.clientY - r.top) / r.height) * CH }; };
-  const weightAt = (x: number, y: number) => WEIGHTS.findIndex((w) => y > 130 && (Math.abs(x - w.x) < 7 || Math.abs(x - w.ring) < 5));
-  const down = (e: PointerEvent) => {
-    const { x, y } = art(e);
-    const w = weightAt(x, y);
-    if (w >= 0) { st.current.drag = w; st.current.dragY = e.clientY; (e.currentTarget as Element).setPointerCapture(e.pointerId); sound.play('clock_wind', { volume: 0.4 }); return; }
-    if (y < 20 && Math.abs(x - 50) < 12) {
-      // the carved owl on the roof: try another wood
-      const i = (FINISHES.findIndex((f) => f.id === prefs.finish) + 1) % FINISHES.length;
-      const np = { ...prefs, finish: FINISHES[i].id };
-      setPrefs(np); savePrefs(np);
-      sound.play('wood_knock', { volume: 0.5 });
-      uiBurstAt(e.currentTarget as Element, 'puff', 8);
-      toast(`${FINISHES[i].name} finish`, undefined, 1600);
-      return;
-    }
-    if ((x > DOOR.x - 4 && x < DOOR.x + DOOR.w + 4 && y > DOOR.y - 4 && y < DOOR.y + DOOR.h + 6) || Math.hypot(x - FACE.x, y - FACE.y) < FACE.r) { tap('ui_tap', 0.3); cuckoo(1 + Math.floor(Math.random() * 3)); return; }
-    if (y > PIVOT.y && Math.abs(x - PIVOT.x) < 12) {
-      const np = { ...prefs, mute: !prefs.mute };
-      setPrefs(np); savePrefs(np);
-      sound.play('clock_tick', { volume: 0.4 });
-      toast(np.mute ? 'Shh: the clock ticks silently now' : 'Tick, tock', undefined, 1600);
-    }
-  };
-  const move = (e: PointerEvent) => {
-    const s = st.current;
-    if (s.drag < 0) return;
-    const dy = (e.clientY - s.dragY) / p.k;
-    s.wind[s.drag] = Math.max(0, dy);
-    sound.play('clock_wind', { volume: 0.18, gap: 140 });
-  };
-  const up = () => {
-    const s = st.current;
-    if (s.drag < 0) return;
-    const i = s.drag;
-    s.drag = -1;
-    const cur = Math.max(0, dropOf(prefs.wound[i]) - s.wind[i]);
-    // pulling far enough (or a tap) winds it all the way
-    const full = s.wind[i] < 2 || cur < 6;
-    const left = full ? 0 : cur;
-    const wound = [...prefs.wound] as [number, number];
-    wound[i] = Date.now() - (left / DROP_MAX) * 86400_000;
-    s.wind[i] = 0;
-    const np = { ...prefs, wound };
-    setPrefs(np); savePrefs(np);
-    if (full) sound.play('clock_wind', { volume: 0.5, rate: 1.2 });
-  };
-  return (
-    <ArtCanvas w={CW * CK} h={CH * CK} k={p.k / CK} fps={12} deps={[prefs.finish, prefs.mute, prefs.wound.join()]} class="cuckoo" label="A carved cuckoo clock. Tap the door for the songbird, pull a weight's chain to wind it, tap the roof moon to change the wood."
-      draw={draw} onPointerDown={down} onPointerMove={move} onPointerUp={up} />
-  );
+/** [icons10] Without WebGL: the carved cuckoo clock as its baked 3D icon (with the ink outline), at `w` CSS px. */
+function CuckooClock(p: { w: number }) {
+  return <Px name="clock" size={p.w} class="cuckoo" alt="A carved cuckoo clock" />;
 }
 
 // ------------------------------------------------------------------ paper tags with the numbers
@@ -370,7 +275,7 @@ function ClockWall2D() {
         <div class={'cs-layout' + (wide ? ' wide' : '')}>
           <div class="cs-center">
             <div class="cs-clock" style={{ width: `${CW * k}px` }}>
-              <CuckooClock k={k} />
+              <CuckooClock w={CW * k} />
               <div class="cs-tags left">
                 <Tag label="This week" value={fmtDur(st.weekTotal)} sub={`${st.weekNights} night${st.weekNights === 1 ? '' : 's'}`} tilt={-4} delay={0} />
                 <Tag label="Per night" value={st.avgNight ? fmtDur(st.avgNight) : '–'} tilt={3} delay={0.6} />

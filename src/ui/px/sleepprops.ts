@@ -3,6 +3,7 @@
 // sack, calendar stickers. (No 2D owl: Pip appears only as renders of the 3D model.)
 // Everything is painted procedurally into an Art buffer at pixel resolution.
 import { Art, ballShade, dtone, hash, INK, lit, tone, type Col } from './sleepart.ts';
+import { iconSrc } from '../chrome/iconset.ts';
 
 // ------------------------------------------------------------------ little birds, the nest, carvings
 // (Pip is never drawn in 2D: where Pip must appear the UI shows a render of the 3D model. These
@@ -405,8 +406,16 @@ function stickerArt(kind: string): Art {
   return a.outline(INK);
 }
 const stickerCache = new Map<string, string>();
-/** data URL of a calendar sticker ('gold' | 'moon' | 'cloud' | 'rain') at a whole-number scale */
+/** [icons10] the calendar's stickers are the 3D icons (a gold star, the moon, a cloud, a rain cloud) */
+export const STICKER_ICON: Record<string, string> = { gold: 'star', moon: 'moon', cloud: 'cloud', rain: 'rain' };
+/**
+ * Picture of a calendar sticker ('gold' | 'moon' | 'cloud' | 'rain') for a 16 x `scale` CSS px box: [icons10] its 3D
+ * icon at the screen's resolution; the painted sticker only if the icon atlas can't load.
+ */
 export function stickerURL(kind: string, scale = 3): string {
+  const dpr = Math.min(3, Math.max(1, Math.round((typeof devicePixelRatio === 'number' && devicePixelRatio) || 1)));
+  const icon = iconSrc(STICKER_ICON[kind] ?? 'star', 16 * scale * dpr);
+  if (icon) return icon;
   const key = kind + scale;
   let u = stickerCache.get(key);
   if (!u) { u = dieCut(stickerArt(kind)).url(scale); stickerCache.set(key, u); }

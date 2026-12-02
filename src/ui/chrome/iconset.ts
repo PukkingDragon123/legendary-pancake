@@ -52,6 +52,18 @@ function cellRect(i: number, s: Size): [number, number, number] {
   const [art, cols, y0] = grid(s);
   return [(i % cols) * art, y0 + Math.floor(i / cols) * art, art];
 }
+/** [icons10] the cells that also have a big (512 px) drawing: cell -> where it is */
+const xlOf = new Map<number, [number, number, number]>();
+if (ICONS3D.xl && ICONS3D.xlIcons) {
+  const [art, cols, y0] = ICONS3D.xl;
+  for (const [name, k] of Object.entries(ICONS3D.xlIcons)) { const i = ICONS3D.icons[name]; if (i !== undefined) xlOf.set(i, [(k % cols) * art, y0 + Math.floor(k / cols) * art, art]); }
+}
+/** the baked ink round the silhouette, in px of a 256 px drawing (src/dev/iconbake.ts) */
+const INK = 6;
+/** [icons10] the thinnest the ink may get on screen (device px): small icons get a touch more so every icon keeps a clear black edge */
+const INK_MIN = 1.5;
+/** the ink colour (src/dev/paintfinish.ts) */
+const INK_RGB = '#120a10';
 const canvases = new Map<string, HTMLCanvasElement>();
 /** a cell's drawing at `dev` device px: halved step by step while that stays above the size, then resampled smoothly */
 function drawn(i: number, s: Size, dev: number): HTMLCanvasElement | null {
@@ -59,7 +71,8 @@ function drawn(i: number, s: Size, dev: number): HTMLCanvasElement | null {
   const key = `${i}:${s}:${dev}`;
   let c = canvases.get(key);
   if (c) return c;
-  const [x, y, art] = cellRect(i, s);
+  const big = dev > ICONS3D.hd[0] * 1.05 ? xlOf.get(i) : undefined;
+  const [x, y, art] = big ?? cellRect(i, s);
   let src: CanvasImageSource = atlas, sx = x, sy = y, sw = art;
   while (sw / 2 >= dev * 1.05) {
     const h = document.createElement('canvas'), n = Math.round(sw / 2);
@@ -75,8 +88,28 @@ function drawn(i: number, s: Size, dev: number): HTMLCanvasElement | null {
   g.imageSmoothingEnabled = true;
   g.imageSmoothingQuality = 'high';
   g.drawImage(src, sx, sy, sw, sw, 0, 0, c.width, c.width);
+  // [icons10] a small icon's baked ink shrinks below a clear line: thicken it to INK_MIN with the silhouette laid
+  // round underneath in ink
+  const ink = (INK * c.width) / ICONS3D.hd[0], more = INK_MIN - ink;
+  if (more > 0.15) {
+    const sil = document.createElement('canvas');
+    sil.width = sil.height = c.width;
+    const sg = sil.getContext('2d')!;
+    sg.drawImage(c, 0, 0);
+    sg.globalCompositeOperation = 'source-in';
+    sg.fillStyle = INK_RGB;
+    sg.fillRect(0, 0, sil.width, sil.height);
+    g.globalCompositeOperation = 'destination-over';
+    for (let k = 0; k < 12; k++) { const a = (k / 12) * Math.PI * 2; g.drawImage(sil, Math.cos(a) * more, Math.sin(a) * more); }
+    g.globalCompositeOperation = 'source-over';
+  }
   canvases.set(key, c);
   return c;
+}
+/** [icons10] an icon drawn at `dev` device px as a canvas (to paint over, e.g. the moon's phase); null before the atlas is in */
+export function iconCanvas(name: string, dev: number): HTMLCanvasElement | null {
+  const i = cellOf(name);
+  return i === undefined ? null : drawn(i, 'hd', Math.max(4, Math.round(dev)));
 }
 
 /** The device size an icon asked for at about `dev` device px is drawn at (exactly that, rounded), from the 256 px drawing. */

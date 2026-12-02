@@ -1,8 +1,8 @@
 // [icons8, icons9] The icon bake: every interface icon (and the main shelf's sprites, see SHELF below) is a detailed 3D
 // model with realistic proportions, rendered at 256 px in soft, realistic studio light with its real material textures
 // (photo-grained wood, brushed and tarnished brass, leather, cloth, paper, glass, gems), then finished
-// (src/dev/paintfinish.ts) with smooth, supersampled edges and only a very faint dark edge so it stands off the panels:
-// no cartoon outline, no pixelation, no palette. The app draws it smoothly at the screen's own resolution (iconset.ts).
+// (src/dev/paintfinish.ts) with smooth, supersampled edges and [icons10] the game's clean black ink outline (the same
+// weight on every icon), no pixelation, no palette. The app draws it smoothly at the screen's own resolution (iconset.ts).
 // Symbols are real objects too: embossed and engraved metal, lacquered brass coins, forged iron. The shelf's sprites are
 // drawn at 3 px per CSS px.
 // The models: turned brass, carved wood, tooled leather, enamel, glass and cloth with real parts and bevels (no blocks
@@ -25,8 +25,14 @@ import {
 import { paintFinish, type Art, type Group, type Passes } from './paintfinish.ts';
 import * as CP from '../onboard/clockpaint.ts';
 import { ICONS3D } from '../ui/px/icons3d.ts';
+import { buildOwl, owlReady, type OwlLook } from '../owl/model.ts';
+import { piecesReady } from '../owl/outfits.ts';
+import { defaultEye } from '../owl/eyes.ts';
 
 const q = new URLSearchParams(location.search);
+// [icons10] the owl toy (src/owl) brings the world's screen-space ink (src/gfx/ink.ts), which writes its line classes into
+// the alpha the bake reads: give three back its own opaque_fragment
+{ const SC = THREE.ShaderChunk as unknown as Record<string, string> & { __hhInkOrig?: string }; if (SC.__hhInkOrig) SC.opaque_fragment = SC.__hhInkOrig; }
 
 // ------------------------------------------------------------------ renderer, light and the three passes
 const canvas = document.createElement('canvas');
@@ -508,7 +514,6 @@ function leafMesh(len: number, wid: number, m: THREE.Material, serr = 0): THREE.
   return me;
 }
 /** a flat texture painted for a face (planar UV) */
-function faceTex(key: string, w: number, h: number, f: (x: number, y: number) => RGB): THREE.Texture { return paintTex('iconface-' + key, w, h, f); }
 
 // ------------------------------------------------------------------ [icons9] the side tools, the door and the currency, remade
 // Each says what it does at a glance: a market stall with a striped awning and an acorn sign (Shop), a rolled blueprint
@@ -969,8 +974,17 @@ const ICONS: Record<string, Spec> = {
         lathe(smoothProfile([[0, -0.77], [0.39, -0.76], [0.3, -0.5], [0.12, -0.34], [0, -0.3]], 2), M(0xf4c058, { rough: 0.8 }), 24), lathe([[0, 0.05], [0.16, 0.18], [0.28, 0.32], [0, 0.32]], M(0xf4c058, { rough: 0.8 }), 24), at(cyl(0.015, 0.015, 0.36, M(0xf4c058, { rough: 0.8 }), 6), 0, -0.14, 0)); }, yaw: 0.4, pitch: 0.2,
   },
   calendar: {
-    make: () => { const red = hex('#d23a34'), ink = hex('#4a3a4a'), paper = hex('#fbf0d8');
-      const tex = faceTex('cal', 32, 32, (x, y): RGB => { if (y > 24) return x > 3 && x < 28 && (y === 27 || y === 28) ? hex('#ffe9c0') : red; const col = Math.floor((x - 3) / 4), row = Math.floor((y - 3) / 5); if (x > 2 && x < 30 && y > 2 && y < 23 && (x - 3) % 4 < 3 && (y - 3) % 5 < 3) return col === 4 && row === 2 ? red : ink; return paper; });
+    make: () => {
+      // [icons10] a printed page drawn smoothly (no texel grid): the days' numbers, one ringed in red, a red band
+      const tex = drawTex('cal10', 256, 256, (g) => {
+        g.fillStyle = '#fbf0d8'; g.fillRect(0, 0, 256, 256);
+        g.fillStyle = '#c8362f'; g.fillRect(0, 200, 256, 56);
+        g.fillStyle = '#ffe9c0'; g.fillRect(28, 220, 200, 10);
+        g.fillStyle = '#4a3a4a'; g.font = 'bold 24px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+        for (let r = 0; r < 5; r++) for (let c = 0; c < 6; c++) { const n = r * 6 + c + 1; if (n > 28) continue; g.fillText(String(n), 30 + c * 39, 28 + r * 36); }
+        g.strokeStyle = '#c8362f'; g.lineWidth = 5; g.beginPath(); g.ellipse(30 + 4 * 39, 28 + 2 * 36, 19, 16, -0.2, 0, Math.PI * 2); g.stroke();
+        grain(g, 256, 256, 0.05);
+      });
       const pad = at(mesh(planarUV(new THREE.ExtrudeGeometry(shape(rrectPts(1.4, 1.4, 0.1)), { depth: 0.16, bevelEnabled: true, bevelThickness: 0.03, bevelSize: 0.03, bevelSegments: 2 })), new THREE.MeshStandardMaterial({ map: tex, roughness: 0.8 })), 0, -0.05, -0.08);
       return grp(pad, ...[-0.4, 0.4].map((x) => at(torus(0.12, 0.035, C.brass(), Math.PI * 2, 8, 20), x, 0.66, 0.06, 0, Math.PI / 2, 0))); }, yaw: 0.32, pitch: 0.24,
   },
@@ -1043,7 +1057,15 @@ const ICONS: Record<string, Spec> = {
   pushpin: { make: () => at(grp(lathe(smoothProfile([[0, 0.7], [0.36, 0.66], [0.38, 0.56], [0.2, 0.5], [0.18, 0.2], [0.42, 0.1], [0.44, 0.02], [0, 0]], 3), C.red(), 32), at(cyl(0.025, 0.012, 0.6, C.silver(), 8), 0, -0.3, 0)), 0, 0, 0, 0, 0, 0.55), yaw: 0.4, pitch: 0.3 },
   magnifier: { make: () => grp(at(torus(0.5, 0.09, C.brass(), Math.PI * 2, 10, 40), -0.2, 0.25, 0), at(cyl(0.48, 0.48, 0.04, M(0xd2f0ff, { rough: 0.04, metal: 0.2, tex: null, env: 2 }), 32), -0.2, 0.25, 0, Math.PI / 2), at(lathe(smoothProfile([[0, -0.5], [0.09, -0.46], [0.1, 0], [0.07, 0.3], [0.08, 0.34]], 2), C.wood(), 16), 0.42, -0.38, 0, 0, 0, Math.PI * 0.75)), yaw: 0.28, pitch: 0.24 },
   clipboard: {
-    make: () => { const ruled = faceTex('ruled', 24, 32, (x, y): RGB => (y > 6 && y % 5 === 0 && x > 3 && x < 21 ? hex('#8a90b8') : y > 4 && y < 9 && x > 3 && x < 14 ? hex('#5a4a6a') : hex('#fbf2dc')));
+    make: () => { const ruled = drawTex('ruled10', 192, 256, (g) => {
+      g.fillStyle = '#fbf2dc'; g.fillRect(0, 0, 192, 256);
+      g.strokeStyle = '#d88a8a'; g.lineWidth = 2; g.beginPath(); g.moveTo(30, 0); g.lineTo(30, 256); g.stroke();
+      g.strokeStyle = '#8a90b8'; g.lineWidth = 2; for (let y = 64; y < 250; y += 24) { g.beginPath(); g.moveTo(14, y); g.lineTo(178, y); g.stroke(); }
+      g.strokeStyle = '#4a3a5a'; g.lineWidth = 5; g.lineCap = 'round';
+      g.beginPath(); g.moveTo(40, 36); g.lineTo(120, 36); g.stroke();
+      g.lineWidth = 3; for (const [y, w] of [[58, 110], [82, 128], [106, 90], [130, 118], [154, 70]] as const) { g.beginPath(); g.moveTo(40, y); for (let x = 40; x < 40 + w; x += 6) g.lineTo(x, y + Math.sin(x * 0.35) * 1.6); g.stroke(); }
+      grain(g, 192, 256, 0.05);
+    });
       return grp(ext(shape(rrectPts(1.2, 1.56, 0.1)), 0.06, C.wood(), 0.03, 2), at(mesh(planarUV(new THREE.PlaneGeometry(1.0, 1.24)), new THREE.MeshStandardMaterial({ map: ruled, roughness: 0.85 })), 0, -0.08, 0.075),
         at(ext(shape([[-0.3, -0.1], [0.3, -0.1], [0.26, 0.12], [0.12, 0.16], [0.08, 0.26], [-0.08, 0.26], [-0.12, 0.16], [-0.26, 0.12]]), 0.08, C.silver(), 0.03, 2), 0, 0.66, 0.08)); }, yaw: 0.3, pitch: 0.2,
   },
@@ -1104,7 +1126,15 @@ const ICONS: Record<string, Spec> = {
   },
   bp_bed: {
     make: () => { const wood = M(0xc8803e, { tex: 'grain', rough: 0.55 });
-      const quiltT = faceTex('quilt', 16, 16, (x, y): RGB => { const c = [hex('#e05a5a'), hex('#f4d070'), hex('#5aa0e0'), hex('#6ac080')][(Math.floor(x / 4) + Math.floor(y / 4) * 3) % 4]; return x % 4 === 0 || y % 4 === 0 ? hex('#fff2dc') : c; });
+      // [icons10] patchwork drawn smoothly: cloth squares with a stitched cream seam
+      const quiltT = drawTex('quilt10', 256, 256, (g) => {
+        g.fillStyle = '#fff2dc'; g.fillRect(0, 0, 256, 256);
+        const cols = ['#c8524e', '#e8c068', '#5a8cc8', '#62a872'];
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) { g.fillStyle = cols[(c + r * 3) % 4]; g.fillRect(c * 64 + 5, r * 64 + 5, 54, 54); }
+        g.strokeStyle = 'rgba(255,244,222,0.85)'; g.lineWidth = 2; g.setLineDash([5, 4]);
+        for (let r = 0; r < 4; r++) for (let c = 0; c < 4; c++) g.strokeRect(c * 64 + 10, r * 64 + 10, 44, 44);
+        g.setLineDash([]); grain(g, 256, 256, 0.1);
+      });
       const quilt = new THREE.MeshStandardMaterial({ map: quiltT, roughness: 0.8 });
       const head = ext(shape([[-0.55, -0.1], [0.55, -0.1], [0.55, 0.5], ...Array.from({ length: 13 }, (_, i) => { const a = (i / 12) * Math.PI; return [Math.cos(a) * 0.55, 0.5 + Math.sin(a) * 0.22] as P2; })]), 0.1, wood, 0.03, 2);
       const foot = ext(shape(rrectPts(1.1, 0.4, 0.08)), 0.1, wood, 0.03, 2);
@@ -1169,6 +1199,161 @@ const ICONS: Record<string, Spec> = {
   door_out: { make: () => roundDoor(false), yaw: 0.18, pitch: 0.1 },
   door_in: { make: () => roundDoor(true), yaw: 0.3, pitch: 0.1 },
 };
+// ------------------------------------------------------------------ [icons10] the icons that were still pixel art
+const dotPts = (x: number, y: number, rx = 0.085, ry = 0.11): P2[] => circlePts(1, 24).map(([px, py]) => [x + px * rx, y + py * ry] as P2);
+/** the morning's five moods, as struck medallions: a sleepy slate to a bright amber, the face raised in brass */
+const MOOD_FACE: P2[][][] = [
+  // groggy: heavy lids, a wobbly mouth
+  [strokePts([[-0.44, 0.2], [-0.32, 0.14], [-0.16, 0.16]], 0.1), strokePts([[0.16, 0.16], [0.32, 0.14], [0.44, 0.2]], 0.1), strokePts([[-0.32, -0.34], [-0.16, -0.28], [0, -0.36], [0.16, -0.28], [0.32, -0.34]], 0.1)],
+  // meh: dots and a flat line
+  [dotPts(-0.28, 0.16), dotPts(0.28, 0.16), strokePts([[-0.28, -0.32], [0.28, -0.32]], 0.1)],
+  // okay: a small smile
+  [dotPts(-0.28, 0.16), dotPts(0.28, 0.16), strokePts(arcPts(0, 0.32, 0.64, -1.98, -1.16), 0.1)],
+  // good: a warm smile
+  [dotPts(-0.28, 0.18), dotPts(0.28, 0.18), strokePts(arcPts(0, -0.06, 0.38, -2.62, -0.52), 0.1)],
+  // wonderful: happy shut eyes and a wide open laugh
+  [strokePts(arcPts(-0.28, 0.1, 0.14, 0.25, Math.PI - 0.25, 10), 0.1), strokePts(arcPts(0.28, 0.1, 0.14, 0.25, Math.PI - 0.25, 10), 0.1), [[-0.4, -0.12], [0.4, -0.12], ...arcPts(0, -0.12, 0.4, -0.05, -Math.PI + 0.05, 20).slice(1, -1)]],
+];
+const MOOD_COL = [0x5a6ea8, 0x8a7aa0, 0x3a9a96, 0x48a052, 0xe8a42e];
+/** a claw hammer: turned ash handle with a leather grip, a forged steel head */
+function hammer(): O {
+  const steel = C.steel(), dark = M(0x5a5e66, { metal: 0.8, rough: 0.45, tex: null });
+  const head = grp(
+    ext(shape(roundPoly([[-0.62, 0.5], [0.08, 0.5], [0.08, 0.8], [-0.62, 0.8]], 0.04)), 0.26, steel, 0.03, 2),
+    at(cyl(0.17, 0.17, 0.14, steel, 32), -0.66, 0.65, 0.13, 0, 0, Math.PI / 2),
+    at(cyl(0.155, 0.155, 0.02, dark, 32), -0.74, 0.65, 0.13, 0, 0, Math.PI / 2),
+    ext(shape(strokePts([[0.04, 0.7], [0.32, 0.66], [0.56, 0.52], [0.7, 0.32]], 0.17, 6)), 0.26, steel, 0.03, 2),
+  );
+  head.position.z = -0.13;
+  const handle = lathe(smoothProfile([[0, -1.0], [0.1, -0.98], [0.115, -0.9], [0.1, -0.6], [0.085, 0.0], [0.08, 0.52], [0, 0.56]], 2), C.oak(), 20);
+  const grip = at(lathe(smoothProfile([[0.122, -0.9], [0.124, -0.6], [0.11, -0.5]], 2), M(0x6a3a22, { rough: 0.55, tex: 'leather' }), 20), 0, 0, 0);
+  const wedge = at(ext(shape(rrectPts(0.05, 0.16, 0.01)), 0.02, M(0x3a2a20, { tex: null }), 0.005, 1), -0.2, 0.81, 0, Math.PI / 2, 0, 0);
+  return at(grp(head, at(handle, -0.26, 0, 0), at(grip, -0.26, 0, 0), wedge), 0.1, 0, 0, 0, 0, -0.6);
+}
+/** a parcel in kraft paper tied with twine, a paper tag with a question mark */
+function mysteryParcel(): O {
+  const k = C.kraft(), twine = M(0xe8d6a8, { rough: 0.9, tex: 'weave' });
+  const W = 1.3, H = 0.86, D = 1.0;
+  const box = at(ext(shape(rrectPts(W, H, 0.05)), D, k, 0.03, 2), 0, 0, -D / 2);
+  const band = (w: number, h: number, d: number) => ext(shape(rrectPts(w, h, 0.01)), d, twine, 0.01, 1);
+  const tagT = drawTex('mystery-tag', 128, 96, (g) => {
+    g.fillStyle = '#f4e8cc'; g.fillRect(0, 0, 128, 96); grain(g, 128, 96, 0.08);
+    g.fillStyle = '#a8322c'; g.font = 'bold 78px Georgia, serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('?', 64, 52);
+  });
+  const tag = grp(at(mesh(planarUV(new THREE.ExtrudeGeometry(shape(roundPoly([[-0.34, -0.25], [0.24, -0.25], [0.4, 0], [0.24, 0.25], [-0.34, 0.25]], 0.04)), { depth: 0.02, bevelEnabled: false })), new THREE.MeshStandardMaterial({ map: tagT, roughness: 0.85 })), 0, 0, 0),
+    at(torus(0.045, 0.015, C.brass(), Math.PI * 2, 6, 16), 0.27, 0, 0.025));
+  const loop = (s: number) => at(torus(0.16, 0.035, twine, Math.PI * 2, 8, 24), s * 0.15, H / 2 + 0.1, 0, Math.PI / 2 - 0.3, s * 0.6, 0, [1, 0.7, 1]);
+  return grp(box, at(band(0.07, H + 0.02, D + 0.02), 0, 0, -D / 2 - 0.01), at(band(W + 0.02, H + 0.02, 0.07), 0, 0, -0.035), loop(-1), loop(1),
+    at(tag, 0.34, -0.12, D / 2 + 0.03, 0, 0, -0.32));
+}
+/** a gift box in red paper with a gold ribbon and bow */
+function giftBox(): O {
+  const pap = M(0xb8322e, { rough: 0.45 }), rib = M(0xe8b440, { metal: 0.35, rough: 0.3, tex: 'weave' });
+  const lid = grp(ext(shape(rrectPts(1.22, 0.22, 0.03)), 1.22, pap, 0.02, 2), at(ext(shape(rrectPts(0.18, 0.24, 0.01)), 1.24, rib, 0.01, 1), 0, 0, -0.01), at(ext(shape(rrectPts(1.24, 0.24, 0.01)), 0.18, rib, 0.01, 1), 0, 0, 0.52));
+  const base = grp(ext(shape(rrectPts(1.1, 0.8, 0.02)), 1.1, pap, 0.02, 2), at(ext(shape(rrectPts(0.18, 0.82, 0.01)), 1.12, rib, 0.01, 1), 0, 0, -0.01), at(ext(shape(rrectPts(1.12, 0.82, 0.01)), 0.18, rib, 0.01, 1), 0, 0, 0.46));
+  const bow = grp(at(torus(0.22, 0.07, rib, Math.PI * 2, 8, 24), -0.2, 0.12, 0, 0.3, 0.6, 0.5, [1, 0.62, 1]), at(torus(0.22, 0.07, rib, Math.PI * 2, 8, 24), 0.2, 0.12, 0, 0.3, -0.6, -0.5, [1, 0.62, 1]), at(ball(0.09, rib, 12, 10), 0, 0.06, 0));
+  return grp(at(base, 0, -0.32, -0.55), at(lid, 0, 0.18, -0.61), at(bow, 0, 0.3, 0));
+}
+/** the floor plan seen two ways: from straight above (an eye over the sheet), or tilted */
+function planTile(): O {
+  const sheet = mesh(planarUV(new THREE.ExtrudeGeometry(shape(rrectPts(1.6, 1.5, 0.04)), { depth: 0.04, bevelEnabled: false })), new THREE.MeshStandardMaterial({ map: blueprintTex(), roughness: 0.75 }));
+  const pins = [[-0.68, 0.64], [0.68, 0.64], [-0.68, -0.64], [0.68, -0.64]].map(([x, y]) => at(lathe(smoothProfile([[0, 0.05], [0.07, 0.04], [0.07, 0], [0, 0]], 2), C.brass(), 16), x, y, 0.04, Math.PI / 2));
+  return grp(sheet, ...pins);
+}
+/** a lunar globe: craters pressed into it, dark seas painted on it, in a warm moonlight colour */
+function moonBall(): O {
+  const geo = new THREE.IcosahedronGeometry(0.9, 24);
+  const craters: [THREE.Vector3, number, number][] = [];
+  for (let i = 0; i < 60; i++) {
+    const v = new THREE.Vector3(h2(i, 1, 7) * 2 - 1, h2(i, 2, 7) * 2 - 1, h2(i, 3, 7) * 2 - 1).normalize();
+    if (i < 14) v.z = Math.abs(v.z) + 0.3; // more on the side that shows
+    craters.push([v.normalize(), 0.05 + h2(i, 4, 7) ** 2 * 0.2, 0.3 + h2(i, 5, 7) * 0.5]);
+  }
+  const p = geo.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i).normalize();
+    let d = (fbm(v.x * 5 + 9, v.y * 5 + v.z * 3, 4) - 0.5) * 0.012;
+    for (const [c, r, k] of craters) {
+      const a = v.angleTo(c) / r;
+      if (a < 1) d -= (1 - a * a) * r * 0.16 * k; else if (a < 1.45) d += Math.sin(((a - 1) / 0.45) * Math.PI) * r * 0.05 * k;
+    }
+    v.multiplyScalar(0.9 + d);
+    p.setXYZ(i, v.x, v.y, v.z);
+  }
+  geo.computeVertexNormals();
+  const tex = paintTex('lunar10', 256, 128, (x, y) => {
+    const lon = (x / 256) * Math.PI * 2, lat = (0.5 - y / 128) * Math.PI, dir = new THREE.Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
+    const sea = fbm(dir.x * 1.6 + 3, dir.y * 1.6 + dir.z * 1.3 + 1, 4);
+    let l = 0.82 - Math.max(0, sea - 0.5) * 1.3 + (fbm(dir.x * 14, dir.y * 14 + dir.z * 9, 3) - 0.5) * 0.12;
+    for (const [c, r] of craters) { const a = dir.angleTo(c) / r; if (a > 0.85 && a < 1.25) l += 0.06; else if (a < 0.85) l -= 0.03; }
+    l = Math.max(0.3, Math.min(1, l));
+    return [Math.round(236 * l), Math.round(226 * l), Math.round(200 * l)] as RGB;
+  });
+  tex.wrapS = THREE.RepeatWrapping;
+  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, emissive: 0x3a3020, emissiveIntensity: 0.18 });
+  // a sphere's own UVs for the painted seas (the bake keeps a borrowed model's coordinates; this one is marked as such)
+  const me = mesh(geo, m);
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); uv[i * 2] = 0.5 + Math.atan2(v.x, v.z) / (Math.PI * 2); uv[i * 2 + 1] = 0.5 + Math.asin(Math.max(-1, Math.min(1, v.y))) / Math.PI; }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+  const g = grp(me);
+  g.userData.glb = true;
+  return g;
+}
+/** the level-up medal: a struck brass medal with a laurel ring and a deep blue enamel field for the level, on ribbon tails */
+function medal(): O {
+  const gold = M(0xe8b850, { metal: 0.6, rough: 0.28, tex: null, env: 1.15 }), field = glaze(0x2f4f8a);
+  const ribT = stripeTex(['#2f4f8a', '#e8c070', '#2f4f8a', '#b8322e', '#2f4f8a'], [3, 1, 2, 1, 3], true);
+  const tail = (s: number) => at(mesh(planarUV(new THREE.ExtrudeGeometry(shape([[-0.2, 0.3], [0.2, 0.3], [0.24, -0.62], [0.02, -0.46], [-0.18, -0.66]]), { depth: 0.03, bevelEnabled: false })), new THREE.MeshStandardMaterial({ map: ribT, roughness: 0.6 })), s * 0.28, -0.42, -0.12, 0, 0, s * 0.32);
+  const disc = grp(ext(shape(circlePts(0.72, 96)), 0.1, gold, 0.035, 3, 96), at(torus(0.72, 0.055, gold, Math.PI * 2, 12, 96), 0, 0, 0.06), at(ext(shape(circlePts(0.5, 96)), 0.06, field, 0.02, 2, 96), 0, 0, 0.07), at(torus(0.51, 0.035, gold, Math.PI * 2, 10, 96), 0, 0, 0.13));
+  for (let i = 0; i < 22; i++) {
+    const a = (i / 22) * Math.PI * 2, side = i % 2 ? 1 : -1;
+    if (Math.abs(Math.sin(a)) > 0.95 && Math.cos(a) > -0.5 && Math.sin(a) > 0) continue; // a gap at the top
+    disc.add(at(leafMesh(0.16, 0.08, gold), Math.cos(a) * 0.61, Math.sin(a) * 0.61, 0.13, 0, 0, a + Math.PI / 2 + side * 0.4));
+  }
+  return grp(tail(-1), tail(1), disc, at(torus(0.1, 0.035, gold, Math.PI * 2, 8, 24), 0, 0.78, 0));
+}
+/** the game's own owl toy (the tawny owl in its nightcap), eyes open; or asleep in a twig nest */
+const OWL_LOOK: OwlLook = { skin: 'owl', species: 'tawny', palette: 'tawny', outfit: { head: 'nightcap' } };
+async function owlToy(asleep: boolean): Promise<O> {
+  await Promise.all([owlReady(OWL_LOOK), piecesReady(OWL_LOOK)]);
+  const o = buildOwl(OWL_LOOK);
+  await o.ready;
+  o.eyes.forEach((e) => e.draw({ ...defaultEye(), lid: asleep ? 1 : 0, mode: asleep ? 'closed' : 'normal', pupil: 5.4, low: asleep ? 0.3 : 0 }));
+  o.rig.bones.jaw.visible = false;
+  const root = o.rig.root;
+  root.traverse((x) => { const me = x as THREE.Mesh; if (me.isMesh && /fur|fluff|shell/i.test(me.name + (me.material as THREE.Material).name)) me.visible = false; });
+  root.userData.glb = true;
+  if (!asleep) return root;
+  // asleep in the nest: the owl sunk into a deep twig nest, the rim over its tummy
+  root.updateMatrixWorld(true);
+  const b = new THREE.Box3().setFromObject(root), h = b.max.y - b.min.y, s = 1.8 / h;
+  const owl = at(grp(root), 0, -0.64 - b.min.y * s, 0, 0, 0.35, 0, s);
+  owl.children[0].position.x = -(b.min.x + b.max.x) / 2;
+  owl.children[0].position.z = -(b.min.z + b.max.z) / 2;
+  const twig = M(0xa8743c, { rough: 0.9, tex: 'bark', rep: 2 }), straw = M(0xd8b070, { rough: 0.9, tex: 'burlap' });
+  const nest = grp(at(torus(0.66, 0.3, twig, Math.PI * 2, 14, 48), 0, -0.3, 0, Math.PI / 2, 0, 0, [1, 1, 0.8]), at(cyl(0.6, 0.42, 0.36, M(0x8a5a2c, { tex: 'bark' }), 32), 0, -0.5, 0));
+  for (let i = 0; i < 16; i++) { const a = (i / 16) * Math.PI * 2; nest.add(tube([[Math.cos(a) * 0.5, -0.24, Math.sin(a) * 0.5], [Math.cos(a + 0.4) * 0.84, -0.18, Math.sin(a + 0.4) * 0.84], [Math.cos(a + 0.7) * 0.98, -0.3 + (i % 3) * 0.04, Math.sin(a + 0.7) * 0.98]], 0.03, i % 3 ? twig : straw, 8, 5)); }
+  const g = grp(owl, nest);
+  g.userData.glb = true;
+  return g;
+}
+Object.assign(ICONS, {
+  hammer: { make: () => hammer(), yaw: 0.3, pitch: 0.22 },
+  shop_star5: { make: () => grp(goldStar(0.98, 0.44), at(ext(shape(offsetPts(starPts(0.98, 0.44), 0.05)), 0.06, M(0xb07a2a, { metal: 0.6, rough: 0.35, tex: null }), 0.02, 1), 0, 0, -0.06)), yaw: 0.22, pitch: 0.22 },
+  shop_star4: { make: () => grp(goldStar(0.98, 0.44, 5, M(0xb08ae0, { metal: 0.55, rough: 0.27, tex: null, env: 1.15 })), at(ext(shape(offsetPts(starPts(0.98, 0.44), 0.05)), 0.06, M(0x6a4a9a, { metal: 0.6, rough: 0.35, tex: null }), 0.02, 1), 0, 0, -0.06)), yaw: 0.22, pitch: 0.22 },
+  shop_star3: { make: () => grp(goldStar(0.98, 0.44, 5, M(0x7ab4e8, { metal: 0.55, rough: 0.27, tex: null, env: 1.15 })), at(ext(shape(offsetPts(starPts(0.98, 0.44), 0.05)), 0.06, M(0x3a6a9a, { metal: 0.6, rough: 0.35, tex: null }), 0.02, 1), 0, 0, -0.06)), yaw: 0.22, pitch: 0.22 },
+  shop_mystery: { make: () => mysteryParcel(), yaw: 0.5, pitch: 0.3 },
+  shop_gift: { make: () => giftBox(), yaw: 0.5, pitch: 0.3 },
+  bp_top: { make: () => grp(planTile(), at(jewel(rot(ARROW, -Math.PI / 2).map(([x, y]) => [x * 0.5, y * 0.5] as P2), glaze(0xe0a646)), 0, 0, 0.5)), yaw: 0, pitch: 0 },
+  bp_tilt: { make: () => at(grp(planTile(), at(at(curvedArrow(glaze(0xe0a646), true), 0, 0, 0, 0, 0, 0, 0.5), 0, 0, 0.3)), 0, 0, 0, -1.0, 0, 0), yaw: 0.2, pitch: 0.2 },
+  cloud: { make: () => cloud(C.snow()), yaw: 0.28, pitch: 0.2 },
+  moon_full: { make: () => moonBall(), yaw: 0, pitch: 0 },
+  medal: { make: () => medal(), yaw: 0.16, pitch: 0.12 },
+  owl: { make: () => owlToy(false), yaw: 0.3, pitch: 0.1 },
+  owl_nest: { make: () => owlToy(true), yaw: 0.25, pitch: 0.22 },
+  ...Object.fromEntries(MOOD_COL.map((c, i) => [`mood${i}`, { make: () => enamelButton(glaze(c), MOOD_FACE[i]), yaw: 0.26, pitch: 0.24 }])),
+} satisfies Record<string, Spec>);
 function hanger(): O {
   return grp(tube([[-0.9, -0.4, 0], [-0.4, -0.12, 0], [0, 0.12, 0], [0.4, -0.12, 0], [0.9, -0.4, 0], [0.82, -0.5, 0], [-0.82, -0.5, 0], [-0.9, -0.4, 0]], 0.08, C.wood(), 64, 8), at(torus(0.2, 0.045, C.brass(), Math.PI * 1.3, 8, 24), 0.05, 0.42, 0, 0, 0, -0.6), at(cyl(0.045, 0.045, 0.14, C.brass(), 8), 0, 0.2, 0));
 }
@@ -1202,15 +1387,22 @@ function speaker(): O {
 const texCache = new Map<string, THREE.Texture>();
 function mapTex(): THREE.Texture {
   const hit = texCache.get('map'); if (hit) return hit;
-  const c = document.createElement('canvas'); c.width = 96; c.height = 64;
+  // [icons10] drawn at 384 x 256 with smooth strokes: a lake with an inked shore, wooded hills, a dashed trail to an X
+  const c = document.createElement('canvas'); c.width = 384; c.height = 256;
   const g = c.getContext('2d')!;
-  g.fillStyle = '#f4e2b4'; g.fillRect(0, 0, 96, 64);
-  g.fillStyle = '#7cc0e8'; g.beginPath(); g.ellipse(70, 20, 22, 14, 0.3, 0, 7); g.fill();
-  g.fillStyle = '#8fcf6a'; for (const [x, y, r] of [[22, 40, 14], [40, 16, 10], [60, 48, 12]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
-  g.fillStyle = '#4a9a48'; for (let i = 0; i < 14; i++) { g.beginPath(); g.arc(10 + (i * 37) % 80, 8 + (i * 23) % 50, 3, 0, 7); g.fill(); }
-  g.strokeStyle = '#d23a3a'; g.lineWidth = 2.4; g.setLineDash([4, 3]); g.beginPath(); g.moveTo(8, 56); g.bezierCurveTo(30, 30, 50, 60, 84, 12); g.stroke();
-  g.setLineDash([]); g.lineWidth = 3; g.beginPath(); g.moveTo(80, 8); g.lineTo(88, 16); g.moveTo(88, 8); g.lineTo(80, 16); g.stroke();
-  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; texCache.set('map', t); return t;
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  g.fillStyle = '#efd9a6'; g.fillRect(0, 0, 384, 256);
+  const lake = () => { g.beginPath(); g.moveTo(232, 28); g.bezierCurveTo(300, 6, 368, 40, 356, 92); g.bezierCurveTo(344, 140, 268, 126, 246, 104); g.bezierCurveTo(214, 76, 196, 42, 232, 28); g.closePath(); };
+  lake(); g.fillStyle = '#86b8d0'; g.fill(); g.strokeStyle = '#4a6a80'; g.lineWidth = 3; g.stroke();
+  g.strokeStyle = 'rgba(74,106,128,0.45)'; g.lineWidth = 2; for (const k of [0.82, 0.64]) { g.save(); g.translate(286, 70); g.scale(k, k); g.translate(-286, -70); lake(); g.stroke(); g.restore(); }
+  for (const [x, y, r] of [[70, 150, 52], [150, 70, 40], [240, 190, 46]] as const) { g.fillStyle = '#a8c47e'; g.beginPath(); g.ellipse(x, y, r * 1.2, r, 0, 0, Math.PI * 2); g.fill(); }
+  for (let i = 0; i < 26; i++) { const x = 30 + ((i * 137) % 300), y = 40 + ((i * 89) % 190); if (x > 210 && y < 120) continue; g.fillStyle = '#4e7a44'; g.beginPath(); g.moveTo(x, y - 12); g.lineTo(x + 8, y + 5); g.lineTo(x - 8, y + 5); g.closePath(); g.fill(); g.strokeStyle = '#5a3a24'; g.lineWidth = 2; g.beginPath(); g.moveTo(x, y + 5); g.lineTo(x, y + 9); g.stroke(); }
+  g.strokeStyle = '#b8322e'; g.lineWidth = 5; g.setLineDash([12, 9]); g.beginPath(); g.moveTo(34, 226); g.bezierCurveTo(120, 120, 200, 240, 330, 170); g.stroke(); g.setLineDash([]);
+  g.lineWidth = 7; g.beginPath(); g.moveTo(320, 160); g.lineTo(342, 182); g.moveTo(342, 160); g.lineTo(320, 182); g.stroke();
+  // a small compass rose
+  g.save(); g.translate(56, 52); g.fillStyle = '#5a3a24'; for (let i = 0; i < 4; i++) { g.rotate(Math.PI / 2); g.beginPath(); g.moveTo(0, -26); g.lineTo(6, 0); g.lineTo(-6, 0); g.closePath(); g.fill(); } g.strokeStyle = '#5a3a24'; g.lineWidth = 2; g.beginPath(); g.arc(0, 0, 14, 0, Math.PI * 2); g.stroke(); g.restore();
+  grain(g, 384, 256, 0.08);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; texCache.set('map', t); return t;
 }
 function stripeTex(cols?: string[], widths?: number[], vertical = false): THREE.Texture {
   const key = 'st' + JSON.stringify([cols, widths, vertical]), hit = texCache.get(key); if (hit) return hit;
@@ -1281,18 +1473,27 @@ function frameIcon(obj: O, n: number, yaw: number, pitch: number, pad = 1, margi
 type Finish = { lineDepth?: number };
 /**
  * [icons9] Every icon is drawn at 256 px and drawn smoothly down to whatever size the screen wants. [name, px, edge px,
- * ink px, samples per px]
+ * ink px, samples per px]. [icons10] The edge is the game's ink: a solid warm near-black line round the silhouette, the
+ * same weight on every icon (about 2 px where an icon shows at 30-40 CSS px on a phone), and finer ink where one part
+ * passes in front of another, like the 3D world's black-outline look (src/gfx/ink.ts).
  */
-const SIZES = [['hd', 256, 1.4, 0, 2]] as const;
+const SIZES = [['hd', 256, 6, 2, 2]] as const;
 type SizeName = (typeof SIZES)[number][0];
-type Arts = Record<SizeName, Art>;
+type Arts = Record<SizeName, Art> & { xl?: Art };
+/**
+ * [icons10] The few icons the screens show big (the night's moon, the owl asleep in its nest, the owl, the level-up
+ * medal) are drawn at 512 px as well, in a block of their own under the 256 px cells, with the same ink at the same
+ * weight for their size.
+ */
+const XL = ['moon_full', 'owl_nest', 'owl', 'medal', 'clock'];
+const XL_SIZE = ['xl', 512, 12, 4, 2] as const;
 /** one icon at every size, with its painted highlights */
-async function bakeIcon(sp: Spec, obj?: O): Promise<Arts> {
+async function bakeIcon(sp: Spec, obj?: O, xl = false): Promise<Arts> {
   obj ??= prep(await sp.make());
   const res = {} as Arts;
-  for (const [name, n, outline, ink, ss] of SIZES) {
+  for (const [name, n, outline, ink, ss] of xl ? [...SIZES, XL_SIZE] : SIZES) {
     const sph = frameIcon(obj, n, sp.yaw ?? 0.5, sp.pitch ?? 0.3, sp.pad ?? 1, outline + 6);
-    res[name] = paintFinish(passes(obj, n, n, ss, sph.center, sph.radius), { groups: groupOf, outline, outlineAlpha: 0.35, ink, lineDepth: sp.fin?.lineDepth ?? 0.045 });
+    res[name] = paintFinish(passes(obj, n, n, ss, sph.center, sph.radius), { groups: groupOf, outline, outlineAlpha: 1, ink, lineDepth: sp.fin?.lineDepth ?? 0.045 });
   }
   return res;
 }
@@ -1419,7 +1620,7 @@ function shootShelf(name: string, obj: O, r: [number, number, number, number], f
   shelfCam(...r);
   const P = passes(obj, r[2] * SHELF_RES, r[3] * SHELF_RES, 2, new THREE.Vector3(obj.position.x, 1, 0), 2.2);
   // a faint dark edge, half a CSS pixel
-  return { name, art: paintFinish(P, { groups: groupOf, outline: SHELF_RES * 0.5, outlineAlpha: 0.3, ink: 0, lineDepth: fin.lineDepth ?? 0.09 / (cam.far - cam.near) }), x: r[0], y: r[1] };
+  return { name, art: paintFinish(P, { groups: groupOf, outline: SHELF_RES * 0.75, outlineAlpha: 1, ink: SHELF_RES * 0.3, lineDepth: fin.lineDepth ?? 0.09 / (cam.far - cam.near) }), x: r[0], y: r[1] };
 }
 /** put a prop on the shelf where the live one stood */
 function onShelf(root: O, id: keyof typeof SHELF_OBJ): O {
@@ -1529,7 +1730,7 @@ function bakeShelfClock(): { sprites: ShelfSprite[]; dial: [number, number, numb
 const ANIM: [string, string, number][] = [['owlcoin', 'owlcoin', 8], ['moongem', 'moongem', 8], ['coin_vault', 'coin_vault', 4]];
 const ANIM_ALIAS: Record<string, string> = { acorn_big: 'owlcoin', gem_big: 'moongem' };
 /** names that share a model */
-const ALIAS: Record<string, string> = { acorn: 'owlcoin', wd_hanger: 'hanger' };
+const ALIAS: Record<string, string> = { acorn: 'owlcoin', wd_hanger: 'hanger', chair: 'bp_chair', shop_timer: 'hourglass', shop_bell: 'bell', shop_swap: 'rotate_right', shop_twinkle: 'sparkle', shop_twinkle_s: 'sparkle', shop_tag: 'bp_buy' };
 
 /** the photo swatches the models' wood, leather and cloth wear (prepared from Poly Haven CC0 textures in art/tex7) */
 async function loadPhotos(): Promise<void> {
@@ -1565,7 +1766,7 @@ async function bake() {
     try {
       const obj = prep(await ICONS[name].make());
       models.set(name, obj);
-      const r = await bakeIcon(ICONS[name], obj);
+      const r = await bakeIcon(ICONS[name], obj, XL.includes(name));
       icons[name] = push(r);
       show(name, r);
     } catch (e) { console.error('bake failed', name, e); }
@@ -1625,7 +1826,7 @@ async function bake() {
   // [clock12] ?only=shelf&shelfonly=1: re-bake the shelf's atlas alone, keeping the icons' atlas and index as they are
   if (only && q.get('shelfonly') && sh) {
     const { shelfAtlas, shelfIdx } = packShelf();
-    w.__module = moduleText(JSON.stringify({ atlas: ICONS3D.atlas, hd: ICONS3D.hd, icons: ICONS3D.icons, anim: ICONS3D.anim, shelf: shelfIdx }));
+    w.__module = moduleText(JSON.stringify({ atlas: ICONS3D.atlas, hd: ICONS3D.hd, icons: ICONS3D.icons, anim: ICONS3D.anim, xl: ICONS3D.xl, xlIcons: ICONS3D.xlIcons, shelf: shelfIdx }));
     w.__shelfAtlas = shelfAtlas.toDataURL('image/png');
     w.__done = true;
     return;
@@ -1636,12 +1837,18 @@ async function bake() {
   const AW = 4096, grids = {} as Record<SizeName, [number, number, number]>;
   let y = 0;
   for (const [sz, n] of SIZES) { const cols = Math.floor(AW / n); grids[sz] = [n, cols, y]; y += Math.ceil(cells.length / cols) * n; }
+  // [icons10] the big drawings, 8 to a row under the cells
+  const XN = XL_SIZE[1], xlCols = Math.floor(AW / XN), xlY = y, xlIcons: Record<string, number> = {};
+  const xlCells = XL.filter((n) => icons[n] !== undefined && cells[icons[n]].xl);
+  xlCells.forEach((n, k) => { xlIcons[n] = k; });
+  y += Math.ceil(xlCells.length / xlCols) * XN;
   const atlas = document.createElement('canvas');
   atlas.width = AW; atlas.height = y;
   const ag = atlas.getContext('2d')!;
   for (const [sz, n] of SIZES) { const [, cols, y0] = grids[sz]; cells.forEach((c, i) => ag.putImageData(new ImageData(new Uint8ClampedArray(c[sz].d), n, n), (i % cols) * n, y0 + Math.floor(i / cols) * n)); }
+  xlCells.forEach((n, k) => ag.putImageData(new ImageData(new Uint8ClampedArray(cells[icons[n]].xl!.d), XN, XN), (k % xlCols) * XN, xlY + Math.floor(k / xlCols) * XN));
   const { shelfAtlas, shelfIdx } = packShelf();
-  const json = JSON.stringify({ atlas: 'img/ui3d.webp', hd: grids.hd, icons, anim, shelf: shelfIdx });
+  const json = JSON.stringify({ atlas: 'img/ui3d.webp', hd: grids.hd, icons, anim, xl: [XL_SIZE[1], xlCols, xlY], xlIcons, shelf: shelfIdx });
   w.__module = moduleText(json);
   w.__atlas = atlas.toDataURL('image/png');
   w.__shelfAtlas = shelfAtlas.toDataURL('image/png');
@@ -1650,13 +1857,14 @@ async function bake() {
 function moduleText(json: string): string {
   return `// GENERATED by src/dev/iconbake.ts (/dev-iconbake.html; a tools script writes window.__module here, window.__atlas to
 // public/img/ui3d.webp and window.__shelfAtlas to public/img/ui3d-shelf.webp): the interface atlases' index. Every
-// interface icon is a detailed 3D model rendered realistically with its real textures at 256 px ("hd"). { atlas, hd: [px,
-// cells per row, y of the first row], icons: { name: cell }, anim: { name: [cells] }, shelf: the main buttons' sprites { atlas, res: px per
+// interface icon is a detailed 3D model rendered realistically with its real textures at 256 px ("hd") with the game's
+// black ink outline. { atlas, hd: [px, cells per row, y of the first row], icons: { name: cell }, anim: { name: [cells] },
+// xl: [px, per row, y] and xlIcons: { name: big drawing } for the few shown big, shelf: the main buttons' sprites { atlas, res: px per
 // art px, box: [w, h, how far above the nav] in art px, sprites: { name: [atlas x, y, w, h (atlas px), x, y in the box
 // (art px)] }, dial: [x, y, radius], lamp: [x, y] of the flame, objects: { id: centre x } } }. Models: the game's own
 // GLBs, the shelf's props (src/ui/chrome/props3d.ts) and models made in the bake; credits in docs/credits.
 export interface ShelfIndex { atlas: string; res: number; box: [number, number, number]; sprites: Record<string, [number, number, number, number, number, number]>; dial: [number, number, number]; lamp: [number, number]; objects: Record<string, number> }
-export const ICONS3D: { atlas: string; hd: [number, number, number]; icons: Record<string, number>; anim: Record<string, number[]>; shelf: ShelfIndex } = ${json};
+export const ICONS3D: { atlas: string; hd: [number, number, number]; icons: Record<string, number>; anim: Record<string, number[]>; xl?: [number, number, number]; xlIcons?: Record<string, number>; shelf: ShelfIndex } = ${json};
 `;
 }
 void bake();
