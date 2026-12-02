@@ -1004,11 +1004,12 @@ export class Scene {
     this.vista.update(t, this.camera);
     if ((this.envT -= dt) <= 0) { this.envT = 2; this.bakeEnv(); } // [look4]
     if (!draw) return;
-    // [look4] shadows every frame on high, every other / third frame on medium / low; small casters dropped there
+    // [look4] shadows every other / third / fourth frame on high / medium / low; small casters dropped below high
+    // [game16] high was every frame: the sun barely moves, and at 60 fps Pip's shadow trailing a frame doesn't show
     {
-      const every = this.tier === 'high' ? 1 : this.tier === 'medium' ? 3 : 4;
-      this.renderer.shadowMap.autoUpdate = every === 1;
-      if (every > 1 && this.perf.frame++ % every === 0) this.renderer.shadowMap.needsUpdate = true;
+      const every = this.tier === 'high' ? 2 : this.tier === 'medium' ? 3 : 4;
+      this.renderer.shadowMap.autoUpdate = false;
+      if (this.perf.frame++ % every === 0) this.renderer.shadowMap.needsUpdate = true;
       if ((this.casterT -= dt) <= 0) { this.casterT = 3; this.cullCasters(); }
     }
     this.post.render(this.scene, this.camera, t); // [world3]

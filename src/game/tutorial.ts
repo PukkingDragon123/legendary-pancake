@@ -1,5 +1,6 @@
 // Pip's tour of the Hollow: a step-by-step guide shown on the first visit home after the interview. Each step points at
-// a real part of the screen (a CSS selector, or Pip himself) with a soft spotlight and a short line from Pip. Some
+// a real part of the screen (a CSS selector, or Pip himself) with a soft spotlight and a short line from Pip (Sleep,
+// Clock and Book point only at their shelf buttons, never inside their screens, so redesigns there can't break it). Some
 // steps wait for you to open a place (the Sleep lamp, the Build blueprint...): once it is open the step says what to do
 // inside, and the tour moves on when you close it. Nothing ever blocks: every step has Next, the tour has Skip, and
 // clicks go straight through to the game. Progress is saved; Settings can replay it.
@@ -30,11 +31,11 @@ export const TOUR: TutStep[] = [
   { id: 'home', target: 'zoom', say: 'Welcome home! This is my hollow oak. *Pinch* or scroll to zoom in and out, and drag to look around.' },
   { id: 'pip', target: 'pip', say: "That's me! Tap me to say hello, or rub my head. I *love* head scratches.", doneOn: 'tapPip' },
   { id: 'sleep', target: '.hh-mobj.sleep', say: 'The *lamp* is Sleep. Tap it at bedtime and we do our little ritual together.', opens: 'sleep',
-    inside: 'Plan tonight, try a calm breath, then *lights out*. Close this when you are ready to move on.' },
+    inside: 'This is where we wind down and say *goodnight*. Close it when you are ready to move on.' },
   { id: 'clock', target: '.hh-mobj.clock', say: 'The *cuckoo clock* sets your alarm and bedtime for each day of the week.', opens: 'clock',
-    inside: 'Drag the hands to your wake time. I ring gently when you are sleeping lightly. Close it to carry on.' },
+    inside: 'Set when you wake, and I ring _gently_ when you are sleeping lightly. Close it to carry on.' },
   { id: 'book', target: '.hh-mobj.book', say: 'My *journal* keeps every night: scores, sleep stages and your dream notes.', opens: 'book',
-    inside: 'After each night your report lands here. Close the book when you are done looking.' },
+    inside: 'After each night, your report lands here. Close the book when you are done looking.' },
   { id: 'build', target: '.hh-tag[aria-label^="Build"]', say: 'Moving boxes everywhere! Tap *Build* and let us unpack.', opens: 'build',
     inside: 'Tap a *moving box* to unpack it, then pick something and put it in the room.', insideTarget: '',
     todo: [{ ev: 'unbox', label: 'Unpack a box' }, { ev: 'place', label: 'Place an item' }] },

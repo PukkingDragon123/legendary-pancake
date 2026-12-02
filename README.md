@@ -26,6 +26,23 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Optional premium**: moonstones and a Hoot Hollow Plus subscription. The bundled store is a
   clearly labelled demo (`src/ui/market.tsx`, `PurchaseProvider`): nothing is charged.
 
+## Pip's tour and quests (v16)
+
+- **A guided tour**: on the first visit home after the interview, Pip shows you round with a soft spotlight on the
+  real thing and a short line each: the home and zoom, tapping Pip, Sleep (the bedtime ritual), the Clock, the Book,
+  Build (unpack a box, place an item), Dress up, Barnaby's Shop, the globe, Quests and where rewards land. It never
+  blocks a tap, can be skipped, saves where you are and can be replayed from Settings (`src/game/tutorial.ts`,
+  `src/ui/tutorial.tsx`).
+- **62 quests**: four daily quests (tonight's sleep and three that rotate), three weekly ones and 29 story milestones
+  in five chapters (Settling in, Sleeping well, Home maker, Explorer, Collector), all tied to real actions: tracked
+  nights, bedtimes kept, sleep goals and streaks, breathing minutes, decorating, unpacking, dressing up, shopping,
+  wishes, places looked at and explored, passport stamps, souvenirs, trinkets and head scratches. Rewards are acorns,
+  moon gems, XP and portrait frames; the quest board has Today / This week / Story tabs and Claim all
+  (`src/game/quests.ts`, `src/ui/questboard.tsx`).
+- **Lighter frames**: moving boxes draw in 13 calls instead of 32 (and cast from their body only), phones render the
+  scene at 85% on 2x screens with one bloom level fewer, nothing draws while the page is hidden, the Lodge store loads
+  when the shop first opens, and phones load the globe's Earth maps at 2k.
+
 ## What's new in the golden diorama update (v4)
 
 - **Light and colour**: realistic lighting (filmic tone mapping, sun and sky fill, reflections) with bloom,
