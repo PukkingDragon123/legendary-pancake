@@ -47,6 +47,8 @@ export async function playCine(sc: Scene | null, name: CineName, o: SceneOpts & 
     const end = script.end;
     script.end = (how, action) => { try { end?.(how, action); } finally { restore(); } };
     set.director = dir;
+    const st = set;
+    dir.onSkipped = () => st.fx.clear();
     dir.load(script);
     dir.tick(0);
     setTimeout(() => dir.dip(false), 60);

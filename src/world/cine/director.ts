@@ -208,6 +208,8 @@ export class Director {
   private resolve!: (r: { how: EndHow; action: string | null }) => void;
   readonly finished: Promise<{ how: EndHow; action: string | null }>;
   s: CineScript | null = null;
+  /** after a skip has fast-forwarded (the set clears the bursts that all fired at once) */
+  onSkipped: (() => void) | null = null;
   /** Start a cinematic (the bars slide in at once; `load` the script when its set is ready, or pass it now). */
   constructor(s: CineScript | null, o: { bars?: boolean; dip?: boolean } = {}) {
     current?.cancel();
@@ -251,6 +253,7 @@ export class Director {
     sound.muted = true;
     const step = 1 / 30;
     try { while (!this.holding && !this.done && this.t < this.s.dur) this.tick(step); } finally { sound.muted = false; this.skipping = false; }
+    try { this.onSkipped?.(); } catch { /* */ }
     if (!this.holding && !this.done) this.reachEnd();
     patch({ flash: null, big: cineUI.value?.big ?? null });
   }
