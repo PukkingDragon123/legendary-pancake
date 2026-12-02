@@ -21,7 +21,7 @@ const nights = Array.from({ length: n }, (_, i) => {
 });
 const base = freshSave();
 save.value = {
-  ...base, onboarded: true, name: q.get('name') ?? 'Pip', xp: n ? 900 : 0, coins: 1240, gems: 85, bestStreak: n ? 9 : 0, streak: n ? 4 : 0, nights,
+  ...base, onboarded: true, xp: n ? 900 : 0, coins: 1240, gems: 85, bestStreak: n ? 9 : 0, streak: n ? 4 : 0, nights,
   look: { ...base.look, species: q.get('species') ?? 'tawny' },
   profile: { ...base.profile, you: n ? 'Sam' : '', goals: n ? ['faster', 'earlier', 'wake'] : [], interviewed: n > 0, chronotype: 'owl', latency: 'slow', sleepHours: 7 },
   owned: n ? { ...base.owned, items: [...base.owned.items, ...ALL_ITEMS.slice(6, 22).map((x) => x.id)], pieces: [...base.owned.pieces, ...PIECES.slice(3, 8).map((x) => x.id)], species: ['tawny', 'barn', 'snowy'], skins: ['owl', 'meowl'] } : base.owned,

@@ -78,7 +78,7 @@ describe('the place view', () => {
 });
 
 describe('a night at a place', () => {
-  const base = { owned: () => false, plus: false, name: 'Pip', streak: 0 };
+  const base = { owned: () => false, plus: false, streak: 0 };
   it('always brings a souvenir on the first trip', () => {
     for (const a of AREAS) {
       const r = rollAdventure({ ...base, area: a.id, report: report(80, 7.5), seed: 42 });

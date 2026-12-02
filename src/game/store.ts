@@ -121,7 +121,7 @@ const KEY = 'hoot-hollow:save:v1';
 export function freshSave(): Save {
   const hour12 = (() => { try { return new Intl.DateTimeFormat(undefined, { hour: 'numeric' }).resolvedOptions().hour12 ?? false; } catch { return false; } })();
   return {
-    v: 2, name: 'Pip', look: { skin: 'owl', species: 'tawny', palette: 'tawny', outfit: { head: 'nightcap' } },
+    v: 2, name: '', look: { skin: 'owl', species: 'tawny', palette: 'tawny', outfit: { head: 'nightcap' } },
     home: { floors: {}, unlocked: ['f1'], boxes: [], seeded: false },
     inventory: {},
     profile: { you: '', goals: [], sleepHours: 8, latency: 'normal', phone: 'sometimes', chronotype: 'between', caffeine: 'morning', relax: [], interviewed: false },
@@ -155,6 +155,7 @@ function load(): Save {
       if (s.coins === undefined && s.acorns !== undefined) { s.coins = s.acorns; delete s.acorns; }
       if (s.gems === undefined && s.stones !== undefined) { s.gems = s.stones; delete s.stones; }
       s.v = 2;
+      s.name = ''; // the owl has no name (older saves called it Pip); the field stays for old saves
       migrateSpecies(s); // [owl3] the owl line is eight species: retired ones move to their nearest relative
       // players from before the tour don't get it pushed on them (Settings can replay it)
       if (s.onboarded && !s.tutorial) s.tutorial = { step: 0, stage: 'point', done: true, ticks: [] };

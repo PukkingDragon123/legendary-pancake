@@ -82,8 +82,8 @@ export function setupReminders(fire: (k: ReminderKind) => void) {
     onFire: (k) => onReminder(k),
     icon: `${import.meta.env.BASE_URL}icon-192.png`,
     messages: {
-      winddown: { title: 'Time to wind down', body: `${save.value.name} is putting on pajamas. Dim the lights and try a breathing exercise?` },
-      bedtime: { title: 'Bedtime in Hoot Hollow', body: `${save.value.name} is ready for tonight's adventure. Goodnight!` },
+      winddown: { title: 'Time to wind down', body: `Your owl is putting on pajamas. Dim the lights and try a breathing exercise?` },
+      bedtime: { title: 'Bedtime in Hoot Hollow', body: "Your owl is ready for tonight's adventure. Goodnight!" },
     },
   });
   syncReminders();
@@ -163,7 +163,7 @@ export async function resumeNight() {
 function ring() {
   phase.value = 'ringing';
   sound.alarm(save.value.sleep.alarmSound);
-  void showAlarmNotification({ title: 'Good morning!', body: `${save.value.name} is flying home with treasures from last night.`, snoozeMin: 9 });
+  void showAlarmNotification({ title: 'Good morning!', body: 'Your owl is flying home with treasures from last night.', snoozeMin: 9 });
   if (navigator.vibrate) navigator.vibrate([400, 300, 400, 300, 800]);
 }
 
@@ -226,7 +226,7 @@ function finishSession(s: SleepSession, area: string, peeks: number[]) {
   if (peeks.length) report.notes = [...report.notes.slice(0, 2), peeks.length === 1 ? 'You checked your phone once during the night.' : `You checked your phone ${peeks.length} times during the night.`];
   s.stages = stages; s.report = report;
   const sv = save.value;
-  const adv = rollAdventure({ area, report, seed: s.start % 100000, owned: (e) => ownsEntry(sv, e), plus: sv.plus.active, name: sv.name, streak: sv.streak });
+  const adv = rollAdventure({ area, report, seed: s.start % 100000, owned: (e) => ownsEntry(sv, e), plus: sv.plus.active, streak: sv.streak });
   const goalMet = report.asleep >= sv.sleep.goalMin * 60_000 * 0.85 || report.score >= 70;
   edit((x) => {
     // keep the night but trim very long event lists so the save stays small

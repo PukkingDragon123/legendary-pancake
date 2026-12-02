@@ -185,7 +185,7 @@ export function Book() {
   const tabW = Math.min(L.single ? Math.floor((L.W - 8) / SECTIONS.length) - 2 : 56, 60);
 
   return (
-    <div class={`bk-stage ph-${phase}` + (L.single ? ' single' : ' spread')} ref={stage} role="dialog" aria-modal="true" aria-label={`${s.name}'s sleep diary`}
+    <div class={`bk-stage ph-${phase}` + (L.single ? ' single' : ' spread')} ref={stage} role="dialog" aria-modal="true" aria-label="Your sleep diary"
       style={{ '--T': `${T}px`, '--fs': `${L.fs}px`, '--inkframe': `url(${inkFrameArt(1).url})`, '--inkframe2': `url(${inkFrameArt(2).url})` } as Record<string, string>}>
       <div class="bk-dim" onClick={close} />
       <div class="bk-book" style={{ left: `${L.x}px`, top: `${L.y}px`, width: `${L.BW}px`, height: `${L.BH}px` }}>
@@ -212,7 +212,7 @@ export function Book() {
         <div class="bk-cover" style={{ left: `${coverX}px`, width: `${coverW * T}px`, height: `${L.BH}px` }}>
           <div class="bk-face front" style={{ backgroundImage: `url(${coverArt(coverW, L.H).url})` }}>
             <b class="bk-ct" style={{ top: `${Math.round(L.H * 0.64 + 6.5) * T}px`, fontSize: coverW * T * 0.07 >= 22 * (L.fs / 16) ? 'var(--t2)' : 'var(--t1)' }}>Sleep Diary</b>
-            <b class="bk-cn" style={{ top: `${Math.round(L.H * 0.64 + 18) * T}px` }}>{s.name}</b>
+            <b class="bk-cn" style={{ top: `${Math.round(L.H * 0.64 + 18) * T}px` }}>{s.profile.you.trim() || 'Hoot Hollow'}</b>
           </div>
           <div class="bk-face back" style={{ backgroundImage: `url(${paperArt(L.single ? L.pw : L.pw, L.ph, 'L', 11).url})` }} />
         </div>

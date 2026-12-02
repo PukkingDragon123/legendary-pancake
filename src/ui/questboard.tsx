@@ -115,7 +115,7 @@ export function QuestBoard() {
           </section>
         ))}
       </div>
-      <p class="small muted center row" style="justify-content:center;gap:4px"><IcoStar size={20} />Quests also give XP towards Pip's next level.</p>
+      <p class="small muted center row" style="justify-content:center;gap:4px"><IcoStar size={20} />Quests also give XP towards your owl's next level.</p>
     </Sheet>
   );
 }

@@ -1,7 +1,7 @@
 # Hoot Hollow
 
-A cozy, gamified sleep tracker. **Pip the owl** lives in a hollow oak at the edge of a hand-painted pixel-art forest.
-While you sleep, Pip flies off on adventures and comes home in the morning with treasures,
+A cozy, gamified sleep tracker. **Your owl buddy** (it has no name: it is just your owl) lives in a hollow oak at the edge of a hand-painted pixel-art forest.
+While you sleep, your owl flies off on adventures and comes home in the morning with treasures,
 furniture and outfits. The better you sleep, the fuller the satchel.
 
 - **Sleep tracking with the microphone**: on-device analysis of movement, snoring and sleep talk,
@@ -14,7 +14,7 @@ furniture and outfits. The better you sleep, the fuller the satchel.
   sites you choose during your bedtime window and while you're asleep, configured from the app.
   On phones the app explains Screen Time / Digital Wellbeing and notes when you pick up your phone at night.
 - **Breathing exercises**: five rhythms (Settle, 4·7·8, Box, Even tide, Sleepy sigh) or "follow me"
-  (hold to breathe in). Pip breathes with you on a mossy log in the moonlit clearing while a glowing
+  (hold to breathe in). Your owl breathes with you on a mossy log in the moonlit clearing while a glowing
   pixel ring swells and shrinks, sparks stream in on the inhale and puff out on the exhale, fireflies
   gather and scatter, and soft chimes and haptics mark each turn.
 - **Adventures and collecting**: five places to explore (Whispering Woods, Mushroom Grotto, Moonlit
@@ -26,10 +26,10 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Optional premium**: moonstones and a Hoot Hollow Plus subscription. The bundled store is a
   clearly labelled demo (`src/ui/market.tsx`, `PurchaseProvider`): nothing is charged.
 
-## Pip's tour and quests (v16)
+## The owl's tour and quests (v16)
 
-- **A guided tour**: on the first visit home after the interview, Pip shows you round with a soft spotlight on the
-  real thing and a short line each: the home and zoom, tapping Pip, Sleep (the bedtime ritual), the Clock, the Book,
+- **A guided tour**: on the first visit home after the interview, your owl shows you round with a soft spotlight on the
+  real thing and a short line each: the home and zoom, tapping your owl, Sleep (the bedtime ritual), the Clock, the Book,
   Build (unpack a box, place an item), Dress up, Barnaby's Shop, the globe, Quests and where rewards land. It never
   blocks a tap, can be skipped, saves where you are and can be replayed from Settings (`src/game/tutorial.ts`,
   `src/ui/tutorial.tsx`).
@@ -47,7 +47,7 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 
 - **Light and colour**: realistic lighting (filmic tone mapping, sun and sky fill, reflections) with bloom,
   tilt-shift depth of field and a warm grade; blue days, golden evenings, deep blue nights. A painted, gently
-  cel-shaded light: three soft steps of light, cool violet shadows that keep their colour, a rim of light on Pip and
+  cel-shaded light: three soft steps of light, cool violet shadows that keep their colour, a rim of light on the owl and
   his things, crisp glints on brass and glass. The 3D is drawn at full screen resolution, anti-aliased, with smooth,
   realistic textures (bark, wood grain, plaster, forest floor scans). Bushy forests of
   hand-painted leaves that turn with the real season, a sunny glade, and woods and mountains to the horizon.
@@ -57,9 +57,9 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Fluffy owls**: eight realistic, hand-painted species and four skins with soft downy plumage; 39 remodelled
   cosmetics.
 - **Intro and interview**: a realistic 3D Black Forest owl cuckoo clock on a plain lamplit wall as the loading screen (the real time from the first frame,
-  pine-cone weights that sink as the game loads, Pip popping out of the little doors to call cuckoo), then the
+  pine-cone weights that sink as the game loads, the owl popping out of the little doors to call cuckoo), then the
   Hollow & Co. office (the very same clock hangs on its wall),
-  where Pip interviews you with a 2D paper form, live 3D answer cards, a fountain pen and a rubber stamp.
+  where your owl interviews you with a 2D paper form, live 3D answer cards, a fountain pen and a rubber stamp.
 - **A visual interview**: one-line questions answered by tapping hand-painted 3D objects (drinks, cassette tapes that
   slide into a recorder and play, a pillow tower, sheep over a stile), a floating fountain pen that writes, ticks and
   signs, and a pretend phone that shows the bedtime phone lock (also in the Sleep panel).
@@ -97,16 +97,16 @@ furniture and outfits. The better you sleep, the fuller the satchel.
   shelf, Sleep is a brass oil lamp with a ruby glass font and a flame in its glass chimney, and the journal is plain
   tooled leather with gilt corners (no logos).
 - **Clean type (v15)**: every word in the game (screens, signs, tags, the book, the globe, the interview's forms
-  and props, the shop's signs, the pretend phone, Pip's and Barnaby's lines) is set in one warm, rounded, very
+  and props, the shop's signs, the pretend phone, the owl's and Barnaby's lines) is set in one warm, rounded, very
   readable face, Nunito (SIL OFL 1.1; bundled as WOFF2, no web fonts), in a regular-bold body and an extra-bold for
   titles and signs. Text is plain and calm: dark ink on paper, warm cream on dark wood, with one soft shadow only
   where the background needs it; emphasis is bold, italic or a single accent colour. Dialogue types on at a
   readable pace.
 - **Inked, full-colour interface (v12)**: every panel, button, tab, card, ribbon and frame has a bold near-black ink
-  outline (like the outlined 3D world and the icons) and richer, saturated enamel, wood and brass. Pip's portrait sits
+  outline (like the outlined 3D world and the icons) and richer, saturated enamel, wood and brass. The owl's portrait sits
   in a carved walnut frame of honey-oak leaves and acorns by default. Zoom in and out of the oak with a pinch or the
   mouse wheel.
-- **Living dialogue (v10)**: every spoken line (Pip in the interview and at home, Barnaby in his store, the night's
+- **Living dialogue (v10)**: every spoken line (the owl in the interview and at home, Barnaby in his store, the night's
   captions) floats in 3D with no box: letters ease in from slightly behind, bob, lag a little behind the camera and
   drift away when the next line comes. They type with a person's rhythm (uneven, quicker through little words, pauses
   at commas, full stops and ellipses, a beat before an important word) and a soft voice blip per syllable, pitched by
@@ -134,7 +134,7 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Loading clock**: a pixel-art clock that just ticks while the game loads, then strikes midnight. Its
   door swings open and the camera dives through the dial.
 - **Transitions**: 15 of them.
-- **Interview**: in Pip's office, with a desk, a real view out of the window, office props and hands-on
+- **Interview**: in the owl's office, with a desk, a real view out of the window, office props and hands-on
   widgets.
 - **The lodge store**: Barnaby Birchbark, a hand-painted beaver, keeps a general store in his log lodge: deals on gnawed stumps, acorn sacks and gem chests, a gift parcel, series banners over the Lucky Barrel, and a
   window onto the real forest.
@@ -192,7 +192,7 @@ TypeScript, Preact + signals, three.js, Vite. Models are GLBs in `public/models/
 loaded by `src/gfx/glb.ts`.
 
 ```
-src/owl/      Pip: hand-painted species models, spring-driven animation and moods, outfits, skins
+src/owl/      the owl: hand-painted species models, spring-driven animation and moods, outfits, skins
 src/world/    the diorama: sky and day/night, terrain, flora, Moleforge pixel grass, the cut-away tree
               house with unlockable rooms and furniture slots, fireflies, particles, critters
 src/sleep/    microphone analyzer, sleep staging and score, smart alarm, reminders, IndexedDB clips,

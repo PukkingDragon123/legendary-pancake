@@ -293,7 +293,7 @@ export function GlobePanel() {
           <button class="gb-plate gb-arrow" onClick={() => step(-1)} aria-label="Previous place"><Px name="arrow_left" size={24} /></button>
           <button class="gb-plate gb-tonight" onClick={() => tonight && pick(tonight.id)}>
             <img src={moonIcon(devScale(3))} alt="" />
-            <span><small>Tonight Pip flies to</small><b>{tonight?.title ?? 'somewhere new'}</b></span>
+            <span><small>Tonight your owl flies to</small><b>{tonight?.title ?? 'somewhere new'}</b></span>
           </button>
           <button class="gb-plate gb-arrow" onClick={() => step(1)} aria-label="Next place"><Px name="arrow_right" size={24} /></button>
           <p class="gb-hint">Drag to turn the Earth · tap a place to fly there</p>
@@ -329,7 +329,7 @@ function Passport(p: { onClose: () => void; onPick: (id: string) => void }) {
         <div class="gb-page">
           <header>
             <small>Hoot Hollow · Passport of</small>
-            <b>{s.name}</b>
+            <b>Your owl</b>
             <span>{stamped} of {AREAS.length} stamps · {Object.values(log.nights).reduce((t, e) => t + e.n, 0)} nights abroad</span>
             <button class="gb-close" onClick={p.onClose} aria-label="Close passport"><Px name="cross" size={20} /></button>
           </header>

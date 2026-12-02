@@ -45,7 +45,7 @@ const W = 186;
 
 /** the question, one short line */
 const TITLE: Record<string, string> = {
-  you: 'What’s your name?', species: 'Pick your owl', name: 'Name your owl', goals: 'Your sleep goals', wake: 'Wake-up time', hours: 'Hours of sleep',
+  you: 'What’s your name?', species: 'Pick your owl', goals: 'Your sleep goals', wake: 'Wake-up time', hours: 'Hours of sleep',
   latency: 'Time to drift off', phone: 'Phone in bed?', chrono: 'Lark or owl?', caffeine: 'Your last drink', relax: 'Sleep sounds', mic: 'Listen for snores?', plan: 'Your sleep plan',
 };
 /** a word or two under each object */
@@ -264,21 +264,15 @@ export function Panel(p: { step: Step; index: number; total: number; s: PanelSta
   let hint = '';
   switch (st.kind) {
     case 'text': {
-      const f = st.field as 'you' | 'name';
+      const f = st.field as 'you';
       body = (<>
         <Win id={'plate-' + f} mkey={'plate:' + f} h={40} overlay={ov} model={p.model} />
         <label class="qp-line" style="margin-top:0">
-          <input value={a[f]} maxLength={16} placeholder={f === 'you' ? 'your name' : 'Pip'} spellcheck={false} autocomplete="off" autocapitalize="words"
+          <input value={a[f]} maxLength={16} placeholder="your name" spellcheck={false} autocomplete="off" autocapitalize="words"
             onInput={(e) => act.text((e.target as HTMLInputElement).value)} onKeyDown={(e) => { if (e.key === 'Enter') { (e.target as HTMLInputElement).blur(); act.enter(); } }} aria-label={st.title} />
           <i style={`background-image:url(${ruleURL(W - 14, seed)})`} />
         </label>
-        {f === 'name' ? (
-          <div class="qp-chips">
-            {['Pip', 'Hoot', 'Mochi', 'Biscuit', 'Luna', 'Juniper'].map((n, i) => (
-              <button type="button" key={n} data-v={n} class={'qp-chip' + (a.name.trim() === n ? ' on' : '')} style={`background-image:url(${tapeURL(i + 1)})`} onClick={() => act.pick(n)}>{n}</button>
-            ))}
-          </div>
-        ) : <div class="qp-fine" style="margin:0 auto calc(5 * var(--u));text-align:center;max-width:none">or leave it blank</div>}
+        <div class="qp-fine" style="margin:0 auto calc(5 * var(--u));text-align:center;max-width:none">or leave it blank</div>
       </>);
       break;
     }
@@ -385,7 +379,7 @@ export function Panel(p: { step: Step; index: number; total: number; s: PanelSta
             <span class={s.signed ? '' : 'hint'}>{s.signed ? 'the client' : 'tap to sign'}</span>
           </button>
           <div style="flex:1">
-            <span class="s" style="display:block;height:calc(20 * var(--u));font:600 var(--a2) var(--font-body);color:#1d2552">{a.name.trim() || 'Pip'}</span>
+            <span class="s" style="display:block;height:calc(20 * var(--u));font:600 var(--a2) var(--font-body);color:#1d2552">Your owl</span>
             <i style={`display:block;height:calc(3 * var(--u));background-image:url(${ruleURL(80, 11)});background-size:100% 100%`} />
             <span style="font:600 var(--a1) var(--font-body);color:#6a6f8a">Hollow &amp; Co.</span>
           </div>
@@ -410,7 +404,7 @@ export function Panel(p: { step: Step; index: number; total: number; s: PanelSta
         <h2 class="qp-q">{TITLE[st.id] ?? st.title}{hint && <small>{hint}</small>}</h2>
         {body}
         <div class="qp-foot">
-          {isPlan && <div class="qp-fine">Sign, then Pip stamps it.</div>}
+          {isPlan && <div class="qp-fine">Sign, then I’ll stamp it.</div>}
           <button type="button" class={'qp-box' + (s.ready && !s.stamped ? ' ready' : '') + (s.stamped ? ' inked' : '')} onClick={act.stamp} aria-label={isPlan ? (s.signed ? 'Approve the plan' : 'Sign first') : s.ready ? 'Stamp it' : 'Pick an answer first'}>
             {!s.stamped && <b>{label}</b>}
             {s.stamped && <Impression word={s.stamped} seed={p.index + 1} />}

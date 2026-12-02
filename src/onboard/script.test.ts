@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { freshSave } from '../game/store.ts';
 import { answersFrom, applyAnswers, hm, planOf, STEPS, toMin, type Answers } from './script.ts';
 
-const base = (): Answers => ({ ...answersFrom(freshSave()), you: 'Sam', name: 'Hoot', goals: ['sleep_better'], wake: '07:00', hours: 8, latency: 'normal', phone: 'sometimes', chrono: 'between', caffeine: 'morning', relax: ['waves'], mic: true });
+const base = (): Answers => ({ ...answersFrom(freshSave()), you: 'Sam', goals: ['sleep_better'], wake: '07:00', hours: 8, latency: 'normal', phone: 'sometimes', chrono: 'between', caffeine: 'morning', relax: ['waves'], mic: true });
 
 describe('interview plan', () => {
   it('works back from the wake time', () => {
@@ -35,7 +35,6 @@ describe('applyAnswers', () => {
     expect(s.onboarded).toBe(true);
     expect(s.profile.interviewed).toBe(true);
     expect(s.profile.you).toBe('Sam');
-    expect(s.name).toBe('Hoot');
     expect(s.look.species).toBe('snowy');
     expect(s.look.palette).toBe('snowy');
     expect(s.owned.species).toContain('snowy');
@@ -45,13 +44,15 @@ describe('applyAnswers', () => {
     expect(s.blocker.enabled).toBe(true);
     expect(s.blocker.end).toBe('06:30');
   });
-  it('keeps Pip as the default name', () => {
-    const s = freshSave();
-    applyAnswers(s, { ...base(), name: '  ' });
-    expect(s.name).toBe('Pip');
+  it('leaves the owl unnamed', () => {
+    const s = { ...freshSave(), name: 'Pip' };
+    applyAnswers(s, base());
+    expect(s.name).toBe('');
+    expect(STEPS.map((x) => x.id)).not.toContain('name');
+    expect(STEPS.map((x) => x.title).join(' ')).not.toMatch(/Pip|name your owl/i);
   });
   it('has a page for every profile question', () => {
     const fields = STEPS.map((x) => x.field).filter(Boolean);
-    for (const f of ['you', 'species', 'name', 'goals', 'wake', 'hours', 'latency', 'phone', 'chrono', 'caffeine', 'relax', 'mic']) expect(fields).toContain(f);
+    for (const f of ['you', 'species', 'goals', 'wake', 'hours', 'latency', 'phone', 'chrono', 'caffeine', 'relax', 'mic']) expect(fields).toContain(f);
   });
 });

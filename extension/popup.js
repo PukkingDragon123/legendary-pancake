@@ -213,7 +213,7 @@ function render() {
     if (state.sleep?.active) el.appLine.append(document.createElement('br'), 'Sleep mode is on.');
     el.openApp.hidden = false;
   } else {
-    el.appLine.append(dot, 'Not paired yet. Open Hoot Hollow in this browser and Pip will find it.');
+    el.appLine.append(dot, 'Not paired yet. Open Hoot Hollow in this browser and your owl will find it.');
     el.openApp.hidden = true;
   }
 }

@@ -133,7 +133,7 @@ const GOLD = '#f2b632';
 
 // ------------------------------------------------------------------ head
 
-def('nightcap', 'head', 'Starry Nightcap', 0, 'The classic. Comes with a pompom that bobs when Pip nods off.', (P) => {
+def('nightcap', 'head', 'Starry Nightcap', 0, 'The classic. Comes with a pompom that bobs when your owl nods off.', (P) => {
   const m = cloth('#4a5fb0', { stripe: '#f3e9cf', stripeEvery: 3 }), f = fluff();
   P.tufts = false;
   const s = G.headW / 16.4;
@@ -215,7 +215,7 @@ def('sprout', 'head', 'Little Sprout', 0, 'It grows a tiny bit every good night 
 
 // ---------------- Frostlight & Starfall series (banner pulls only)
 
-def('santa_hat', 'head', 'Frostlight Santa Hat', 0, 'Red velvet, a snowy brim and a pompom that flops when Pip nods.', (P) => {
+def('santa_hat', 'head', 'Frostlight Santa Hat', 0, 'Red velvet, a snowy brim and a pompom that flops when your owl nods.', (P) => {
   P.tufts = false;
   const red = velvet('#c8202e'), fur = fluff('#fdfbf6');
   P.add('head', box(0, headTop - 1.8, G.headZ, G.headW + 1.2, 2.4, G.headD + 1.2, fur));
@@ -325,7 +325,7 @@ def('bandana', 'neck', 'Trail Bandana', 130, 'Every adventurer needs one.', (P) 
   P.add('body', band(y, 1.6, 0.7, m));
   P.add('body', box(0, y - 1.8, z, 6, 1.8, 0.8, m), box(0, y - 3.2, z, 3.4, 1.4, 0.8, m), box(0, y - 4.2, z, 1.2, 1, 0.8, m));
 }, { area: 'woods' });
-def('bell', 'neck', 'Silver Bell', 200, 'Jingles softly when Pip hops.', (P) => {
+def('bell', 'neck', 'Silver Bell', 200, 'Jingles softly when your owl hops.', (P) => {
   const y = neckY() - 1.0, z = at(y - 2).front + 0.9;
   P.add('body', band(y, 1, 0.5, cloth('#3f8a7a'), { skip: 'ud' }));
   P.add('body', box(0, y - 2.2, z, 2.4, 2.2, 2, metal('#d8dde8')), box(0, y - 2.4, z + 1.05, 0.6, 0.6, 0.2, solid('#2a2f3a')));
@@ -432,7 +432,7 @@ def('holiday_sweater', 'body', 'Frostlight Jumper', 0, 'The festive jumper: snow
 
 // ------------------------------------------------------------------ back
 
-def('satchel', 'back', 'Explorer Satchel', 0, 'Pip packs it before every night adventure.', (P) => {
+def('satchel', 'back', 'Explorer Satchel', 0, 'Your owl packs it before every night adventure.', (P) => {
   const strap = cloth('#6b4426'), bag = (() => { const r = R('#9a6235'); return (t: Texel) => tone(r, lvl(t, { noise: 0.4, scale: 1.5 }) * 0.8 + (t.by > t.sy - 1.3 && t.face === 0 ? 0.8 : 0)); })();
   const y = G.bodyY + G.bodyH * 0.35, x = at(y).hw + 2.6;
   P.add('body', { ...box(0, G.bodyY + G.bodyH * 0.35, 0.4, 1.2, G.bodyH * 0.95, at(y + 3).front - at(y + 3).back + 1.8, strap, { skip: 'ud' }), rot: [0, 0, 34] });
@@ -448,7 +448,7 @@ def('lantern', 'back', 'Firefly Lantern', 420, 'A jar of friendly fireflies that
   P.add('body', box(0, G.bodyY + 5, bz - 0.8, 1, 6, 1, solid('#6b4426')), box(0, G.bodyY + 10.6, bz - 1.6, 1, 1, 2.6, solid('#6b4426')));
   P.add('body', box(0, G.bodyY + 11.2, bz - 3, 3.4, 0.6, 3.4, frame), box(0, G.bodyY + 7.8, bz - 3, 3, 3.4, 3, glass, { glow: true }), box(0, G.bodyY + 7.4, bz - 3, 3.4, 0.5, 3.4, frame));
 }, { area: 'grotto' });
-def('fairywings', 'back', 'Moth Fairy Wings', 250, 'Dusted with moonlight. They flutter when Pip is happy.', (P) => {
+def('fairywings', 'back', 'Moth Fairy Wings', 250, 'Dusted with moonlight. They flutter when your owl is happy.', (P) => {
   const w = (() => {
     const r = R('#c8b6ff'), e = R('#7a5fd6');
     return (t: Texel) => {

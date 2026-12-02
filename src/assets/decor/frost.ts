@@ -285,7 +285,7 @@ add({
 
 add({
   id: 'candy_cane', model: 'items/candy_cane.glb', name: 'Giant Candy Cane', cat: 'seasonal', rarity: 'rare', size: [1, 1],
-  blurb: 'Peppermint-striped, taller than Pip and tied with a velvet bow.',
+  blurb: 'Peppermint-striped, taller than your owl and tied with a velvet bow.',
   build: () => {
     const out: BoxSpec[] = [];
     out.push(...disc(0, 0, 0, 5, 1.6, snow, { skip: 'd' }), ...disc(1, 1.6, 0.6, 3.4, 1, snow, { skip: 'd' }));
@@ -446,7 +446,7 @@ add({
 
 add({
   id: 'stockings', model: 'items/stockings.glb', name: 'Knitted Stockings', cat: 'seasonal', rarity: 'rare', size: [2, 1], wall: true,
-  blurb: 'Three hand-knitted stockings on a garland: one for Pip, one for you, one for whoever turns up.',
+  blurb: 'Three hand-knitted stockings on a garland: one for your owl, one for you, one for whoever turns up.',
   build: () => {
     const out: BoxSpec[] = [];
     const pts = sag([-15, 0, 1], [15, 0, 1], 2, 10);

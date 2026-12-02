@@ -331,7 +331,7 @@ const MOTH_TITLE = [
 
 add({
   id: 'moth_arcade', model: 'items/moth_arcade.glb', name: 'Moth Catcher Arcade', cat: 'fun', price: 0, gems: 150, rarity: 'legendary', size: [1, 1],
-  blurb: 'Catch the moths before they reach the lamp! Pip’s high score is 4,210. Nobody believes it.',
+  blurb: 'Catch the moths before they reach the lamp! Your owl’s high score is 4,210. Nobody believes it.',
   light: { x: 0, y: 22, z: 6, color: 0xb88aff, power: 1.4 },
   build: () => {
     const out: BoxSpec[] = [];

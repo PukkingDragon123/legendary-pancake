@@ -55,7 +55,7 @@ export const LINES = {
     (n: string) => `${n}, marked down today. Don't tell my accountant. _He's also me._`,
   ],
   bought: ['!Sold!! I\'ll wrap it in birch bark for you.', 'A *fine purchase!* The whole Hollow will be envious.', '!TIMBER!! That\'s what I shout at a happy sale.', 'Pleasure doing business, friend.'],
-  poor: ['Ah, a few acorns short. Sleep well and come back, it\'ll keep.', 'Not quite enough in the pouch. Pip will find more on an adventure.', 'Hmm, the pouch is _light_ today. Tomorrow, maybe!'],
+  poor: ['Ah, a few acorns short. Sleep well and come back, it\'ll keep.', 'Not quite enough in the pouch. Your owl will find more on an adventure.', 'Hmm, the pouch is _light_ today. Tomorrow, maybe!'],
   poke: ['Hey now, that !tickles!!', 'Careful, the pencil\'s sharp. Well, it was, before I chewed it.', 'My teeth never stop growing, you know. Hence all the furniture.', 'Built this whole lodge with my *own two teeth.*', 'Spectacles? Reading glasses. For the small print on acorns.'],
   gift: ['Here, a little something from me. No charge, friend.', 'For you! I tied the bow myself. _Took eleven tries._'],
   giftLook: ['That parcel has your name on it. Go on, untie it!', 'A gift, every day. That\'s the lodge way.'],
@@ -578,7 +578,7 @@ function DetailCard(p: CardProps) {
       <div class="lg-gtag">
         <span class="lg-hole big" />
         <span class="lg-kind">Today's gift</span>
-        <p class="lg-hand">To: <b>{s.name || 'you'}</b><br />From: <b>Barnaby</b></p>
+        <p class="lg-hand">To: <b>{s.profile.you.trim() || 'you'}</b><br />From: <b>Barnaby</b></p>
         <div class="lg-gtag-what">{g.gems ? <AnimPx name="moongem" size={44} /> : <AnimPx name="owlcoin" size={44} />}<b>{fmt(g.gems ?? g.coins ?? 0)}</b><span>{g.gems ? 'moon gems' : 'acorns'}</span></div>
         {claimed && !stamped ? <p class="lg-note">Opened! Another parcel tomorrow.</p>
           : stamped ? <span class="lg-stamp-mark fresh green">OPENED</span>

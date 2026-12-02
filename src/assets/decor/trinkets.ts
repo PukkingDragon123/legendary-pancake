@@ -21,7 +21,7 @@ const framed = (x: number, y: number, w: number, h: number, art: Painter, frame:
 
 add({
   id: 'vase_trio', model: 'items/vase_trio.glb', name: 'Painted Vase Trio', cat: 'decor', price: 160, rarity: 'common', size: [1, 1], small: true,
-  blurb: 'A blue-and-white painted vase, a glazed cream jug and a slender brass bud vase. Pip insists they are a family.',
+  blurb: 'A blue-and-white painted vase, a glazed cream jug and a slender brass bud vase. Your owl insists they are a family.',
   build: () => {
     const out: BoxSpec[] = [];
     const cel = glaze('#8fbfa4', { dip: '#e8e0c8', dipH: 3, seed: 1 });
@@ -70,7 +70,7 @@ add({
 
 add({
   id: 'floor_globe', model: 'items/floor_globe.glb', name: 'Explorer’s Floor Globe', cat: 'decor', price: 480, rarity: 'rare', size: [1, 1],
-  blurb: 'Turns slowly on its brass meridian. Pip has circled the hollow in ink.',
+  blurb: 'Turns slowly on its brass meridian. Your owl has circled the hollow in ink.',
   build: () => {
     const out: BoxSpec[] = [];
     const st = joinery(WD.walnut, { axis: 'y' });
@@ -490,7 +490,7 @@ add({
 
 add({
   id: 'hat_rack', model: 'items/hat_rack.glb', name: 'Peg Rail with Hats', cat: 'wall', price: 190, rarity: 'common', size: [2, 1], wall: true,
-  blurb: 'Pip’s nightcap, a sunhat for picnics and a scarf that is mostly holes and love.',
+  blurb: 'Your owl’s nightcap, a sunhat for picnics and a scarf that is mostly holes and love.',
   build: () => {
     const out: BoxSpec[] = [box(0, 0, 0, 26, 3, 1, joinery('#6f9a8a', { axis: 'x' })), box(0, 3, 0.2, 27, 0.8, 1.6, wx(WD.light, 0))];
     for (const x of [-9, -3, 3, 9]) out.push({ ...box(x, 1, 0.5, 1.2, 1.2, 3.6, wz(WD.light, 0)), rot: [-14, 0, 0] as Vec3, pivot: [x, 1.6, 0.5] as Vec3 }, box(x, 1.6, 3.8, 1.6, 1.6, 1, wz(WD.light, 0)));

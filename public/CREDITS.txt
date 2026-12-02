@@ -399,7 +399,7 @@ The other souvenirs are as credited in `docs/credits/globe.md`.
 
 ---
 
-# Credits: Pip's hollow oak, round 3 (what is still in use)
+# Credits: the hollow oak, round 3 (what is still in use)
 
 The round-3 lowpix oak and its photo scans were replaced in round 4 (see `house4.md`). Still in use: the borrowed
 nature props bedded round the foot of the trunk.
@@ -419,7 +419,7 @@ upstream attributions from BUSHED's `CREDITS.md`:
 
 ---
 
-# Credits: Pip's hollow oak, round 4 (house, rooms, furniture pass)
+# Credits: the hollow oak, round 4 (house, rooms, furniture pass)
 
 The oak is now built in code (`src/world/house/oak.ts`, `geo.ts`, `kit.ts`, `crown.ts`, `locks.ts`, `boxes.ts`); its
 crown uses the forest's shared leaf-card canopy and leaf atlas (`src/world/foliage.ts`, credited by the world
@@ -593,7 +593,7 @@ its brightness variation (blue), see `src/gfx/surface.ts`.
 | `public/textures/leaves.webp` (the leaf atlas: oak, maple, birch and their autumn colours, blossom, fir, pine, fern, elder, boxwood, holly, lilac) | painted leaf by leaf in code, `art/leaves/paint.ts` | Hoot Hollow (original) | project's own |
 | Ground, bark and moss scans reused by the vista and the far trees (`forest_floor`, `bark_spruce`, `moss`) | already credited in `docs/credits/world3.md` (Poly Haven via BUSHED) | see world3.md | CC0 |
 
-Pip's travel things in the departure / arrival cinematics (`public/models/world/props_*.glb`), replacing the old
+The owl's travel things in the departure / arrival cinematics (`public/models/world/props_*.glb`), replacing the old
 blocky lowpix props:
 
 | File | Model | Source | Author | Licence |
@@ -606,7 +606,7 @@ blocky lowpix props:
 | `props_item0.glb` | Sea Dog's Compass (BUSHED `seadogs_compass.glb`) | https://polyhaven.com/a/seadogs_compass | Benny Weimer | CC0 |
 | `props_item2.glb` | Wooden Lantern 01 (BUSHED `wooden_lantern_01.glb`) | https://polyhaven.com/a/wooden_lantern_01 | James Ray Cock | CC0 |
 
-The koi, dragonflies and butterflies (`src/world/critterkit.ts`) and Pip's leather strap are modelled in code. The trunks and limbs of the forest trees are still BUSHED's procedural
+The koi, dragonflies and butterflies (`src/world/critterkit.ts`) and the owl's leather strap are modelled in code. The trunks and limbs of the forest trees are still BUSHED's procedural
 generator (`src/world/bushed`, the owner's own project); their crowns are now Hoot Hollow's leaf-card canopies.
 Removed (no longer used): BUSHED's `foliage_{birch,cedar,fir,pine,spruce}.webp` and `bark_{cedar,pine}{,_n}.webp`.
 
@@ -1052,7 +1052,7 @@ Sound effects, ambience loops and music shipped in `public/sfx/` (9 MP3 files: 6
 
 Every file is an edit (cut, fade, gain, EQ, mono/stereo fold, loop crossfade, one pitch shift, MP3 encode) of an existing third-party recording, music track or sound-design asset. Nothing was synthesised in code and nothing was produced with an AI audio generator by this project. Machine-readable versions of this page: `public/sfx/credits.json` (per file) and `public/sfx/manifest.json` (ids the app can play).
 
-**2026-11-24 (audio3):** 71 new sound ids (owl calls per species, the moving boxes, furniture by material, the shop till and door bell, gacha shimmer and reveal chimes, book, globe, Pip's hops by surface, birds, frogs, thunder, wind gusts, particle pops, hand-made transition whooshes, wood/paper/brass UI ticks) and 6 new ambience beds (dawn/day forest, dusk thrushes, night peepers, rain on the roof, room tone with a wood stove, snow hush). Short sounds, old and new, are now packed into category **audio sprites** (`sfx_*.mp3`; clip offsets in `manifest.json` under `sprites`, a file entry `sfx_home.mp3#box_tape_2` names a clip), and the loops, music and alarms into three **file packs** (`pack_beds/sleep/music.mp3`: the original MP3 files stored back to back, byte for byte; byte ranges under `packs`, a file entry `pack_beds.mp3#amb_rain` names a member) so the artifact ships 11 files here instead of 140. The license evidence files moved to `docs/audio-licenses/`. Every new sound is cut from a recording by Joseph Sardin (BigSoundBank, CC0), from the project owner's game BUSHED (itself made from CC0 / public-domain recordings, credited below), or from packs already listed here (Kenney, rubberduck). Nothing was synthesised.
+**2026-11-24 (audio3):** 71 new sound ids (owl calls per species, the moving boxes, furniture by material, the shop till and door bell, gacha shimmer and reveal chimes, book, globe, the owl's hops by surface, birds, frogs, thunder, wind gusts, particle pops, hand-made transition whooshes, wood/paper/brass UI ticks) and 6 new ambience beds (dawn/day forest, dusk thrushes, night peepers, rain on the roof, room tone with a wood stove, snow hush). Short sounds, old and new, are now packed into category **audio sprites** (`sfx_*.mp3`; clip offsets in `manifest.json` under `sprites`, a file entry `sfx_home.mp3#box_tape_2` names a clip), and the loops, music and alarms into three **file packs** (`pack_beds/sleep/music.mp3`: the original MP3 files stored back to back, byte for byte; byte ranges under `packs`, a file entry `pack_beds.mp3#amb_rain` names a member) so the artifact ships 11 files here instead of 140. The license evidence files moved to `docs/audio-licenses/`. Every new sound is cut from a recording by Joseph Sardin (BigSoundBank, CC0), from the project owner's game BUSHED (itself made from CC0 / public-domain recordings, credited below), or from packs already listed here (Kenney, rubberduck). Nothing was synthesised.
 
 ## Licenses at a glance
 

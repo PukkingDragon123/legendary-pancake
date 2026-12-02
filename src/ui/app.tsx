@@ -112,8 +112,8 @@ function Bubble() {
   const phone = innerWidth < 600;
   return (
     <div class="hh-bubble hh-float" ref={ref}>
-      <TalkText text={b ? b.text : null} id={b?.id} who={save.value.name} viewRef={view}
-        opts={{ size: phone ? 18 : 22, maxWidth: Math.round(Math.max(170, Math.min(room - 6, phone ? 290 : 400))), anchor: 'bottom', voice: 'pip', scrim: 0.34, tag: true }}
+      <TalkText text={b ? b.text : null} id={b?.id} viewRef={view}
+        opts={{ size: phone ? 18 : 22, maxWidth: Math.round(Math.max(170, Math.min(room - 6, phone ? 290 : 400))), anchor: 'bottom', voice: 'pip', scrim: 0.34, tag: false }}
         onNext={() => { if (bubble.value?.id === b?.id) bubble.value = null; }} onIdle={() => { if (!bubble.value) setUp(false); }} />
     </div>
   );

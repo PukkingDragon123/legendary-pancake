@@ -8,7 +8,6 @@ import type { ShotName } from './office.ts';
 export interface Answers {
   you: string;
   species: string;
-  name: string;
   goals: string[];
   wake: string;
   hours: number;
@@ -86,7 +85,7 @@ export function fmt(hhmm: string, hour12: boolean) {
 export function answersFrom(s: Save): Answers {
   const p = s.profile;
   return {
-    you: p.you, species: s.look.species ?? 'tawny', name: s.name || 'Pip', goals: [...p.goals], wake: s.sleep.wake, hours: p.sleepHours || s.sleep.goalMin / 60,
+    you: p.you, species: s.look.species ?? 'tawny', goals: [...p.goals], wake: s.sleep.wake, hours: p.sleepHours || s.sleep.goalMin / 60,
     latency: p.latency, phone: p.phone, chrono: p.chronotype, caffeine: p.caffeine, relax: [...p.relax], mic: s.sleep.mic,
   };
 }
@@ -105,7 +104,7 @@ export function planOf(a: Answers): Plan {
   const tips: string[] = [];
   if (a.caffeine === 'late') tips.push('Last coffee by 2 pm');
   if (a.phone !== 'never') tips.push('Phone sleeps in the drawer');
-  if (a.latency === 'slow' || a.latency === 'long') tips.push('Breathe with Pip in bed');
+  if (a.latency === 'slow' || a.latency === 'long') tips.push('Breathe with your owl in bed');
   if (a.goals.includes('steady_routine')) tips.push('Same wake time, weekends too');
   if (a.goals.includes('wake_refreshed')) tips.push('Open the curtains first thing');
   return { wake: a.wake, bed, windDown: hm(toMin(bed) - windDownMin), windDownMin, goalMin, soundscape: sound, alarm, blocker: a.phone !== 'never', tips: tips.slice(0, 3) };
@@ -115,7 +114,7 @@ export function planOf(a: Answers): Plan {
 export function applyAnswers(s: Save, a: Answers, o: { finish?: boolean } = {}) {
   const pl = planOf(a);
   s.profile = { ...s.profile, you: a.you.trim(), goals: [...a.goals], sleepHours: pl.goalMin / 60, latency: a.latency, phone: a.phone, chronotype: a.chrono, caffeine: a.caffeine, relax: [...a.relax], interviewed: true };
-  s.name = a.name.trim() || 'Pip';
+  s.name = ''; // the owl has no name
   // the owl model reads species, older saves migrate through palette: both carry the id
   const sp = speciesOf(a.species);
   s.look.species = sp.id;
@@ -142,7 +141,7 @@ const ADJ: Record<string, string> = { tawny: 'cosy', barn: 'elegant', snowy: 'fr
 
 export const STEPS: Step[] = [
   {
-    id: 'you', title: 'What should Pip call you?', kind: 'text', field: 'you', shot: 'pip',
+    id: 'you', title: 'What should I call you?', kind: 'text', field: 'you', shot: 'pip',
     say: () => [
       { text: '!Hoo!! Oh! A *visitor!*', mood: 'surprised', shot: 'close', cut: true },
       { text: 'Sorry, I was _resting my eyes._ Very *important* owl business.', mood: 'sleepy', act: 'yawn', shot: 'pip' },
@@ -162,12 +161,6 @@ export const STEPS: Step[] = [
     opts: SPECIES_OPTS,
     react: (a) => ({ text: `A *${speciesOf(a.species).name}!* I feel extra ~${ADJ[a.species] ?? 'fluffy'}~ already.`, mood: 'proud', act: 'present' }),
     written: (a) => speciesOf(a.species).name,
-  },
-  {
-    id: 'name', title: 'Name your owl', kind: 'text', field: 'name', shot: 'desk',
-    say: () => [{ text: 'Every owl needs a name. Mine’s *Pip*... but you can write a new one!', mood: 'curious', shot: 'desk', cut: true }],
-    react: (a) => (a.name.trim() === '' || a.name.trim() === 'Pip' ? { text: '*Pip* it is! Classic. Timeless. ~Fluffy.~', mood: 'joy', act: 'hop' } : { text: `*${a.name.trim()}!* It fits like a nightcap.`, mood: 'love', act: 'dance' }),
-    written: (a) => a.name.trim() || 'Pip',
   },
   {
     id: 'goals', title: 'Your sleep goals', kind: 'multi', field: 'goals', shot: 'wide', vignettes: true,

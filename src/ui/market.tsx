@@ -84,7 +84,7 @@ function Outfits() {
         if (!list.length) return null;
         return <div class="col" style="gap:8px"><div class="label">{SLOT_NAME[slot]}</div><div class="grid">{list.map((p) => <Tile art={pieceIcon(p.id, p.slot, look)} name={p.name} b={{ kind: 'piece', id: p.id }} on={sel === p.id} badge={p.premium ? 'Plus look' : undefined} onClick={() => setSel(p.id)} />)}</div></div>;
       })}
-      <p class="small muted center">More outfits turn up on Pip's night adventures.</p>
+      <p class="small muted center">More outfits turn up on your owl's night adventures.</p>
     </>
   );
 }
@@ -141,7 +141,7 @@ function Stones() {
         <div class="row" style="gap:10px"><IcoSparkle size={40} /><div><h2 style="color:#fff4d6">Hoot Hollow Plus</h2><p class="small" style="opacity:.85">{s.plus.active ? `Active · ${s.plus.plan === 'yearly' ? 'yearly' : 'monthly'} plan` : 'Optional. Everything important stays free.'}</p></div></div>
         <ul>{PLUS_PERKS.map((p) => <li>{p}</li>)}</ul>
         {!s.plus.active ? <div class="col" style="gap:8px">{PLUS_PLANS.map((p) => <button class="btn pillow honey block" onClick={() => void plus(p)}>{p.blurb} · {p.price}{p.badge && <span class="small" style="opacity:.8"> ({p.badge})</span>}</button>)}</div>
-          : <button class="btn soft block" onClick={async () => { tap(); if (await ask({ title: 'Cancel Plus?', body: 'Pip keeps everything already collected. (Demo store, nothing is charged.)', ok: 'Cancel Plus', cancel: 'Keep it', tone: 'berry' })) edit((x) => { x.plus = { active: false }; }); }}>Manage subscription</button>}
+          : <button class="btn soft block" onClick={async () => { tap(); if (await ask({ title: 'Cancel Plus?', body: 'You keep everything already collected. (Demo store, nothing is charged.)', ok: 'Cancel Plus', cancel: 'Keep it', tone: 'berry' })) edit((x) => { x.plus = { active: false }; }); }}>Manage subscription</button>}
       </div>
       <div class="col" style="gap:8px"><div class="label">Moonstones</div>
         {STONE_PACKS.map((p) => (

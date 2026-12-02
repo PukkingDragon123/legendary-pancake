@@ -61,13 +61,13 @@ describe('dialogue pacing', () => {
 
 describe('the interview script', () => {
   it('only uses marks that parse, and every line reads cleanly', () => {
-    const a: Answers = { ...answersFrom(freshSave()), you: 'Sam', name: 'Hoot' };
+    const a: Answers = { ...answersFrom(freshSave()), you: 'Sam' };
     const lines = [...STEPS.flatMap((s) => s.say(a, { artifact: true }).map((b) => (typeof b === 'string' ? b : b.text))), ...OUTRO.map((b) => b.text)];
     for (const s of STEPS) { const r = s.react?.(a); if (r) lines.push(typeof r === 'string' ? r : r.text); }
     for (const l of lines) expect(plainOf(l)).not.toMatch(/[*_~]|(^|\s)![A-Za-z]/);
   });
-  it('Pip\'s lines at home parse cleanly too', async () => {
+  it('the owl\'s lines at home parse cleanly too', async () => {
     const { lines } = await import('./state.ts');
-    for (let i = 0; i < 40; i++) for (const l of [lines.poke(), lines.morning('Pip'), lines.evening(), lines.day(), lines.breathe()]) expect(plainOf(l)).not.toMatch(/[*_~]|(^|\s)![A-Za-z]/);
+    for (let i = 0; i < 40; i++) for (const l of [lines.poke(), lines.morning(), lines.evening(), lines.day(), lines.breathe()]) expect(plainOf(l)).not.toMatch(/[*_~]|(^|\s)![A-Za-z]/);
   });
 });

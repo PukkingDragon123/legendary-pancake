@@ -229,7 +229,7 @@ add({
 
 add({
   id: 'patch_rug', model: 'items/patch_rug.glb', name: 'Patchwork Quilt Rug', cat: 'rugs', price: 240, rarity: 'uncommon', size: [2, 2], rug: true, flatItem: true,
-  blurb: 'Every square is a different pyjama Pip has outgrown. There have been many growth spurts.',
+  blurb: 'Every square is a different pyjama your owl has outgrown. There have been many growth spurts.',
   sit: [{ x: 0, y: 1, z: 0 }], sleep: { x: 0, y: 1, z: 0, rot: 90 },
   build: () => {
     const pw = patchwork(['#e9a9a1', '#f6e6c6', '#9ec3d9', '#b9d49a', '#f2c84a', '#c9a0d8'], { size: 5, seam: '#fbf4e4', seed: 7 });
@@ -245,7 +245,7 @@ add({
 
 add({
   id: 'sheepskin_rug', model: 'items/sheepskin_rug.glb', name: 'Cloud Sheepskin', cat: 'rugs', price: 280, rarity: 'rare', size: [2, 2], rug: true, flatItem: true,
-  blurb: 'Impossibly fluffy. Pip insists it is a cloud that fell down and decided to stay.',
+  blurb: 'Impossibly fluffy. Your owl insists it is a cloud that fell down and decided to stay.',
   sit: [{ x: 0, y: 2, z: 0 }], sleep: { x: 0, y: 2, z: 0 },
   build: () => {
     const f = fluff('#f6f0e4', { seed: 4, curl: 1.1 });

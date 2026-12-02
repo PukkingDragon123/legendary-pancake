@@ -90,7 +90,7 @@ const S: SouvenirInfo[] = [
   { id: 'sv_cavaquinho', name: 'Cavaquinho', place: 'rio', cat: 'wall', rarity: 'rare', size: [1, 0.5], h: 17, wall: true,
     blurb: 'A little four-string guitar for the wall. It remembers every samba it was ever played in.' },
   { id: 'sv_kiwi', name: 'Kiwi Figurine', place: 'milford', cat: 'fun', rarity: 'rare', size: [1, 1], h: 9, small: true,
-    blurb: 'Round, brown, fluffy and nocturnal, with a long curious beak. Pip’s new best friend.' },
+    blurb: 'Round, brown, fluffy and nocturnal, with a long curious beak. Your owl’s new best friend.' },
   { id: 'sv_penguin', name: 'Emperor Penguin', place: 'antarctica', cat: 'fun', rarity: 'epic', size: [1, 1], h: 15, small: true,
     blurb: 'A tall emperor penguin, golden ear patches and all, standing proud as if on the ice.' },
 ];

@@ -37,16 +37,16 @@ if (q.has('talk')) {
   const place = () => { v.canvas.style.left = Math.round((innerWidth - v.cssW) / 2) + 'px'; };
   W.talkAt = (t: number, i = 0, prev = -1) => {
     v.dispose(); v = mk();
-    if (prev >= 0) { v.say(lines[prev], { who: 'PIP · HEAD OF SLEEP', instant: true }); for (let k = 0; k < 60; k++) v.step(1 / 60); }
-    v.say(lines[i], { who: 'PIP · HEAD OF SLEEP' });
+    if (prev >= 0) { v.say(lines[prev], { who: 'HEAD OF SLEEP', instant: true }); for (let k = 0; k < 60; k++) v.step(1 / 60); }
+    v.say(lines[i], { who: 'HEAD OF SLEEP' });
     for (let k = 0; k < Math.round(t * 60); k++) v.step(1 / 60);
     place();
     return v.text;
   };
   if (!q.has('still')) {
-    v.say(lines[0], { who: 'PIP · HEAD OF SLEEP' });
+    v.say(lines[0], { who: 'HEAD OF SLEEP' });
     let last = performance.now(), i = 0;
-    const loop = (now: number) => { const dt = (now - last) / 1000; last = now; if (!W.frozen) { v.step(dt); place(); if (!v.typing && v.text && (W.auto ?? true)) { W.autoT = (W.autoT as number ?? 0) + dt; if ((W.autoT as number) > 2) { W.autoT = 0; i = (i + 1) % lines.length; v.say(lines[i], { who: 'PIP · HEAD OF SLEEP' }); } } } requestAnimationFrame(loop); };
+    const loop = (now: number) => { const dt = (now - last) / 1000; last = now; if (!W.frozen) { v.step(dt); place(); if (!v.typing && v.text && (W.auto ?? true)) { W.autoT = (W.autoT as number ?? 0) + dt; if ((W.autoT as number) > 2) { W.autoT = 0; i = (i + 1) % lines.length; v.say(lines[i], { who: 'HEAD OF SLEEP' }); } } } requestAnimationFrame(loop); };
     requestAnimationFrame(loop);
   }
   W.talk = () => v;

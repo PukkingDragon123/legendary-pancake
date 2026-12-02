@@ -156,7 +156,7 @@ add({
   },
 });
 add({
-  id: 'wardrobe', model: 'items/wardrobe.glb', name: 'Painted Wardrobe', cat: 'storage', price: 360, size: [1, 0.5], surface: 26, blurb: 'Where Pip keeps every hat. There are many hats.',
+  id: 'wardrobe', model: 'items/wardrobe.glb', name: 'Painted Wardrobe', cat: 'storage', price: 360, size: [1, 0.5], surface: 26, blurb: 'Where your owl keeps every hat. There are many hats.',
   build: () => {
     const body = wy('#5f8fa8', 4), trim = wy('#3f6a80'), knob = metal(GOLD);
     const flower: Painter = (t) => {
@@ -211,7 +211,7 @@ add({
   build: () => [box(0, 0, 0, 2, 8, 2, wy(W.dark)), box(0, 0, 0, 7, 1, 7, wx(W.dark, 0)), box(0, 8, 0, 14, 1.2, 14, wx(W.light, 0)), box(-3, 9.2, 0, 4, 3.4, 4, smooth('#f4f0e6')), box(-0.6, 10.6, 0, 1.4, 0.8, 0.8, smooth('#f4f0e6')), box(3, 9.2, 2.4, 2.4, 1.8, 2.4, smooth('#9fd3c7')), box(3.4, 9.2, -2.4, 2.4, 1.8, 2.4, smooth('#f2a7b8'))],
 });
 add({
-  id: 'starmap', model: 'items/starmap.glb', name: 'Star Chart', cat: 'wall', price: 300, level: 5, wall: true, blurb: 'Every constellation Pip has flown under.',
+  id: 'starmap', model: 'items/starmap.glb', name: 'Star Chart', cat: 'wall', price: 300, level: 5, wall: true, blurb: 'Every constellation your owl has flown under.',
   build: () => onWall((() => {
     const p: Painter = (t) => {
       if (t.face !== 4) return tone(ramp(0x6b4a2c), 0);

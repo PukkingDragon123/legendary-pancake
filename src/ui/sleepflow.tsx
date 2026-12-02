@@ -37,9 +37,9 @@ const hm2 = (t: string) => { const [a, b] = t.split(/\s+/); return <><span>{a}</
 export function windDownSteps(p: Profile): Step[] {
   const slow = p.latency === 'slow' || p.latency === 'long';
   const out: Step[] = [
-    { id: 'breathe', title: slow ? 'Breathe with Pip (4-7-8)' : 'A few slow breaths with Pip', sub: slow ? 'Long, slow exhales tell your body it is safe to rest' : 'Three minutes, in the moonlit clearing', sprite: 'lantern' },
+    { id: 'breathe', title: slow ? 'Breathe with your owl (4-7-8)' : 'A few slow breaths with your owl', sub: slow ? 'Long, slow exhales tell your body it is safe to rest' : 'Three minutes, in the moonlit clearing', sprite: 'lantern' },
   ];
-  if (p.phone !== 'never') out.push({ id: 'phone', title: 'Put the phone to bed', sub: p.phone === 'nightly' ? 'Face-down, out of reach. Pip keeps watch.' : 'Face-down on the nightstand', sprite: 'phone_off' });
+  if (p.phone !== 'never') out.push({ id: 'phone', title: 'Put the phone to bed', sub: p.phone === 'nightly' ? 'Face-down, out of reach. Your owl keeps watch.' : 'Face-down on the nightstand', sprite: 'phone_off' });
   if (p.caffeine === 'late') out.push({ id: 'coffee', title: 'No more coffee today', sub: 'Caffeine lingers for hours. Chamomile instead?', sprite: 'hourglass' });
   out.push({ id: 'lights', title: 'Dim the lights', sub: 'Low, warm light for the last hour', sprite: 'candle' });
   if (has(p.goals, 'stress', 'calm', 'worry', 'mind', 'anx') || has(p.relax, 'journal', 'writ')) out.push({ id: 'jot', title: "Jot down tomorrow's to-do", sub: 'Out of your head, onto paper', sprite: 'pen' });
@@ -148,7 +148,7 @@ export function SleepScreen() {
       sound.play('pencil', { volume: 0.55 });
       setTimeout(() => sound.play('sparkle', { volume: 0.3 }), 220);
       sparkleAt(el ?? null, 7);
-      if (d.length === steps.length) setTimeout(() => { sound.play('reward_quest', { volume: 0.4 }); toast('Wind-down complete. Pip is proud of you!', undefined, 2600); }, 500);
+      if (d.length === steps.length) setTimeout(() => { sound.play('reward_quest', { volume: 0.4 }); toast('Wind-down complete. Your owl is proud of you!', undefined, 2600); }, 500);
     } else sound.play('paper_flip', { volume: 0.3 });
   };
   const close = () => { tap('ui_close', 0.5); setLeaving(true); setTimeout(() => { if (panel.value === 'sleep') panel.value = null; }, 260); };
@@ -199,7 +199,7 @@ export function SleepScreen() {
                   <div><small>Wake</small><b class="wake">{plan.on ? hm2(fmtHM(plan.wake, h12)) : 'sleep in'}</b></div>
                 </div>
                 <p class="tk-line">{fmtDur(plan.min * 60_000)} of sleep{smart ? <> · smart wake from {smart}</> : null}</p>
-                <p class="tk-line area"><Px name="map" size={30} />Pip explores <b>{area?.name ?? 'the woods'}</b></p>
+                <p class="tk-line area"><Px name="map" size={30} />Your owl explores <b>{area?.name ?? 'the woods'}</b></p>
                 <span class="tk-hint">Tap to adjust</span>
               </Paper>
               <span class="tk-stub"><Px name="owl" size={30} /></span>
@@ -261,7 +261,7 @@ export function SleepScreen() {
 
             {/* the microphone note */}
             <Paper kind="sticky" opts={{ sticky: 1, seed: 3 }} class="sf-mic">
-              <div class="mic-row"><Px name="mic" size={40} /><span class="grow"><b>Pip listens while you sleep</b><small>{import.meta.env.MODE === 'artifact' ? 'Here the night is tracked by time; the mic works in the full app.' : 'Snores, sleep talk and tossing. It all stays on this phone.'}</small></span><Toggle on={sp.mic} onChange={(v) => set((x) => { x.mic = v; })} label="Sleep tracking" /></div>
+              <div class="mic-row"><Px name="mic" size={40} /><span class="grow"><b>Your owl listens while you sleep</b><small>{import.meta.env.MODE === 'artifact' ? 'Here the night is tracked by time; the mic works in the full app.' : 'Snores, sleep talk and tossing. It all stays on this phone.'}</small></span><Toggle on={sp.mic} onChange={(v) => set((x) => { x.mic = v; })} label="Sleep tracking" /></div>
               {blockStatus.value && <p class="mic-block"><Px name="shield" size={30} />{blockStatus.value.blocking ? 'The bedtime blocker is on' : 'The bedtime blocker will switch on'}</p>}
             </Paper>
             {s.nights.length < 2 && <button class="sf-demo" onClick={() => { tap(); demoTonight(); panel.value = null; toast('A pretend night, so you can see the morning.'); }}>Try a pretend night first</button>}
@@ -275,7 +275,7 @@ export function SleepScreen() {
         <HoldButton ms={1500} label="Hold to go to sleep" class="sf-sleep hh-btn-night" onDone={lightsOut}>
           <Px name="candle" size={40} /><span>Hold to sleep</span>
         </HoldButton>
-        <p>Pip flies off to {area?.name ?? 'the woods'}</p>
+        <p>Your owl flies off to {area?.name ?? 'the woods'}</p>
       </div>
       <div class="sf-dark" />
       {lock && <PhoneLockSheet wake={plan.wake} hour12={h12} onClose={() => { tap('ui_close', 0.4); setLock(false); }} onDone={() => { setLock(false); if (!isDone('phone')) toggle('phone', document.querySelector('.prop-phone')); }} />}

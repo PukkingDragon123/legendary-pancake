@@ -125,7 +125,7 @@ const RANKS: [number, string][] = [[1, 'Fledgling'], [3, 'Owlet'], [5, 'Night Ow
 export const rankOf = (lv: number) => RANKS.filter(([l]) => lv >= l).pop()![1];
 
 function NameSign() {
-  const s = save.value, lv = level.value;
+  const s = save.value, lv = level.value, name = 'Your owl'; // the owl has no name: it is simply yours
   const k = useK(DESK_HUD);
   const [ref, sw] = useSwing({ amp: 0.7, rate: 0.8 });
   const [xp, setXp] = useState(false);
@@ -144,15 +144,15 @@ function NameSign() {
   void artPx(); // re-measure when the art pixel changes
   const ap = uiFontPx() / (typeof matchMedia !== 'undefined' && matchMedia('(min-width: 900px) and (min-height: 640px)').matches ? 1.5 : 1);
   // [font14] measured at the CSS token sizes the board sets them in (the name in the display face at --t2, or --t1 when long)
-  const ts = tokenSizes(), rank = rankOf(lv.level), nw = textWidthPx(s.name, ts.t1, { caps: true }) * ap, nw2 = textWidthPx(s.name, ts.t2, { caps: true }) * ap, rw = textWidthPx(rank, ts.t1) * ap, room = 119;
+  const ts = tokenSizes(), rank = rankOf(lv.level), nw = textWidthPx(name, ts.t1, { caps: true }) * ap, nw2 = textWidthPx(name, ts.t2, { caps: true }) * ap, rw = textWidthPx(rank, ts.t1) * ap, room = 119;
   const long = ap > 1.2 || (nw2 + rw + 8 > room && (nw + rw + 8 <= room || nw2 > room));
   const fits = (long ? nw : nw2) + rw + 8 <= room;
   return (
     <div class="hh-hang hh-namehang" ref={ref}>
       <Ropes xs={[52, 142]} top={-32} len={40} />
-      <button class="hh-board hh-nameboard" style={{ '--art': bg(board(192, 72, k, 1, { seed: 4, hooks: [52, 142], brackets: true })) } as Record<string, string>} onClick={tapSign} aria-label={`${s.name}, level ${lv.level}, ${lv.into} of ${lv.need} experience`}>
+      <button class="hh-board hh-nameboard" style={{ '--art': bg(board(192, 72, k, 1, { seed: 4, hooks: [52, 142], brackets: true })) } as Record<string, string>} onClick={tapSign} aria-label={`${name}, level ${lv.level}, ${lv.into} of ${lv.need} experience`}>
         <span class="hh-portrait"><OwlPortrait size={78} frame={s.frame} pokeKey={poke} /></span>
-        <span class={'hh-name' + (long ? ' long' : '')}>{s.name}</span>
+        <span class={'hh-name' + (long ? ' long' : '')}>{name}</span>
         {fits && <span class="hh-rank">{rank}</span>}
         <span class="hh-lvl">
           <MagicBar level={lv.level} into={lv.into} need={lv.need} w={52} />

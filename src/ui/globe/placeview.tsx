@@ -88,7 +88,7 @@ export function PlaceView(p: { a: Area; shown: boolean; side: boolean; onBack: (
     uiBurstAt(btn.current, 'stars', 12);
     const r = btn.current?.getBoundingClientRect();
     if (r) uiBurst('sparkle', r.left + r.width / 2, r.top, 10);
-    toast(`Tonight Pip flies to ${a.name}`);
+    toast(`Tonight your owl flies to ${a.name}`);
   };
   const L = level.value.level;
   const req = requirement(a);
@@ -134,7 +134,7 @@ export function PlaceView(p: { a: Area; shown: boolean; side: boolean; onBack: (
                 <div class="gb-souvtxt">
                   <b>{cur.name}</b>
                   <span class={'gb-rar ' + (cur.info?.rarity ?? 'common')}>{RARITY[cur.info?.rarity ?? 'common']}</span>
-                  <p>{cur.have ? 'Found! It is in your storage, ready to place in the house.' : open ? 'Pip might bring it home from a night here.' : 'Pip can bring it home once this place opens.'}</p>
+                  <p>{cur.have ? 'Found! It is in your storage, ready to place in the house.' : open ? 'Your owl might bring it home from a night here.' : 'Your owl can bring it home once this place opens.'}</p>
                   {souv.length > 1 && (
                     <div class="gb-souvtabs">
                       {souv.map((x, i) => <button class={i === svi ? 'on' : ''} onClick={() => { tap('ui_tab', 0.4); setSvi(i); }}>{x.have ? <Px name="check" size={14} /> : null}{x.name.split(' ').slice(-1)[0]}</button>)}
@@ -151,7 +151,7 @@ export function PlaceView(p: { a: Area; shown: boolean; side: boolean; onBack: (
               <button ref={btn} class={'btn pillow big block' + (isTonight ? ' honey' : '')} onClick={explore}>
                 {isTonight ? <><Px name="check" size={22} /> Tonight’s destination</> : <><Px name="moon" size={22} /> Explore tonight</>}
               </button>
-              <small>{isTonight ? 'Pip will fly here when you go to sleep.' : 'Pip flies here while you sleep and brings back finds.'}</small>
+              <small>{isTonight ? 'Your owl will fly here when you go to sleep.' : 'Your owl flies here while you sleep and brings back finds.'}</small>
             </div>
           ) : (
             <div class="gb-locked">

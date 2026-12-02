@@ -462,7 +462,7 @@ function render() {
     frames = buildFrames(look);
     if (reduce) paint(8);
   }
-  const who = look === 'meowl' ? 'Pip in its Meowl look' : 'Pip the owl';
+  const who = look === 'meowl' ? 'Your owl in its Meowl look' : 'Your owl';
   pipCanvas.setAttribute('aria-label', awake ? `${who}, awake on a branch` : `${who}, asleep on a branch, breathing slowly`);
 
   if (mode === 'blocking') {
@@ -471,7 +471,7 @@ function render() {
     setText(el.rest, `is tucked in until ${until}.`);
     document.title = `Shh… ${label} is asleep`;
   } else if (mode === 'paused') {
-    setText(el.title, 'Pip is looking the other way');
+    setText(el.title, 'Your owl is looking the other way');
     setText(el.rest, 'is open for a few minutes. Then it’s back to the nest.');
     document.title = `${label}: a short pause`;
   } else {
@@ -522,7 +522,7 @@ function updateCue(t) {
   const p = (t - guide) % (GUIDE_IN + GUIDE_OUT);
   const inhale = p < GUIDE_IN;
   const secs = inhale ? Math.ceil(GUIDE_IN - p) : Math.ceil(GUIDE_IN + GUIDE_OUT - p);
-  setText(el.cue, `${inhale ? 'Breathe in with Pip' : 'and slowly out'} · ${secs}`);
+  setText(el.cue, `${inhale ? 'Breathe in with your owl' : 'and slowly out'} · ${secs}`);
 }
 
 el.breathe.addEventListener('click', async () => {
@@ -534,13 +534,13 @@ el.breathe.addEventListener('click', async () => {
   if (guide === null) {
     guide = (performance.now() - t0) / 1000;
     el.cue.hidden = false;
-    setText(el.breathe, 'All done, thanks Pip');
-    if (reduce) setText(el.cue, 'Breathe in for 4, out for 6. Pip will wait.');
+    setText(el.breathe, 'All done, thanks buddy');
+    if (reduce) setText(el.cue, 'Breathe in for 4, out for 6. Your owl will wait.');
     else start();
   } else {
     guide = null;
     el.cue.hidden = true;
-    setText(el.breathe, 'Breathe with Pip');
+    setText(el.breathe, 'Breathe with your owl');
   }
 });
 

@@ -35,7 +35,7 @@ export class Speech {
   }
 
   /** Say a line (null clears). `instant` shows it at once. */
-  say(text: string | null, who = 'PIP', instant = false) {
+  say(text: string | null, who = 'HEAD OF SLEEP', instant = false) {
     this.view.say(text, { who, instant });
     if (text) this.host.style.display = '';
   }

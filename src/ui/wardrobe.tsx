@@ -322,7 +322,7 @@ function SkinPlaque(p: { skin: SkinDef2 | null; owned: boolean; wearing: boolean
   const id = p.skin?.id ?? 'owl';
   const face = useOwlIcon({ skin: id, species: p.species, palette: id === 'meowl' ? 'tabby' : p.species, outfit: {} }, 'face');
   return (
-    <Plaque face={face} title={p.skin ? p.skin.name : 'Natural plumage'} latin={p.skin?.series ? SERIES_NAME[p.skin.series] : undefined} text={p.skin ? p.skin.blurb : 'Pip as nature made them: real feathers, real markings.'}>
+    <Plaque face={face} title={p.skin ? p.skin.name : 'Natural plumage'} latin={p.skin?.series ? SERIES_NAME[p.skin.series] : undefined} text={p.skin ? p.skin.blurb : 'Your owl as nature made them: real feathers, real markings.'}>
       {p.wearing ? <button class="btn soft sm" disabled>Wearing</button>
         : p.owned ? <button class="btn pillow sm" onClick={() => { tap('fabric', 0.6); edit((x) => { x.look.skin = id; }); progressDress(); celebrate('wear'); }}>Wear</button>
         : <><button class="btn pillow night sm" onClick={() => { tap('ui_open', 0.5); panel.value = 'shop'; }}>Store</button><span class="note">{p.skin?.series ? 'Pull it from the series banner' : 'Sold in Barnaby’s lodge store'}</span></>}
@@ -339,7 +339,7 @@ function PiecePlaque(p: { piece: PieceDef; look: OwlLook; wearing: boolean }) {
       {p.wearing ? <button class="btn soft sm" onClick={() => { tap('fabric', 0.5); wear(p.piece.slot, null); }}>Take off</button>
         : st.owned ? <button class="btn pillow sm" onClick={() => { tap('fabric', 0.6); wear(p.piece.slot, p.piece.id); celebrate('wear'); }}>Wear</button>
         : st.series ? <><button class="btn pillow night sm" onClick={() => { tap('ui_open', 0.5); panel.value = 'shop'; }}>Banner</button><span class="note">From the {SERIES_NAME[st.series]}</span></>
-        : st.area ? <><button class="btn pillow sm" disabled>Trying on</button><span class="note">Pip may find it in {area}</span></>
+        : st.area ? <><button class="btn pillow sm" disabled>Trying on</button><span class="note">Your owl may find it in {area}</span></>
         : <button class="btn pillow honey sm" onClick={() => {
           const err = afford(st.price);
           if (err) { tap('ui_error'); toast(err); return; }

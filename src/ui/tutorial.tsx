@@ -154,13 +154,13 @@ export function Tutorial() {
   const ticks = s.ticks ?? [];
 
   if (inside && mini) return (
-    <button class="tut-pill" onClick={() => { tap('ui_open', 0.4); setMini(false); }} aria-label="Show Pip's tip"><PipFace /><span>Tip</span></button>
+    <button class="tut-pill" onClick={() => { tap('ui_open', 0.4); setMini(false); }} aria-label="Show your owl's tip"><PipFace /><span>Tip</span></button>
   );
   return (
     <div class="tut" aria-live="polite">
       {spot && <div class="tut-spot" style={spot} />}
       {ring && <div class="tut-ring" style={ring} />}
-      <div class={'tut-card' + (inside ? ' in' : '')} ref={card} style={style} role="dialog" aria-label="Pip's tour">
+      <div class={'tut-card' + (inside ? ' in' : '')} ref={card} style={style} role="dialog" aria-label="Your owl's tour">
         <div class="tut-row">
           <PipFace />
           <p class="tut-say">{lineOf(text)}</p>
@@ -173,7 +173,7 @@ export function Tutorial() {
           {!last && <button class="tut-skip" onClick={() => send({ type: 'skip' })}>Skip tour</button>}
           {inside
             ? <button class="btn sm soft" onClick={() => { tap('ui_close', 0.4); setMini(true); }}>Got it</button>
-            : <button class="btn sm pillow honey" onClick={() => send({ type: 'next' })}>{last ? 'Thanks, Pip!' : 'Next'}</button>}
+            : <button class="btn sm pillow honey" onClick={() => send({ type: 'next' })}>{last ? 'Thanks, buddy!' : 'Next'}</button>}
         </div>
       </div>
     </div>

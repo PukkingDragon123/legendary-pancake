@@ -107,7 +107,7 @@ export function NightReport(p: { s: SleepSession; onNext?: () => void; onClose?:
         <textarea class="field" placeholder="Dreams, thoughts, anything…" value={save.value.nights.find((y) => y.id === s.id)?.note ?? ''} onInput={(e) => { const v = (e.target as HTMLTextAreaElement).value; edit((x) => { const ni = x.nights.find((y) => y.id === s.id); if (ni) ni.note = v; }); if (v.trim().length > 3) progress('note'); }} />
       </div></div>
       {save.value.plus.active && <Clips id={s.id} />}
-      {p.onNext && <button class="btn pillow honey big block" onClick={() => { tap('paper_flip', 0.6); p.onNext!(); }}><Px name="satchel" size={40} />See what Pip found</button>}
+      {p.onNext && <button class="btn pillow honey big block" onClick={() => { tap('paper_flip', 0.6); p.onNext!(); }}><Px name="satchel" size={40} />See what your owl found</button>}
     </Sheet>
   );
 }
@@ -304,7 +304,7 @@ export function Morning() {
     const sc = sceneRef.current;
     if (sc) { sc.owl.play('dance'); const o = sc.owl.node.position; sc.fx.burst('coins', o.x, o.y + 0.8, o.z + 0.3, 14); }
     toast(`+${a.coins} acorns · +${a.xp} XP${a.gems ? ` · +${a.gems} moon gems` : ''}`);
-    setTimeout(() => say(lines.morning(save.value.name)), 1200);
+    setTimeout(() => say(lines.morning()), 1200);
     then?.();
   };
 
@@ -313,7 +313,7 @@ export function Morning() {
       {step === 'arrive' && (
         <div class="cine dawn-cine" onClick={() => { tap('ui_tap', 0.3); skipArrive(); }}>
           <div class="bar top" /><div class="bar bot" />
-          <div class="cine-cap hh-cap"><TalkText text={`${save.value.name} is flying home with a *bundle*...`} opts={{ size: innerWidth < 600 ? 22 : 26, maxWidth: Math.min(innerWidth - 24, 620), anchor: 'bottom', voice: 'narrator', scrim: 0.3, tag: false }} /></div>
+          <div class="cine-cap hh-cap"><TalkText text="Your owl is flying home with a *bundle*..." opts={{ size: innerWidth < 600 ? 22 : 26, maxWidth: Math.min(innerWidth - 24, 620), anchor: 'bottom', voice: 'narrator', scrim: 0.3, tag: false }} /></div>
           <span class="cine-skip">Tap to skip</span>
         </div>
       )}
@@ -322,9 +322,9 @@ export function Morning() {
 
       {step === 'sack' && (
         <div class="mr-stage">
-          <div class="mr-sign hh-wood"><h2><Letters text={finds.length ? `${save.value.name} brought presents!` : `${save.value.name} is home!`} mode="wave" /></h2></div>
+          <div class="mr-sign hh-wood"><h2><Letters text={finds.length ? 'Your owl brought presents!' : 'Your owl is home!'} mode="wave" /></h2></div>
           <p class="mr-sub">{finds.length ? `${finds.length} ${finds.length === 1 ? 'gift' : 'gifts'} from ${area?.name ?? 'the woods'}` : 'A short trip this time. Sleep 5 hours or more and the sack comes home full.'}</p>
-          <button class={'mr-sack' + (sackOpen > 0 ? ' opening' : '')} onClick={openSack} aria-label="Open Pip's gift sack">
+          <button class={'mr-sack' + (sackOpen > 0 ? ' opening' : '')} onClick={openSack} aria-label="Open the gift sack">
             <img class="px mr-sackimg" src={giftSack(Math.round(sackOpen * 4) / 4, 4)} width={224} height={232} alt="" draggable={false} />
           </button>
           <p class="mr-hint"><Px name="cursor_hand" size={30} />Tap the sack</p>
@@ -414,7 +414,7 @@ function Haul(p: { finds: Find[]; night: SleepSession; onReport: () => void; onC
         </Paper>
         <Paper kind="sticky" opts={{ sticky: 1, seed: 5 }} class="haul-tease">
           <span class="tease-gift"><PaintCanvas w={88} h={96} fps={6} draw={(g, t) => { g.scale(2, 2); paintPresent(g, GIFT_LOOK.legendary, 0, 0, Math.floor(t * 6)); }} /><b>?</b></span>
-          <span class="tease-txt"><b>Tomorrow</b>{long ? 'Sleep 7h+ again and Pip looks somewhere rarer.' : 'A rarer gift if you sleep 7 hours or more.'}</span>
+          <span class="tease-txt"><b>Tomorrow</b>{long ? 'Sleep 7h+ again and your owl looks somewhere rarer.' : 'A rarer gift if you sleep 7 hours or more.'}</span>
         </Paper>
       </div>
 
@@ -427,8 +427,8 @@ function Haul(p: { finds: Find[]; night: SleepSession; onReport: () => void; onC
       </button>
 
       {adv.story.length > 0 && <Paper kind="parchment" opts={{ edge: 0.5, deckle: 1, seed: 4 }} class="haul-story">
-        {tts && <button class={'read-aloud icon-btn' + (reading ? ' on' : '')} aria-label={reading ? 'Stop reading' : 'Hear Pip tell it'} onClick={() => { tap('ui_tap', 0.4); if (reading) { tts.stop(); return; } tts.speak(adv.story.map((text) => ({ text, voice: 'rounded', rate: 0.92 })), { voice: 'rounded' }).catch(() => setReading(false)); }}><Px name={reading ? 'pause' : 'speaker_on'} size={40} /></button>}
-        <b>From {s.name}'s travel journal</b>
+        {tts && <button class={'read-aloud icon-btn' + (reading ? ' on' : '')} aria-label={reading ? 'Stop reading' : 'Hear your owl tell it'} onClick={() => { tap('ui_tap', 0.4); if (reading) { tts.stop(); return; } tts.speak(adv.story.map((text) => ({ text, voice: 'rounded', rate: 0.92 })), { voice: 'rounded' }).catch(() => setReading(false)); }}><Px name={reading ? 'pause' : 'speaker_on'} size={40} /></button>}
+        <b>From your owl's travel journal</b>
         {adv.story.map((l) => <p>{l}</p>)}
       </Paper>}
 

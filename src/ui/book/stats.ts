@@ -87,8 +87,8 @@ export function seals(s: Save): Seal[] {
   const lvl = levelGuess(s.xp);
   const breaths = Math.round((s.breath?.minutes ?? 0) * 6);
   const list: Omit<Seal, 'done'>[] = [
-    { id: 'met', name: 'Nice to Meet You', how: 'Answer Pip’s questions', color: 'pink', emblem: 'heart', have: s.profile?.interviewed ? 1 : 0, need: 1 },
-    { id: 'first', name: 'First Night', how: 'Sleep with Pip for the first time', color: 'blue', emblem: 'moon', have: Math.min(1, nights.length), need: 1 },
+    { id: 'met', name: 'Nice to Meet You', how: 'Answer your owl’s questions', color: 'pink', emblem: 'heart', have: s.profile?.interviewed ? 1 : 0, need: 1 },
+    { id: 'first', name: 'First Night', how: 'Track your first night with your owl', color: 'blue', emblem: 'moon', have: Math.min(1, nights.length), need: 1 },
     { id: 'week', name: 'A Week of Dreams', how: 'Track 7 nights', color: 'purple', emblem: 'seven', have: Math.min(7, nights.length), need: 7 },
     { id: 'month', name: 'Moon Cycle', how: 'Track 30 nights', color: 'gold', emblem: 'phases', have: Math.min(30, nights.length), need: 30 },
     { id: 'streak3', name: 'Three in a Row', how: 'A 3-night streak', color: 'red', emblem: 'three', have: Math.min(3, s.bestStreak), need: 3 },
@@ -98,7 +98,7 @@ export function seals(s: Save): Seal[] {
     { id: 'early', name: 'Early to Bed', how: 'Fall asleep before 10:30 pm', color: 'green', emblem: 'sun', have: any((n) => eveningMin(n.report.asleepAt) <= 4 * 60 + 30), need: 1 },
     { id: 'quiet', name: 'Silent Night', how: 'A night without snoring or waking', color: 'purple', emblem: 'hush', have: any((n) => n.report.snoreMin < 1 && n.report.awakenings === 0), need: 1 },
     { id: 'breath1', name: 'First Breath', how: 'Finish a breathing exercise', color: 'pink', emblem: 'feather', have: Math.min(1, s.breath?.sessions ?? 0), need: 1 },
-    { id: 'breath50', name: '50 Breaths', how: 'Breathe slowly with Pip 50 times', color: 'blue', emblem: 'wind', have: Math.min(50, breaths), need: 50 },
+    { id: 'breath50', name: '50 Breaths', how: 'Breathe slowly with your owl 50 times', color: 'blue', emblem: 'wind', have: Math.min(50, breaths), need: 50 },
     { id: 'unpacked', name: 'All Unpacked', how: 'Open every moving box', color: 'gold', emblem: 'box', have: s.home?.seeded && !(s.home.boxes?.length) ? 1 : 0, need: 1 },
     { id: 'wish', name: 'First Wish', how: 'Make a wish in the shop', color: 'purple', emblem: 'wish', have: Math.min(1, pulls), need: 1 },
     { id: 'mood', name: 'Feelings Diary', how: 'Stamp your mood on 5 mornings', color: 'red', emblem: 'face', have: Math.min(5, moods), need: 5 },

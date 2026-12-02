@@ -88,10 +88,6 @@ export function Settings() {
   return (
     <Sheet title={<span class="row" style="gap:8px"><IcoGear size={40} />Settings</span>} onClose={() => { if (panel.value === 'settings') panel.value = null; }}>
       <div class="card col">
-        <div class="label">Your owl</div>
-        <input class="field" value={s.name} maxLength={16} onInput={(e) => edit((x) => { x.name = (e.target as HTMLInputElement).value || 'Pip'; })} aria-label="Owl name" />
-      </div>
-      <div class="card col">
         <div class="label">Sound</div>
         {([['sfx', 'Effects', IcoSparkle], ['music', 'Music', IcoNote], ['ambience', 'Sleep sounds', IcoMic]] as const).map(([k, l, I]) => (
           <div class="row"><I size={40} /><span style="width:calc(var(--t1) * 6.5);font-weight:700">{l}</span><input class="slider grow" type="range" min="0" max="1" step="0.05" value={st[k]} onInput={(e) => vol(k, +(e.target as HTMLInputElement).value)} /></div>
@@ -110,13 +106,13 @@ export function Settings() {
       <Blocker />
       <div class="card col">
         <div class="label">Your data</div>
-        <p class="small muted">Everything (nights, recordings, Pip's treasures) is stored only on this device. Nothing is uploaded.</p>
+        <p class="small muted">Everything (nights, recordings, your owl's treasures) is stored only on this device. Nothing is uploaded.</p>
         <div class="row" style="gap:8px;flex-wrap:wrap">
           <button class="btn soft sm" onClick={() => { tap(); flush(); void exportJournal(); }}>Export journal</button>
           <button class="btn soft sm" onClick={() => { tap(); demoTonight(); panel.value = null; }}>Preview a demo night</button>
-          <button class="btn soft sm" onClick={() => { tap(); replayTour(); panel.value = null; }}>Replay Pip's tour</button>
+          <button class="btn soft sm" onClick={() => { tap(); replayTour(); panel.value = null; }}>Replay the tour</button>
           <button class="btn soft sm" onClick={() => { tap(); edit((x) => { x.onboarded = false; x.profile.interviewed = false; }); flush(); location.reload(); }}>Replay the interview</button>
-          <button class="btn soft sm" style="color:#845c5b" onClick={async () => { if (await ask({ title: 'Start over?', body: 'This erases Pip, the journal and every treasure. It cannot be undone.', ok: 'Erase everything', cancel: 'Keep my hollow', tone: 'berry', art: spriteURL('owl', 4) })) { resetSave(); location.reload(); } }}>Start over</button>
+          <button class="btn soft sm" style="color:#845c5b" onClick={async () => { if (await ask({ title: 'Start over?', body: 'This erases your hollow, the journal and every treasure. It cannot be undone.', ok: 'Erase everything', cancel: 'Keep my hollow', tone: 'berry', art: spriteURL('owl', 4) })) { resetSave(); location.reload(); } }}>Start over</button>
         </div>
       </div>
       <div class="card col small">
@@ -146,9 +142,8 @@ export function Onboarding() {
       <Sheet full>
         <div class="steps">{[0, 1, 2].map((i) => <i class={i === step ? 'on' : ''} />)}</div>
         {step === 0 && <>
-          <h1 class="center">Hello! I'm {s.name}.</h1>
+          <h1 class="center">Hello! I'm your owl.</h1>
           <p class="center muted">I live in a hollow oak at the edge of the forest. While you sleep, I go exploring, and the better you rest, the more treasure I bring home.</p>
-          <div class="card col"><div class="label">What should we call me?</div><input class="field" value={s.name} maxLength={16} onInput={(e) => edit((x) => { x.name = (e.target as HTMLInputElement).value || 'Pip'; })} /></div>
           <button class="btn pillow big block" onClick={next}>Nice to meet you</button>
         </>}
         {step === 1 && <>

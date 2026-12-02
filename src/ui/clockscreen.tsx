@@ -306,7 +306,7 @@ function MonthCalendar(p: { onOpen: (n: SleepSession) => void }) {
         </div>
         <div class="tc-foot">
           <button class="tc-corner prev" onClick={() => flip(-1)} aria-label="Previous month"><span>‹ {MONTHS[(ym.m + 11) % 12].slice(0, 3)}</span></button>
-          <span class="tc-count">{count ? `${count} night${count === 1 ? '' : 's'} with Pip` : 'No nights yet'}</span>
+          <span class="tc-count">{count ? `${count} night${count === 1 ? '' : 's'} with your owl` : 'No nights yet'}</span>
           <button class="tc-corner next" onClick={() => flip(1)} aria-label="Next month: tear off this page"><span>{MONTHS[(ym.m + 1) % 12].slice(0, 3)} ›</span></button>
         </div>
         <div class="tc-legend">{(['gold', 'moon', 'cloud', 'rain'] as const).map((k) => <span><img src={stickerURL(k, 2)} alt="" />{{ gold: '85+', moon: '70+', cloud: '50+', rain: 'restless' }[k]}</span>)}</div>
@@ -506,9 +506,9 @@ function Clock3D(p: { onFail: () => void }) {
     const L = latest.current;
     if (id.startsWith('tag:')) {
       const k = id.slice(4), t = L.tags.find((x) => x.id === k)!;
-      const line = k === 'week' ? (L.st.weekNights ? `asleep in the last 7 days, over ${L.st.weekNights} night${L.st.weekNights === 1 ? '' : 's'}.` : 'Sleep with Pip tonight to start the count.')
+      const line = k === 'week' ? (L.st.weekNights ? `asleep in the last 7 days, over ${L.st.weekNights} night${L.st.weekNights === 1 ? '' : 's'}.` : 'Sleep with your owl tonight to start the count.')
         : k === 'avg' ? (L.st.avgNight ? `asleep on an average night. Your goal: ${fmtDur(L.goal * 60_000)}.` : 'Your average shows up after your first night.')
-          : k === 'streak' ? `in a row with Pip. Your best: ${Math.max(save.value.bestStreak, L.st.bestRun)}.`
+          : k === 'streak' ? `in a row with your owl. Your best: ${Math.max(save.value.bestStreak, L.st.bestRun)}.`
             : (L.st.avgBed === null ? 'Your usual time to drift off shows up after a night.' : 'is when you usually drift off.');
       tap('wood_knock', 0.35);
       S.focus(id); S.present(id);
@@ -525,7 +525,7 @@ function Clock3D(p: { onFail: () => void }) {
       const dateTxt = w.date.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' });
       setCard(w.n?.report
         ? { id, kicker: w.today ? `Last night · ${dateTxt}` : dateTxt, big: fmtDur(w.n.report.asleep), line: `asleep · score ${w.n.report.score}${w.goal ? ' · goal met' : ''}`, night: w.n }
-        : { id, kicker: dateTxt, big: 'No night', line: w.today ? 'Tonight, tap Sleep and Pip will keep count.' : 'Pip didn’t track this night.' });
+        : { id, kicker: dateTxt, big: 'No night', line: w.today ? 'Tonight, tap Sleep and your owl will keep count.' : 'Your owl didn’t track this night.' });
       return;
     }
     if (id === 'routine' || id === 'calendar') {
@@ -547,7 +547,7 @@ function Clock3D(p: { onFail: () => void }) {
       S.focus('dial');
       setSheet(null);
       const d = new Date();
-      setCard({ id, kicker: 'The time', big: fmtHM(`${d.getHours()}:${d.getMinutes()}`, save.value.settings.hour12), line: 'Pip pops out to cuckoo every hour. Tap the little door any time.' });
+      setCard({ id, kicker: 'The time', big: fmtHM(`${d.getHours()}:${d.getMinutes()}`, save.value.settings.hour12), line: 'Your owl pops out to cuckoo every hour. Tap the little door any time.' });
       return;
     }
     if (id === 'crest') {

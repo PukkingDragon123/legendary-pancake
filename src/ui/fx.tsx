@@ -129,7 +129,7 @@ export function Ceremony() {
       </div>
       {step > 1 && (
         <div class="lvup-card" onClick={(e) => e.stopPropagation()}>
-          <h3>Pip is growing up!</h3>
+          <h3>Your owl is growing up!</h3>
           {zone && <div class="lvup-unlock"><Px name="treehouse" size={40} /><span>New room unlocked: <b>{ZONE_NAME[zone[0]]}</b></span></div>}
           {area && <div class="lvup-unlock"><Px name="map" size={40} /><span>New place to explore: <b>{area.name}</b></span></div>}
           {!zone && !area && <div class="lvup-unlock"><Px name="sparkle" size={40} /><span>Rarer treasures turn up on adventures now.</span></div>}
@@ -165,7 +165,7 @@ export async function levelCine(lv: number) {
   const area = AREAS.find((a) => a.level === lv);
   const sub = zone ? `New room unlocked: ${ZONE_NAME[zone[0]]}` : area ? `New place to explore: ${area.name}` : 'Rarer treasures turn up on adventures now.';
   const actions = [...(zone ? [{ label: 'Go see', tone: 'green' as const, id: 'room' }] : area ? [{ label: 'Open map', tone: 'green' as const, id: 'map' }] : []), { label: 'Hooray!', tone: 'gold' as const, id: 'ok' }];
-  const r = await playCine(sceneRef.current, 'levelup', { level: lv, title: save.value.name + ' is growing up!', card: { kicker: `Level ${lv}`, tone: '#ffd36b', title: `${save.value.name} is growing up!`, sub, actions } });
+  const r = await playCine(sceneRef.current, 'levelup', { level: lv, title: 'Your owl is growing up!', card: { kicker: `Level ${lv}`, tone: '#ffd36b', title: 'Your owl is growing up!', sub, actions } });
   if (r.how === 'cancel' && !sceneRef.current) { ceremony.value = { level: lv }; return; }
   if (r.action === 'room') openPanel('decorate');
   if (r.action === 'map') openPanel('map');

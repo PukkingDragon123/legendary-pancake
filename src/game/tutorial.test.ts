@@ -4,7 +4,7 @@ import { freshTut, TOUR, tutProgress, tutReduce, tutStep, type TutEvent, type Tu
 const run = (s: TutState, ...es: TutEvent[]) => es.reduce(tutReduce, s);
 const at = (id: string): TutState => ({ ...freshTut(), step: TOUR.findIndex((t) => t.id === id) });
 
-describe("Pip's tour", () => {
+describe("the owl's tour", () => {
   it('covers every part of the game it promises', () => {
     const ids = TOUR.map((t) => t.id);
     for (const id of ['home', 'pip', 'sleep', 'clock', 'book', 'build', 'dress', 'shop', 'map', 'quests', 'rewards', 'done']) expect(ids).toContain(id);
@@ -52,7 +52,7 @@ describe("Pip's tour", () => {
     expect(tutStep(s)?.id).toBe('dress');
     expect(s.ticks).toEqual([]);
   });
-  it('tapping Pip finishes the Pip step by itself', () => {
+  it('tapping the owl finishes the owl step by itself', () => {
     const s = run(at('pip'), { type: 'act', ev: 'catch' });
     expect(tutStep(s)?.id).toBe('pip');
     expect(tutStep(tutReduce(s, { type: 'act', ev: 'tapPip' }))?.id).toBe('sleep');

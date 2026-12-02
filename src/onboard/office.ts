@@ -284,7 +284,7 @@ export class Office implements Stage {
     const chailly = frame(m, 0.9, 0.726, artMat(0, 256 / 512, 310 / 512, 506 / 512), { mould: 0.07 });
     chailly.position.set(L.x0 + 0.03, 1.78, 1.35); chailly.rotation.y = Math.PI / 2;
     s.add(chailly);
-    const certA = frame(m, 0.36, 0.27, new THREE.MeshStandardMaterial({ map: certificate('CERTIFICATE', ['for Sleeping Well', 'Pip', 'Head of Sleep']), roughness: 0.7 }), { mould: 0.03, mat: m.blackLacquer });
+    const certA = frame(m, 0.36, 0.27, new THREE.MeshStandardMaterial({ map: certificate('CERTIFICATE', ['for Sleeping Well', 'Head of Sleep', 'Hollow & Co.']), roughness: 0.7 }), { mould: 0.03, mat: m.blackLacquer });
     certA.position.set(L.x1 - 0.03, 1.72, 0.42 + 0.75); certA.rotation.y = -Math.PI / 2;
     const certB = frame(m, 0.36, 0.27, new THREE.MeshStandardMaterial({ map: certificate('DIPLOMA', ['School of Dreams', 'Master of Naps', 'with distinction']), roughness: 0.7 }), { mould: 0.03, mat: m.blackLacquer });
     certB.position.set(L.x1 - 0.03, 2.12, 0.42 + 0.75); certB.rotation.y = -Math.PI / 2;
@@ -297,7 +297,7 @@ export class Office implements Stage {
     s.add(this.lamp.group);
     place('phone', DESK.phone, -0.5, 0.24);
     place('typewriter', DESK.typewriter, -0.35, 0.36);
-    this.plate = nameplate(m, 'Pip', 'HEAD OF SLEEP');
+    this.plate = nameplate(m, 'Head of Sleep', 'HOLLOW & CO.');
     this.plate.group.position.copy(DESK.nameplate); this.plate.group.rotation.y = 0.18;
     s.add(this.plate.group);
     const work = paperwork(m);
@@ -421,7 +421,6 @@ export class Office implements Stage {
       sound.play('tp_shimmer', { volume: 0.35, gap: 120 });
     }
   }
-  setNameplate(name: string) { this.plate?.set(name || 'Pip'); }
 
   /**
    * Particles at the office's scale (the shared presets are sized for the forest): sparkles, hearts, notes, zzz,

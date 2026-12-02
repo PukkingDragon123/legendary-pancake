@@ -234,12 +234,12 @@ function signsMaterial(): THREE.MeshStandardMaterial {
     // the hollow's name in cream 3D small capitals
     const sign3d = (text: string, capTop: number) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawText3D(g, text, 2 * (SIGNS.sign[0] + 48), 2 * (SIGNS.sign[1] + capTop) + stepPx(1) * CAP, { n: 1, palette: 'cream', depth: 1, align: 'center', caps: true }); g.restore(); };
     sign3d('HOOT HOLLOW', 3);
-    sign3d('PIP', 14.5);
+    sign3d('WELCOME', 14.5);
     at(SIGNS.mail, () => {
       g.fillStyle = '#9c3a2a'; g.fillRect(0, 0, 32, 16);
       for (let i = 0; i < 32; i++) { g.fillStyle = i % 5 === 0 ? '#8c3224' : '#a6402e'; g.fillRect(i, 0, 1, 16); }
     });
-    ink(SIGNS.mail, 'PIP', 16, 5, 1, '#f4e8cc', '#5a1e14');
+    ink(SIGNS.mail, 'MAIL', 16, 5, 1, '#f4e8cc', '#5a1e14');
     at(SIGNS.mat, () => {
       for (let j = 0; j < 16; j++) for (let i = 0; i < 32; i++) {
         const weave = ((i >> 1) + (j >> 1)) % 2;

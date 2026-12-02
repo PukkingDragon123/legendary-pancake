@@ -116,7 +116,7 @@ export interface BoxDef { id: string; floor: FloorId; x: number; z: number; rot:
 /** The goldfish bowl if the content pack has one, else a fern in a pot. */
 export const fishbowlId = () => ['fishbowl', 'goldfish_bowl', 'goldfishbowl', 'fish_bowl', 'goldfish', 'fishtank'].find((id) => ITEMS[id]) ?? 'fernpot';
 export const BOXES: BoxDef[] = [
-  { id: 'f1_pip', floor: 'f1', x: -1, z: -5, rot: 0, label: "PIP'S STUFF", tint: '#c99a5e', items: ['nestbed', 'roundrug'] },
+  { id: 'f1_pip', floor: 'f1', x: -1, z: -5, rot: 0, label: 'NEST STUFF', tint: '#c99a5e', items: ['nestbed', 'roundrug'] },
   { id: 'f1_fragile', floor: 'f1', x: -6, z: -2, rot: 1, label: 'FRAGILE', tint: '#c49058', items: ['moonlamp', '@fishbowl'] },
   { id: 'f1_cozy', floor: 'f1', x: 3, z: -3, rot: 3, label: 'COZY', tint: '#d2a468', items: ['armchair', 'cushion'] },
   { id: 'f1_books', floor: 'f1', x: -4, z: 3, rot: 0, label: 'BOOKS', tint: '#bf8e56', items: ['bookshelf', 'books'] },

@@ -26,7 +26,7 @@ const mulberry = (seed: number) => () => {
 
 const WEIGHT: Record<Rarity, number> = { common: 10, uncommon: 4.5, rare: 1.6, legendary: 0.45 };
 
-export function rollAdventure(o: { area: string; report: SleepReport; seed: number; owned: (e: LootEntry) => boolean; plus: boolean; name: string; streak: number }): AdventureResult {
+export function rollAdventure(o: { area: string; report: SleepReport; seed: number; owned: (e: LootEntry) => boolean; plus: boolean; streak: number }): AdventureResult {
   const r = mulberry(o.seed);
   const a = AREA[placeId(o.area)] ?? AREAS[0];
   const rep = o.report;
@@ -65,18 +65,17 @@ export function rollAdventure(o: { area: string; report: SleepReport; seed: numb
   }
 
   const pickOf = <T,>(arr: T[]) => arr[Math.floor(r() * arr.length)];
-  const name = o.name;
   const story: string[] = [];
-  if (hours < 1) story.push(`${name} had barely packed the satchel before it was time to come home.`);
+  if (hours < 1) story.push('I had barely packed the satchel before it was time to come home.');
   else {
-    story.push(pickOf([`${name} flew out over ${a.name} just after you closed your eyes.`, `With a soft hoot (and a tiny meow), ${name} set off for ${a.name}.`, `${name} slipped out of the window and glided towards ${a.name}.`]));
-    story.push(`On the way, ${name} spotted ${pickOf(a.sights)}.`);
-    if (hours >= 3) story.push(`Later, ${name} met ${pickOf(a.friends)} and ${pickOf(a.deeds)}.`);
+    story.push(pickOf([`I flew out over ${a.name} just after you closed your eyes.`, `With a soft hoot (and a tiny meow), I set off for ${a.name}.`, `I slipped out of the window and glided towards ${a.name}.`]));
+    story.push(`On the way, I spotted ${pickOf(a.sights)}.`);
+    if (hours >= 3) story.push(`Later, I met ${pickOf(a.friends)} and ${pickOf(a.deeds)}.`);
     // [globe] the souvenir gets its own line
     const sv = finds.find((f) => f.souvenir);
     const svName = sv ? ITEM_BY_ID[sv.id]?.name : '';
-    if (sv && svName) story.push(pickOf([`Before heading home, ${name} picked out a little ${svName} to remember ${a.name} by.`, `A shopkeeper in ${a.name} wrapped a ${svName} in brown paper for ${name}.`, `${name} found a ${svName} and tucked it carefully into the satchel.`]));
-    if (hours >= 6) story.push(pickOf([`By the time the sky turned pink, the satchel was heavy with treasure.`, `${name} flew home the long way round, just to look at the stars a little longer.`, `${name} hummed the whole way home.`]));
+    if (sv && svName) story.push(pickOf([`Before heading home, I picked out a little ${svName} to remember ${a.name} by.`, `A shopkeeper in ${a.name} wrapped a ${svName} in brown paper for me.`, `I found a ${svName} and tucked it carefully into the satchel.`]));
+    if (hours >= 6) story.push(pickOf([`By the time the sky turned pink, the satchel was heavy with treasure.`, 'I flew home the long way round, just to look at the stars a little longer.', 'I hummed the whole way home.']));
   }
   const coins = Math.round(30 + rep.score * 1.1 + Math.min(9, hours) * 8);
   const xp = Math.round(25 + rep.score * 0.9 + Math.min(9, hours) * 5);

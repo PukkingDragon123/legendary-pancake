@@ -84,7 +84,7 @@ function OverviewPage(p: { c: PageCtx; s: Save; nights: Night[]; demo: boolean }
   const chartH = Math.round(Math.min(L.PH * (L.single ? 0.34 : 0.21), p.c.cw * (L.single ? 0.72 : 0.6)));
   return (
     <div class="bk-col">
-      <Head kicker={`${s.name}'s sleep diary`} title="This week" right={p.demo ? <span class="bk-demo">demo</span> : undefined} />
+      <Head kicker="Your sleep diary" title="This week" right={p.demo ? <span class="bk-demo">demo</span> : undefined} />
       {last ? (
         <button class="bk-last" onClick={(e) => { e.stopPropagation(); p.c.openNight(last.id); }}>
           <Badge score={last.report.score} size={Math.round(L.fs * 3.3)} T={T} />
@@ -95,7 +95,7 @@ function OverviewPage(p: { c: PageCtx; s: Save; nights: Night[]; demo: boolean }
           </span>
           <Mood n={last.mood} T={T} k={1.5} />
         </button>
-      ) : <Empty T={T} line="Sleep tonight and Pip will write the first page." />}
+      ) : <Empty T={T} line="Sleep tonight and your owl will write the first page." />}
       {last && <div class="bk-tiles">
         <Tile label="Average sleep" value={wk.length ? fmtDur(wa.asleep) : '–'} sub={`${wk.length} of 7 nights`} />
         <Tile label="Average score" value={wk.length ? String(Math.round(wa.score)) : '–'} sub={wk.length ? scoreWord(wa.score) : 'this week'} color={wk.length ? scoreHex(wa.score) : undefined} />

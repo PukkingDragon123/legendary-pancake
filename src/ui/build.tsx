@@ -251,7 +251,7 @@ export function BuildMode() {
     if (have > 0) err = ctl.startPlacing(d.id, 'inv');
     else if (isSeasonal(d) || d.noStore) {
       const sr = d.series ? SERIES_BY_ID[d.series] : undefined;
-      return nope('i-' + d.id, sr ? `From the ${sr.name} at the Lucky Barrel` : 'Pip finds these on adventures');
+      return nope('i-' + d.id, sr ? `From the ${sr.name} at the Lucky Barrel` : 'Your owl finds these on adventures');
     } else if (d.level && lv < d.level) return nope('i-' + d.id, `Unlocks at level ${d.level}`);
     else {
       const pr = priceOfItem(d.id);

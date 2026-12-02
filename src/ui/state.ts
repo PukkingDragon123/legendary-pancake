@@ -39,7 +39,7 @@ export function say(text: string, ms = 3600) {
 const pick = <T,>(a: T[]) => a[Math.floor(Math.random() * a.length)];
 export const lines = {
   poke: () => pick(['!Hoo!! That _tickles._', '~Hello, hello!~', 'Did you know owls can’t move their eyes? I just wiggle my *whole head.*', 'I found a *very round* pebble today.', '~Hoo-hoo!~ Hi!', '~Ruffle ruffle.~', 'Shall we tidy the nest later?', 'My feathers are extra *fluffy* today.']),
-  morning: (name: string) => pick([`*Good morning!* ${name} is back with *treasures.*`, 'Morning! Did you dream of anything _nice?_', 'I flew !SO! far last night. Let me tell you *everything!*']),
+  morning: () => pick(["*Good morning!* I'm back with *treasures.*", 'Morning! Did you dream of anything _nice?_', 'I flew !SO! far last night. Let me tell you *everything!*']),
   evening: () => pick(['It’s getting _late._ Want to wind down with me?', 'I’m packing my satchel for tonight’s *adventure.*', '_Dim the lights,_ and let’s breathe together?', 'Hoo... _yawn._ Is it bedtime yet?']),
   day: () => pick(['What a ~lovely day~ in the Hollow.', 'Tonight I’m exploring somewhere *new!*', 'Sleep well tonight and I’ll find something *shiny.*', 'Have you had water today? _Owls approve of water._']),
   breathe: () => pick(['That was lovely. I feel all ~floaty.~', '_Mmm._ My feathers are so calm now.', 'Let’s do that again tomorrow.']),

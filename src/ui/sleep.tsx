@@ -106,8 +106,8 @@ export async function goToSleep() {
 function Departure() {
   const [cap, setCap] = useState(0);
   useEffect(() => { const id = setInterval(() => setCap((c) => Math.min(c + 1, 2)), 2600); return () => clearInterval(id); }, []);
-  const name = save.value.name, area = AREA[save.value.area]?.name ?? 'the woods';
-  const lines = [`${name} is packing the satchel...`, `Off to *${area}!*`, 'Goodnight. _Sleep well._'];
+  const area = AREA[save.value.area]?.name ?? 'the woods';
+  const lines = ['Your owl is packing the satchel...', `Off to *${area}!*`, 'Goodnight. _Sleep well._'];
   return (
     <div class="cine" onClick={() => { tap('ui_tap', 0.3); skipDeparture(); }}>
       <div class="bar top" /><div class="bar bot" />
@@ -122,7 +122,7 @@ function Departure() {
 /** A sky strip with a dotted trail from the hollow to tonight's area; Pip flies along it. */
 function Journey(p: { frac: number; color: string }) {
   const W = 120, H = 30;
-  return <ArtCanvas w={W} h={H} k={3} fps={6} class="journey" label="Pip's trip tonight" deps={[Math.round(p.frac * 100), p.color]} draw={(a, t, f) => {
+  return <ArtCanvas w={W} h={H} k={3} fps={6} class="journey" label="Your owl's trip tonight" deps={[Math.round(p.frac * 100), p.color]} draw={(a, t, f) => {
     // hills
     for (let x = 0; x < W; x++) {
       const h1 = 22 + Math.sin(x * 0.09) * 2 + Math.sin(x * 0.23 + 1) * 1.2;
@@ -193,7 +193,7 @@ export function NightOverlay() {
   return (
     <div class={'overlay night2' + (dim ? ' dimmed' : '')} onClick={() => setDim((d) => !d)}>
       <div class="n-top">
-        <span class="n-chip"><Px name="map" size={30} />Pip is exploring <b>{area?.name ?? 'the woods'}</b></span>
+        <span class="n-chip"><Px name="map" size={30} />Your owl is exploring <b>{area?.name ?? 'the woods'}</b></span>
       </div>
       <div class="n-mid">
         <MoonClock size={wide ? 4 : 3} />
@@ -228,7 +228,7 @@ export function NightOverlay() {
 
 const STORIES: { title: string; lines: string[] }[] = [
   { title: 'The Lantern Boat', lines: ['Once, on a lake as still as a mirror, there was a tiny boat with a lantern at its bow.', 'It did not go anywhere in a hurry. It drifted, slowly, wherever the water was calm.', 'A frog on a lily pad said hello, very quietly, so as not to wake the fish.', 'The lantern hummed a little tune, and the reeds swayed along, left… and right… and left.', 'The stars came down to look at themselves in the water, and decided they liked it there.', 'The boat drifted to the softest corner of the lake, where the moss grows like a blanket.', 'And there it rested, rocking gently, gently, until morning.'] },
-  { title: 'Counting Clouds', lines: ['Pip lay on the highest branch and watched the night clouds pass, one at a time.', 'The first cloud was shaped like a teapot. It poured out a little moonlight and floated on.', 'The second cloud was shaped like a sleepy cat, curled into a perfect circle.', 'The third cloud was just a cloud, and that was fine too.', 'Each one moved slower than the last, as if the whole sky was getting drowsy.', 'Pip counted four… then five… and somewhere around six, forgot what came next.', 'The clouds didn’t mind. They kept drifting by, soft and grey and quiet, all night long.'] },
+  { title: 'Counting Clouds', lines: ['I lay on the highest branch and watched the night clouds pass, one at a time.', 'The first cloud was shaped like a teapot. It poured out a little moonlight and floated on.', 'The second cloud was shaped like a sleepy cat, curled into a perfect circle.', 'The third cloud was just a cloud, and that was fine too.', 'Each one moved slower than the last, as if the whole sky was getting drowsy.', 'I counted four… then five… and somewhere around six, forgot what came next.', 'The clouds didn’t mind. They kept drifting by, soft and grey and quiet, all night long.'] },
   { title: 'The Snow Library', lines: ['Deep in the woods there is a library made of snow, where the books are very quiet.', 'The librarian is an old hare with round spectacles and slippers that make no sound at all.', 'Every night she takes down one book, warms her paws by the candle, and reads a single page.', 'Tonight the page is about a mountain that learned to sit very, very still.', 'Outside, the snow falls in big slow flakes, each one taking its time.', 'The candle flickers, the hare yawns, and the book closes itself with a soft little puff.', 'Shh. The library is sleeping now. You can sleep too.'] },
 ];
 
@@ -277,7 +277,7 @@ function CantSleep(p: { onClose: () => void }) {
   const OPTS = [
     { id: 'breathe', sprite: 'lantern', title: 'Breathe', sub: 'Three minutes of 4-7-8', run: breathe },
     { id: 'sounds', sprite: 'music', title: 'Sounds', sub: 'Rain, waves, a lullaby', run: () => { tap('ui_open', 0.3); setView('sounds'); } },
-    { id: 'story', sprite: 'book', title: 'A story', sub: 'Pip whispers a slow one', run: () => { tap('paper_flip', 0.4); setView('story'); } },
+    { id: 'story', sprite: 'book', title: 'A story', sub: 'Your owl whispers a slow one', run: () => { tap('paper_flip', 0.4); setView('story'); } },
     { id: 'lock', sprite: 'lock', title: 'Lock my phone', sub: 'Put it to sleep till morning', run: lockNow },
   ];
   return (
@@ -298,7 +298,7 @@ function CantSleep(p: { onClose: () => void }) {
             ))}
           </div>
           <Paper kind="sticky" opts={{ sticky: 1 }} class="calm-tip">
-            <b>Pip's tip</b> If you've been awake for about 20 minutes, it's fine to get up. Sit somewhere dim and do something dull, then come back when your eyes feel heavy.
+            <b>Your owl's tip</b> If you've been awake for about 20 minutes, it's fine to get up. Sit somewhere dim and do something dull, then come back when your eyes feel heavy.
           </Paper>
         </>}
         {view === 'sounds' && <div class="calm-sounds">
@@ -314,7 +314,7 @@ function CantSleep(p: { onClose: () => void }) {
 // ------------------------------------------------------------------ the phone lock
 
 function SleepingPip() {
-  return <ArtCanvas w={64} h={46} k={4} fps={5} class="lock-pip" label="Pip asleep in the nest" draw={(a, t, f) => {
+  return <ArtCanvas w={64} h={46} k={4} fps={5} class="lock-pip" label="Your owl asleep in the nest" draw={(a, t, f) => {
     // a soft cloud, and Pip's nest on it with the blanket rising and falling
     for (const [cx, cy, r] of [[18, 38, 9], [32, 35, 12], [46, 38, 9], [30, 42, 10]] as const) a.disc(cx, cy, r, (x, y) => dtone('lilac', 3.6 + (y < cy - r * 0.4 ? 1 : 0) - (y > 42 ? 0.8 : 0), x, y));
     a.outline('#232a39');
@@ -345,7 +345,7 @@ function PhoneLock() {
       <div class="lock-time">{hh}</div>
       <p class="lock-sub">{wake ? `Your phone is resting until ${fmtTime(wake, h12)}.` : 'Your phone is resting until morning.'}</p>
       <SleepingPip />
-      <p class="lock-pipline">{s.name} is fast asleep. Close your eyes too.</p>
+      <p class="lock-pipline">Your owl is fast asleep. Close your eyes too.</p>
       {st && <p class="lock-block"><Px name="shield" size={30} />{st.blocking ? 'Distracting sites are blocked tonight' : 'The bedtime blocker is standing by'}</p>}
       <div class="lock-foot">
         {!ask ? (
@@ -355,7 +355,7 @@ function PhoneLock() {
         ) : (
           <Paper kind="cream" opts={{ edge: 0.3 }} class="lock-ask">
             <b>Are you sure?</b>
-            <p>{s.name} is almost asleep. The screen's light can wake your brain right back up.</p>
+            <p>Your owl is almost asleep. The screen's light can wake your brain right back up.</p>
             <div class="lock-ask-row">
               <button class="hh-btn-night" onClick={() => { tap('ui_close', 0.3); setAsk(false); }}>Stay in bed</button>
               <button class="lock-anyway" onClick={() => { tap('ui_tap', 0.3); setAsk(false); setPhoneLock(false); try { if (document.fullscreenElement) void document.exitFullscreen(); } catch { /* */ } }}>Unlock anyway</button>
@@ -371,7 +371,7 @@ function PhoneLock() {
 
 function WakingPip() {
   // a render of the 3D Pip, in art pixels, stretching awake (CSS steps)
-  return <span class="wake-pip"><PipPix n={46} size={184} shot="full" label="Pip waking up" /></span>;
+  return <span class="wake-pip"><PipPix n={46} size={184} shot="full" label="Your owl waking up" /></span>;
 }
 
 export function AlarmOverlay() {
@@ -388,7 +388,7 @@ export function AlarmOverlay() {
         <WoodClock wake={t.wake} bedtime={t.bed} hour12={s.settings.hour12} ringing size={230} />
         <WakingPip />
       </div>
-      <p class="dawn-sub">{s.name} is flying home with something in the satchel…</p>
+      <p class="dawn-sub">Your owl is flying home with something in the satchel…</p>
       <div class="dawn-foot">
         <button class="hh-btn-cream dawn-snooze" onClick={() => { tap('ui_tap', 0.5); snooze(9); }}><Px name="zzz" size={30} />Snooze 9 min</button>
         <SlideToConfirm label="Slide: I'm awake" icon={<Px name="sun" size={40} />} onDone={() => { void endNight(); }} />

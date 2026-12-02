@@ -56,7 +56,7 @@ export class CardModels {
   wake = '07:00';
   hour12 = false;
   /** what the brass nameplates on the name pages say (live as you type) */
-  plate: Record<string, string> = { you: '', name: 'Pip' };
+  plate: Record<string, string> = { you: '' };
 
   constructor(private mats: OfficeMats, private look: (species: string) => OwlLook) {
     this.ready = loadGLB(PACK).then((g) => {
@@ -145,10 +145,10 @@ export class CardModels {
       return { obj: norm(g), opts: { pitch: 0.28, spin: 0.3, yaw: 0.35, sway: 0.2, zoom: 1.04, box: true } };
     }
     if (key.startsWith('plate:')) {
-      // a brass-and-walnut desk nameplate: a visitor's plate for you, Pip's own for the owl's name
-      const f = key.slice(6), text = () => (this.plate[f] ?? '').trim() || (f === 'you' ? 'Guest' : 'Pip');
+      // a brass-and-walnut desk nameplate: a visitor's plate with your name
+      const f = key.slice(6), text = () => (this.plate[f] ?? '').trim() || 'Guest';
       let shown = text();
-      const np = nameplate(this.mats, shown, f === 'you' ? 'VISITOR' : 'HEAD OF SLEEP');
+      const np = nameplate(this.mats, shown, 'VISITOR');
       return { obj: norm(np.group), opts: { pitch: 0.22, yaw: 0, sway: 0.1, spin: 0.7, zoom: 0.92, box: true, tick: () => { const t = text(); if (t !== shown) { shown = t; np.set(t); } } } };
     }
     if (key.startsWith('drink:')) {

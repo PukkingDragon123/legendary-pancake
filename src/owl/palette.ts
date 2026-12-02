@@ -143,6 +143,6 @@ export const coatsFor = (skin: Skin) => PALETTES.filter((p) => p.skin === skin);
 
 export interface SkinDef { id: Skin; name: string; blurb: string; gems: number }
 export const SKINS: SkinDef[] = [
-  { id: 'owl', name: 'Owl', blurb: 'Pip as Pip has always been: a round little owl with soft, freckled feathers.', gems: 0 },
+  { id: 'owl', name: 'Owl', blurb: 'Your owl as it has always been: a round little owl with soft, freckled feathers.', gems: 0 },
   { id: 'meowl', name: 'Meowl', blurb: 'A kitten\u2019s face on an owl\u2019s body. Purrs and hoots. Comes with six cat coats.', gems: 150 },
 ];

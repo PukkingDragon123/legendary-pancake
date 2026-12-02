@@ -1,7 +1,7 @@
 # Hoot Hollow Bedtime (browser extension)
 
 A web page can't block other websites, so Hoot Hollow comes with this small companion extension.
-At bedtime, Pip the owl tucks in social media: TikTok, Instagram, Facebook, X/Twitter, Reddit, YouTube,
+At bedtime, your owl tucks in social media: TikTok, Instagram, Facebook, X/Twitter, Reddit, YouTube,
 Snapchat, Threads, Pinterest, Twitch and Discord, plus any sites you add. A visit to one of them
 lands on a quiet night-sky page instead of the feed.
 
@@ -17,7 +17,7 @@ lands on a quiet night-sky page instead of the feed.
 - Each domain also covers its subdomains (`reddit.com` covers `old.reddit.com`, `m.reddit.com`, ...).
 - When bedtime starts, tabs already open on blocked sites are politely moved to the bedtime page. It keeps
   a link back for the morning.
-- **Pip's look.** By default Pip is a round little tawny owl. The app can switch on the unlockable
+- **Your owl's look.** By default your owl is a round little tawny owl. The app can switch on the unlockable
   **Meowl** skin (a kitten's head on a little owl's body) by sending `mascot: 'meowl'` in the config. The
   bedtime page and the popup draw whichever look the app last sent. The look is cosmetic, so it applies
   at once, even during a strict window. The toolbar icons always show the owl.
@@ -31,7 +31,7 @@ Plain JS/HTML/CSS, Manifest V3, no build step.
 1. Open the extensions page: `chrome://extensions`, `edge://extensions`, `brave://extensions`, ...
 2. Turn on **Developer mode** (top right in Chrome; left sidebar in Edge).
 3. Click **Load unpacked** and choose this `extension/` folder.
-4. Pin Pip from the puzzle-piece menu so you can see its status.
+4. Pin Hoot Hollow Bedtime from the puzzle-piece menu so you can see its status.
 5. To block in private windows too, open the extension's **Details** and turn on **Allow in Incognito**.
 
 Chromium shows a "developer mode extensions" reminder now and then. That is normal for unpacked
@@ -154,10 +154,10 @@ nothing from pages that aren't Hoot Hollow. On the app page it only relays the m
 manifest.json      MV3 manifest (Chrome + Firefox keys)
 background.js      service worker: schedule, rules, alarms, tab tuck-in, messages
 bridge.js          content script: app <-> extension postMessage bridge
-blocked.html/.css/.js  bedtime page (pixel sky, fireflies, Pip on a branch)
+blocked.html/.css/.js  bedtime page (pixel sky, fireflies, the owl on a branch)
 popup.html/.css/.js    toolbar popup (status, window, sites, pairing, gentle pause)
 lib/schedule.js    schedule + domain helpers (mirror of src/game/blocker.ts)
-lib/owl.js         Pip drawn pixel by pixel, as the default owl or the Meowl skin (also the source of the 32/128 px icons)
+lib/owl.js         the owl drawn pixel by pixel, as the default owl or the Meowl skin (also the source of the 32/128 px icons)
 fonts.css, fonts/  bundled Pixelify Sans, Silkscreen, Nunito (SIL OFL, see fonts/OFL.txt)
 icons/             16/32/48/128 px owl icons
 tools/make-icons.mjs  regenerates icons/ (node tools/make-icons.mjs [--preview out.png] [--mascot meowl --out dir]), no dependencies

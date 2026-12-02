@@ -61,10 +61,10 @@ export function BreathePicker(p: { embedded?: boolean; preset?: string; onClose?
   useEffect(() => { if (p.preset && PATTERN[p.preset] && b.pattern !== p.preset) edit((x) => { x.breath.pattern = p.preset!; }); }, []);
   const close = () => { tap('ui_close', 0.45); if (p.onClose) p.onClose(); else if (panel.value === 'breathe') panel.value = null; };
   const board = (
-    <div class={'bp hh-wood-dark' + (p.embedded ? ' embedded' : '')} role="dialog" aria-label="Breathe with Pip">
+    <div class={'bp hh-wood-dark' + (p.embedded ? ' embedded' : '')} role="dialog" aria-label="Breathe with your owl">
       <header class="bp-head">
         <span class="bp-lamp"><IcoBreath size={40} /></span>
-        <div class="grow"><h2>Breathe with Pip</h2><p>Pick a rhythm. Pip breathes it with you.</p></div>
+        <div class="grow"><h2>Breathe with your owl</h2><p>Pick a rhythm. Your owl breathes it with you.</p></div>
         <button class="bp-x" aria-label="Close" onClick={close}><IcoClose size={30} /></button>
       </header>
       <div class="bp-list">
@@ -206,7 +206,7 @@ export function BreatheSession() {
           <div class="grab" />
           <div class="sheet-body center" style="align-items:center;gap:12px">
             <h1>Lovely.</h1>
-            <p class="muted">{done.breaths} calm breath{done.breaths === 1 ? '' : 's'} over {done.minutes} minute{done.minutes === 1 ? '' : 's'}. Pip feels all floaty.</p>
+            <p class="muted">{done.breaths} calm breath{done.breaths === 1 ? '' : 's'} over {done.minutes} minute{done.minutes === 1 ? '' : 's'}. Your owl feels all floaty.</p>
             {done.reward > 0 ? <div class="row" style="gap:6px;font-weight:800"><IcoAcorn size={40} />+{done.reward} acorns{done.reward > 5 ? ' (first today)' : ''}</div> : <p class="muted">Now let your eyes close. Goodnight.</p>}
             <div class="row" style="width:100%;gap:10px">
               <button class="btn soft grow" onClick={() => { tap(); breathing.value = null; setTimeout(() => { breathing.value = { ...cfg }; }, 50); }}>Again</button>

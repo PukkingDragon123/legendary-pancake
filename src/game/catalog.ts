@@ -51,7 +51,7 @@ export const AREAS: Area[] = ([
   place({
     id: 'highlands', name: 'the Scottish Highlands', title: 'The Scottish Highlands', stamp: 'HIGHLANDS', country: 'Scotland', continent: 'Europe',
     level: 1, lat: 57.1, lon: -4.7, color: '#7a6e9a', kin: 'woods', tz: 'Europe/London', souvenirs: ['sv_tartanrug', 'sv_highlandcow'],
-    blurb: 'Misty lochs, purple heather and castles with one window still lit. Pip feels right at home.',
+    blurb: 'Misty lochs, purple heather and castles with one window still lit. Your owl feels right at home.',
     sights: ['mist rolling over a silver loch', 'heather glowing purple in the moonlight', 'a ruined castle with one lit window', 'a waterfall tumbling into a peaty pool'],
     friends: ['a shaggy Highland cow called Morag', 'a red deer stag with very grand antlers', 'a pine marten who collects buttons', 'an otter fishing in the loch'],
     deeds: ['watched the ripples on Loch Ness (no monster, just a duck)', 'helped Morag find the sweetest patch of grass', 'hummed along to a far-off bagpipe', 'sheltered from the drizzle under a giant fern'],
@@ -206,7 +206,7 @@ export const AREAS: Area[] = ([
     blurb: 'Icebergs as tall as castles, the southern lights and a crowd of penguins who are always very busy.',
     sights: ['icebergs as tall as castles', 'a sky glowing with the southern lights', 'snow so white it almost hummed', 'a frozen sea creaking softly'],
     friends: ['an emperor penguin with a very fluffy chick', 'a leopard seal napping on the ice', 'a wandering albatross', 'a crew of scientists with hot cocoa'],
-    deeds: ['slid down an ice slope on his tummy', 'huddled with the penguins to keep warm', 'watched the southern lights ripple', 'shared cocoa at the research station'],
+    deeds: ['slid down an ice slope belly-first', 'huddled with the penguins to keep warm', 'watched the southern lights ripple', 'shared cocoa at the research station'],
   }),
 ] as Area[]).sort((a, b) => a.level - b.level);
 
@@ -241,7 +241,7 @@ const tr = (id: string, name: string, area: string, rarity: Rarity, blurb: strin
 tr('acorn', 'Lucky Acorn', 'woods', 'common', 'Smooth and warm, like it was held for a long time.',
   ['....kk....', '...kbbk...', '..kbbbbk..', '.kccccccK.', '.kcCCCCck.', '..kaaaak..', '..kaAaak..', '..kaaaak..', '...kaak...', '....kk....'],
   { k: '#3b2618', K: '#3b2618', b: '#7a4a24', c: '#9a6233', C: '#b47a42', a: '#c98a4a', A: '#e3b06a' });
-tr('feather', 'Blue Jay Feather', 'woods', 'common', 'Pip says it is for a hat. It is not for a hat.',
+tr('feather', 'Blue Jay Feather', 'woods', 'common', 'Your owl says it is for a hat. It is not for a hat.',
   ['........k.', '.......kbk', '......kbBk', '.....kbBk.', '....kbwk..', '...kbBk...', '..kbBk....', '.kbbk.....', '.kk.......', 'k.........'],
   { k: '#1e2a4a', b: '#3f6fc4', B: '#7fb0f0', w: '#eaf3ff' });
 tr('pinecone', 'Tiny Pinecone', 'woods', 'common', 'Opens when it is dry, closes when it rains.',
@@ -295,7 +295,7 @@ tr('cloudtuft', 'Cloud Tuft', 'peak', 'uncommon', 'Weighs nothing. Has to be kep
 tr('auroraribbon', 'Aurora Ribbon', 'peak', 'legendary', 'A thread pulled loose from the northern lights.',
   ['k.........', 'kgk.......', '.kgGk.....', '..kgGck...', '...kGcCk..', '....kcCpk.', '.....kCpPk', '......kpPk', '.......kPk', '........k.'],
   { k: '#1a2a3a', g: '#4fd8a0', G: '#9fffd0', c: '#4fb8e0', C: '#9fe8ff', p: '#c06ae0', P: '#f0a8ff' });
-tr('snowflake', 'Unmelting Snowflake', 'peak', 'rare', 'Perfectly symmetrical. Pip checked.',
+tr('snowflake', 'Unmelting Snowflake', 'peak', 'rare', 'Perfectly symmetrical. Your owl checked.',
   ['....k.....', '.k..w..k..', '..kwWwk...', '..wWwWw...', 'kwWwkwWwk.', '..wWwWw...', '..kwWwk...', '.k..w..k..', '....k.....', '..........'],
   { k: '#6a8ab8', w: '#cfe4ff', W: '#ffffff' });
 
@@ -401,7 +401,7 @@ export const PLUS_PLANS: Product[] = [
   { id: 'plus_yearly', name: 'Hoot Hollow Plus', blurb: 'Yearly: 2 months free', price: '$39.99 / year', plan: 'yearly', badge: 'Save 33%' },
 ];
 export const PLUS_PERKS = [
-  'Pip brings back one extra treasure every night',
+  'Your owl brings back one extra treasure every night',
   'A new exclusive coat or outfit every month',
   '30-day sleep trends and snore & sleep-talk recordings',
   'Every soundscape and alarm melody',
