@@ -328,8 +328,8 @@ function Passport(p: { onClose: () => void; onPick: (id: string) => void }) {
         <div class="gb-cover" />
         <div class="gb-page">
           <header>
-            <small>Hoot Hollow · Passport of</small>
-            <b>Your owl</b>
+            <small>Hoot Hollow · Passport</small>
+            <b>Your owl's travels</b>
             <span>{stamped} of {AREAS.length} stamps · {Object.values(log.nights).reduce((t, e) => t + e.n, 0)} nights abroad</span>
             <button class="gb-close" onClick={p.onClose} aria-label="Close passport"><Px name="cross" size={20} /></button>
           </header>
