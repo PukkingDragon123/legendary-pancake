@@ -184,6 +184,9 @@ export interface CineScript {
   card?: () => CardSpec | null;
   /** clean up */
   end?(how: EndHow, action: string | null): void;
+  /** a tap to skip, handled by the script itself (a world cinematic jumps to its end state); without it the director
+   * fast-forwards the timeline */
+  skip?(): void;
 }
 
 /** The running cinematic (only one at a time). */
@@ -241,6 +244,7 @@ export class Director {
     if (this.done || this.holding) return;
     if (!this.s) { this.cancel(); return; }
     if (this.t < 0.35) return;
+    if (this.s.skip) { this.s.skip(); patch({ caption: '' }); return; }
     this.skipping = true;
     sound.muted = true;
     const step = 1 / 30;

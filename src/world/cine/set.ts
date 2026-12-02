@@ -191,7 +191,7 @@ export class CineSet implements Stage {
       s.add(b.node);
       waits.push(b.ready);
     }
-    this.ready = Promise.race([Promise.allSettled(waits).then(() => undefined), new Promise<void>((r) => setTimeout(r, 9000))]);
+    this.ready = Promise.race([Promise.allSettled(waits).then(() => undefined), new Promise<void>((r) => setTimeout(r, 15000))]);
   }
 
   // ---------------------------------------------------------------- building

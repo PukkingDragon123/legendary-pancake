@@ -9,6 +9,8 @@ import { AREA } from '../game/catalog.ts';
 import { blockStatus, endNight, eventsTonight, live, micState, phase, phoneLocked, setPhoneLock, snooze, startNight, tonight, trace } from '../game/night.ts';
 import { edit, save } from '../game/store.ts';
 import { playDeparture } from '../world/cinematics.ts';
+import { worldCine } from '../world/cine/play.ts'; // [cine18]
+import { skipCine } from '../world/cine/director.ts';
 import { WoodClock } from './clock.tsx';
 import { Px } from './icons.tsx';
 import { fmtDur, fmtTime, SlideToConfirm, tap, useTick } from './kit.tsx';
@@ -16,7 +18,6 @@ import { useOwlIcon } from './portraits.ts';
 import { HoldButton, injectSleepFrames, nowT, Paper } from './sleepkit.tsx';
 import { MicWave, NightMoon, OwlLocket } from './nightart.tsx';
 import { breathing, panel, sceneRef } from './state.ts';
-import { TalkText } from './talkview.tsx'; // [dialog10] the captions type on like a voice
 import { voice, type Tts } from './voice.ts';
 import './sleep.css';
 
@@ -66,54 +67,36 @@ export function SoundTiles(p: { options: { v: string; label: string }[]; value: 
 
 // ------------------------------------------------------------------ going to sleep
 
-/** The departure cinematic is playing (Pip packs up and flies off); the night screen waits. */
+/** The departure cinematic is playing (your owl packs up and flies off); the night screen waits. */
 export const departing = signal(false);
-let cancelCine: (() => void) | null = null;
-let cineTimer = 0;
 function endDeparture() {
-  clearTimeout(cineTimer);
   if (!departing.value) return;
   departing.value = false;
-  cancelCine = null;
   sound.play('notify_soft', { volume: 0.25 });
 }
-/** Skip the cinematic: Pip is simply gone. */
+/** Skip the cinematic: your owl is simply gone. */
 export function skipDeparture() {
-  const c = cancelCine;
-  cancelCine = null;
-  try { c?.(); } catch { /* the world builder's cancel */ }
+  skipCine();
   const sc = sceneRef.current;
   if (sc && sc.owlPlace !== 'away') sc.placeOwl('away');
   endDeparture();
 }
 /**
- * Lights out: starts the night (microphone, alarm, blocker, soundscape) and plays Pip's departure.
+ * Lights out: starts the night (microphone, alarm, blocker, soundscape) and plays the departure.
  * Call from a user gesture (it unlocks audio for the alarm).
+ * [cine18] The departure plays under the shared cinematic director (its bars, captions and tap-to-skip).
  */
 export async function goToSleep() {
   departing.value = true;
   panel.value = null;
   const sc = sceneRef.current;
   const started = startNight({ alarm: true });
-  if (sc) {
-    try { cancelCine = playDeparture(sc, { onDone: endDeparture }); } catch { endDeparture(); }
-    cineTimer = window.setTimeout(endDeparture, 16000);
-  } else cineTimer = window.setTimeout(endDeparture, 2600);
-  await started;
-}
-
-function Departure() {
-  const [cap, setCap] = useState(0);
-  useEffect(() => { const id = setInterval(() => setCap((c) => Math.min(c + 1, 2)), 2600); return () => clearInterval(id); }, []);
   const area = AREA[save.value.area]?.name ?? 'the woods';
-  const lines = ['Your owl is packing the satchel...', `Off to *${area}!*`, 'Goodnight. _Sleep well._'];
-  return (
-    <div class="cine" onClick={() => { tap('ui_tap', 0.3); skipDeparture(); }}>
-      <div class="bar top" /><div class="bar bot" />
-      <div class="cine-cap hh-cap"><TalkText text={lines[cap]} id={cap} opts={{ size: innerWidth < 600 ? 22 : 26, maxWidth: Math.min(innerWidth - 24, 620), anchor: 'bottom', voice: 'narrator', scrim: 0.3, tag: false }} /></div>
-      <span class="cine-skip">Tap to skip</span>
-    </div>
-  );
+  if (sc) {
+    void worldCine(sc, (done) => playDeparture(sc, { onDone: done }), [[0.3, 'Your owl is packing the satchel...'], [5.2, `Off to *${area}!*`], [10.2, 'Goodnight. _Sleep well._']], 15)
+      .then(() => { if (sc.owlPlace !== 'away') sc.placeOwl('away'); endDeparture(); });
+  } else window.setTimeout(endDeparture, 2600);
+  await started;
 }
 
 // ------------------------------------------------------------------ the night screen
@@ -153,7 +136,7 @@ export function NightOverlay() {
   const [playing, setPlaying] = useState(s.sleep.soundscape !== 'none');
   useEffect(() => { const id = setTimeout(() => setDim(true), 20000); return () => clearTimeout(id); }, [calm]);
   if (!a) return null;
-  if (departing.value) return <Departure />;
+  if (departing.value) return null; // the departure cinematic has the screen
   const now = new Date();
   const hh = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12: h12 });
   const [clock, ampm] = h12 ? [hh.replace(/\s?[AP]M/i, ''), /PM/i.test(hh) ? 'PM' : 'AM'] : [hh, ''];

@@ -1,17 +1,15 @@
-// The morning. Pip flies home at dawn with a bundle (the arrival cinematic), the gift sack bounces
-// in, and each find comes out as a wrapped present: pull the ribbon, the paper tears into pixel
-// confetti, the lid pops and the furniture or outfit rises in its rarity's light. Then today's haul
-// with the rewards, a streak strip, tomorrow's teaser, Pip's travel note and last night's report.
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+// The morning, in 3D cinematics: your owl flies home at dawn with a bundle (the arrival), wakes in its room as the sun
+// sweeps in with last night's score, and each find opens in its own gift cinematic (the box wobbles, the lid pops, the
+// furniture or outfit rises in its rarity's light). Then today's haul with the rewards, a streak strip, tomorrow's
+// teaser, your owl's travel note and last night's report.
+import { useEffect, useMemo, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
 import { sound } from '../audio/sound.ts';
 import { AREA, ITEM_BY_ID, RARITY_COLOR as RARITY_RAW, RARITY_NAME, TRINKET, trinketUrl, type Rarity } from '../game/catalog.ts';
 import { calm } from './px/calm.js';
-import { giftSack } from './chrome/objects.ts'; // [ui4] the burlap gift sack, relief-painted
-import { pxGlowURL, PxBurst } from './pxfx.tsx';
 // [ui3] rarity colours graded into the calm palette, and their stepped pixel glows
 const RARITY_COLOR = Object.fromEntries(Object.entries(RARITY_RAW).map(([k, v]) => [k, calm(v as string)])) as typeof RARITY_RAW;
-const rcStyle = (r: Rarity) => ({ '--rc': RARITY_COLOR[r], '--rc-glow': `url("${pxGlowURL(RARITY_COLOR[r], 48, 0.75)}")` }) as JSX.CSSProperties;
+const rcStyle = (r: Rarity) => ({ '--rc': RARITY_COLOR[r] }) as JSX.CSSProperties;
 import { collectAdventure } from '../game/night.ts';
 import { dayKey, edit, save } from '../game/store.ts';
 import { nightKey, stickerFor } from '../game/routine.ts';
@@ -21,21 +19,20 @@ import { PALETTE } from '../owl/palette.ts';
 import { getClip, listClips, type ClipMeta, type SleepSession, type Stage } from '../sleep/index.ts';
 import { Px } from './icons.tsx';
 import { fmtDur, fmtTime, Sheet, tap, toast } from './kit.tsx';
-import { CountUp, Letters } from './text3d.tsx';
-import { coatIcon, itemIcon, pieceIcon } from './portraits.ts';
+import { CountUp } from './text3d.tsx';
+import { coatIcon, itemIcon, objectIcon, pieceIcon } from './portraits.ts';
 import { lines, panel, say, sceneRef } from './state.ts';
-import { TalkText } from './talkview.tsx'; // [dialog10] the caption types on like a voice
 import { progress } from '../game/quests.ts';
 import { flyReward } from './fx.tsx';
 import { voice, type Tts } from './voice.ts';
 import { playArrival } from '../world/cinematics.ts';
-import { playCine } from '../world/cine/play.ts'; // [cine18]
-import { GIFT_LOOK, present, sack, STICKER_ICON } from './px/sleepprops.ts';
+import { playCine, worldCine } from '../world/cine/play.ts'; // [cine18]
+import type { CardAction } from '../world/cine/director.ts';
+import { giftBox, type GiftTone, type Reveal } from '../world/cine/props.ts';
+import { isWearable, showInRoom, tryOn } from './cinemoments.ts';
+import { STICKER_ICON } from './px/sleepprops.ts';
 /** [polish] the streak strip's marks are the realistic icons, not pixel stickers */
-import { injectSleepFrames, PaintCanvas, Paper } from './sleepkit.tsx';
-import { paintPresent } from './real/present.ts';
-import { uiBurst } from './chrome/uifx.ts';
-import { fxMoment } from './fx/moment.ts'; // [fx10]
+import { injectSleepFrames, Paper } from './sleepkit.tsx';
 import './morning.css';
 
 // ------------------------------------------------------------------ the night report
@@ -136,230 +133,110 @@ function FindArt(p: { f: Find; size: number }) {
   return u ? <img src={u} alt="" /> : <Px name={wearable(p.f) ? 'hanger' : 'chair'} size={p.size} />;
 }
 
-// ------------------------------------------------------------------ pixel confetti
-
-interface Bit { x: number; y: number; vx: number; vy: number; c: string; w: number; h: number; life: number; spin: number }
-type Burst = (x: number, y: number, colors: string[], n: number, scraps?: boolean) => void;
-/** A full-screen pixel particle layer: paper scraps and confetti, drawn at 1/3 resolution. */
-function Confetti(p: { api: { current: Burst | null } }) {
-  const cv = useRef<HTMLCanvasElement>(null);
-  useEffect(() => {
-    const c = cv.current!, g = c.getContext('2d')!, K = 3;
-    const bits: Bit[] = [];
-    const size = () => { c.width = Math.ceil(innerWidth / K); c.height = Math.ceil(innerHeight / K); };
-    size();
-    addEventListener('resize', size);
-    const add: Burst = (x, y, colors, n, scraps) => {
-      for (let i = 0; i < n; i++) {
-        const a = -Math.PI / 2 + (Math.random() - 0.5) * 2.6, v = 1.6 + Math.random() * 4;
-        bits.push({ x: x / K + (Math.random() - 0.5) * 12, y: y / K + (Math.random() - 0.5) * 8, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1, c: colors[i % colors.length], w: scraps ? 2 + Math.floor(Math.random() * 3) : 1 + (i % 2), h: scraps ? 2 + Math.floor(Math.random() * 2) : 1 + ((i >> 1) % 2), life: 70 + Math.random() * 60, spin: Math.random() * 6 });
-      }
-      if (bits.length > 700) bits.splice(0, bits.length - 700);
-    };
-    p.api.current = add;
-    let raf = 0;
-    const draw = () => {
-      g.clearRect(0, 0, c.width, c.height);
-      for (const b of bits) { g.fillStyle = b.c; g.fillRect(Math.round(b.x), Math.round(b.y), Math.max(1, Math.round(b.w * Math.abs(Math.sin(b.spin)))), b.h); }
-    };
-    const loop = () => {
-      raf = requestAnimationFrame(loop);
-      for (let i = bits.length - 1; i >= 0; i--) {
-        const b = bits[i];
-        b.vy += 0.14; b.vx *= 0.985; b.vy *= 0.985; b.x += b.vx; b.y += b.vy; b.life--; b.spin += 0.3;
-        if (b.life <= 0 || b.y > c.height + 4) bits.splice(i, 1);
-      }
-      draw();
-    };
-    // (dev) a frozen screenshot shows a burst caught in mid-air
-    if ((window as unknown as { __giftStage?: unknown }).__giftStage) {
-      (window as unknown as { __confetti: () => void }).__confetti = () => {
-        for (const b of bits) { for (let k = 0; k < 9; k++) { b.vy += 0.14; b.x += b.vx; b.y += b.vy; } b.spin += 1; }
-        draw();
-      };
-    } else raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); removeEventListener('resize', size); p.api.current = null; };
-  }, []);
-  return <canvas ref={cv} class="mr-confetti px" aria-hidden="true" />;
-}
-
 // ------------------------------------------------------------------ the morning flow
 
-type Step = 'arrive' | 'sack' | 'gift' | 'haul';
-const PAPER_COLORS: Record<string, string[]> = {
-  common: ['#869271', '#adb794', '#ebdcc6', '#647253'], uncommon: ['#6f8368', '#9cb295', '#e9d5ae', '#53674c'],
-  rare: ['#738996', '#9bb2be', '#f7f1e6', '#526673'], legendary: ['#e6d0aa', '#eae4d7', '#9d756d', '#c1a98b'],
-};
-const CONFETTI = ['#e9d5ae', '#cda1a4', '#9bb2be', '#a2ae8c', '#f6f2e6', '#a09bb4'];
+type Step = 'arrive' | 'wake' | 'gifts' | 'haul';
+const QUAL: Record<string, string> = { restless: 'A restless night', okay: 'An okay night', good: 'A good night', great: 'A wonderful night' };
+/** the gift box's picture (the 3D present of the cinematics, inked like the icons) */
+const giftArt = (tone: GiftTone) => objectIcon('gift:' + tone, () => giftBox(0.36, tone).group, 0.55, 0.4);
 
-/** Dev/screenshot hook: window.__giftStage = { step, gift, stage, t } jumps straight to a moment. */
-type DevGift = { step?: Step; gift?: number; stage?: number; t?: number };
-const devGift = (): DevGift | null => (window as unknown as { __giftStage?: DevGift }).__giftStage ?? null;
-
+/**
+ * [cine18] The morning, all in 3D: your owl flies home at dawn with its bundle (the arrival, on the world), then in its
+ * room the sun sweeps in and it wakes in its nest, last night's score plaque springs up and the card says how many
+ * presents came home; each present opens in its own gift cinematic (try a cosmetic on, or see furniture in the room,
+ * straight from its card); then today's haul.
+ */
 export function Morning() {
   injectSleepFrames();
   const pend = save.value.pending;
   const adv = pend?.adventure;
   const night = save.value.nights.find((n) => n.id === pend?.sessionId);
-  const dev = devGift();
   const finds = useMemo(() => [...(adv?.finds ?? [])].sort((a, b) => RANK[a.rarity] - RANK[b.rarity]), [adv]);
-  const [step, setStep] = useState<Step>(dev?.step ?? 'arrive');
-  const [gi, setGi] = useState(dev?.gift ?? 0);
-  const [stage, setStage] = useState(dev?.stage ?? 0);
-  const [stageT, setStageT] = useState(dev?.t ?? 0);
-  const [sackOpen, setSackOpen] = useState(0);
+  const [step, setStep] = useState<Step>('arrive');
   const [report, setReport] = useState(false);
-  const confetti = useRef<Burst | null>(null);
-  const boxRef = useRef<HTMLDivElement>(null);
-  const cancelArrive = useRef<(() => void) | null>(null);
+  const area = adv ? AREA[adv.area] : undefined;
 
-  // ---- the arrival cinematic
-  useEffect(() => {
-    if (step !== 'arrive') return;
-    const sc = sceneRef.current;
-    let done = false;
-    const fin = () => { if (done) return; done = true; setStep('sack'); sound.play('wings_flutter', { volume: 0.4 }); if (finds.length) setTimeout(() => fxMoment('morning'), 450); /* [fx10] */ };
-    if (!sc) { const id = setTimeout(fin, 1800); return () => clearTimeout(id); }
-    try {
-      cancelArrive.current = playArrival(sc, { onLanded: () => { sc.owl.setMood('happy', 3); sound.play('owl_hoot', { volume: 0.5 }); sc.owl.react('starry', finds.length ? 'sparkle' : 'notes', 2.4); /* [fx10] */ }, onDone: fin });
-    } catch { fin(); }
-    const id = setTimeout(fin, 14000);
-    return () => clearTimeout(id);
-  }, []);
-  // (dev) show a burst of paper mid-air for a frozen screenshot
-  useEffect(() => {
-    if (!dev || dev.step !== 'gift' || (dev.stage ?? 0) < 2) return;
-    const id = setTimeout(() => {
-      const r = boxRef.current?.getBoundingClientRect();
-      if (!r || !finds[gi]) return;
-      confetti.current?.(r.left + r.width / 2, r.top + r.height * 0.55, PAPER_COLORS[finds[gi].rarity], 80, true);
-      confetti.current?.(r.left + r.width / 2, r.top + r.height * 0.4, CONFETTI, 50);
-      (window as unknown as { __confetti?: () => void }).__confetti?.();
-    }, 300);
-    return () => clearTimeout(id);
-  }, []);
-  const skipArrive = () => { try { cancelArrive.current?.(); } catch { /* */ } const sc = sceneRef.current; if (sc && sc.owlPlace === 'away') sc.placeOwl('porch'); setStep('sack'); };
-
-  if (!pend || !adv || !night) return null;
-  const area = AREA[adv.area];
-  const f = finds[gi];
-  const look = f ? GIFT_LOOK[f.rarity] ?? GIFT_LOOK.common : GIFT_LOOK.common;
-
-  // ---- unwrapping: ribbon, paper, lid; each stage animates t from 0 to 1
-  const animStage = (to: number, ms: number, then?: () => void) => {
-    setStage(to); setStageT(0);
-    const t0 = performance.now();
-    const tick = () => { const k = Math.min(1, (performance.now() - t0) / ms); setStageT(k); if (k < 1) requestAnimationFrame(tick); else then?.(); };
-    requestAnimationFrame(tick);
-  };
-  const boxCentre = () => { const r = boxRef.current?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.55 } : { x: innerWidth / 2, y: innerHeight / 2 }; };
-  const unwrap = () => {
-    if (!f || stage > 0) return;
-    // [cine18] the full 3D gift cinematic (box, bow, lid, light, the real model rising); the card comes after it
-    if (sceneRef.current) {
-      setStage(3); setStageT(1);
-      const kind = f.kind === 'palette' ? 'palette' : f.kind;
-      void playCine(sceneRef.current, 'gift', { tone: f.rarity, light: 'dawn', reward: { kind, id: f.id }, card: { kicker: f.dupe ? 'Another one!' : RARITY_NAME[f.rarity], tone: RARITY_COLOR[f.rarity], title: findName(f), actions: [{ label: 'Lovely!', tone: 'gold' }] } }).then(() => setStage(4));
-      return;
-    }
-    sound.play('fabric', { volume: 0.6 });
-    animStage(1, 380, () => {
-      sound.play('paper_flip', { volume: 0.7, rate: 0.8 });
-      setTimeout(() => sound.play('rustle_bush', { volume: 0.4 }), 80);
-      const c = boxCentre();
-      confetti.current?.(c.x, c.y, PAPER_COLORS[f.rarity] ?? PAPER_COLORS.common, 70, true);
-      uiBurst('puff', c.x, c.y, 10);
-      animStage(2, 520, () => {
-        animStage(3, 420, () => {
-          const big = f.rarity === 'legendary' || f.rarity === 'rare';
-          sound.play(big ? 'reward_unlock' : 'reward_gem', { volume: 0.6 });
-          if (big) setTimeout(() => sound.play('sparkle', { volume: 0.6 }), 300);
-          const c2 = boxCentre();
-          confetti.current?.(c2.x, c2.y - 40, CONFETTI, big ? 120 : 60);
-          uiBurst(big ? 'stars' : 'sparkle', c2.x, c2.y - 60, big ? 24 : 12);
-          setStage(4);
-        });
-      });
-    });
-  };
-  const next = () => {
-    tap('ui_tap', 0.5);
-    if (gi + 1 < finds.length) { setGi(gi + 1); setStage(0); setStageT(0); sound.play('pet_jump', { volume: 0.35 }); }
-    else { setStep('haul'); sound.play('reward_quest', { volume: 0.45 }); }
-  };
-  const openSack = () => {
-    if (sackOpen > 0) return;
-    sound.play('drawer', { volume: 0.5, rate: 0.8 });
-    const t0 = performance.now();
-    const tick = () => { const k = Math.min(1, (performance.now() - t0) / 650); setSackOpen(k); if (k < 1) requestAnimationFrame(tick); else setTimeout(() => { sound.play('sparkle', { volume: 0.5 }); setStep(finds.length ? 'gift' : 'haul'); }, 250); };
-    requestAnimationFrame(tick);
-  };
   const collect = (then?: () => void) => {
     tap('coin_purse', 0.7);
     sound.play('reward_coin', { volume: 0.6 });
     const a = adv;
+    if (!a) return;
     collectAdventure();
     flyReward('acorn', a.coins);
     setTimeout(() => flyReward('star', a.xp, { x: innerWidth / 2, y: innerHeight * 0.6 }), 300);
     if (a.gems) setTimeout(() => flyReward('moonstone', a.gems * 10), 600);
     const sc = sceneRef.current;
-    if (sc) { sc.owl.play('dance'); const o = sc.owl.node.position; sc.fx.burst('coins', o.x, o.y + 0.8, o.z + 0.3, 14); }
+    if (sc) { sc.owl.play('hop'); sc.owl.setMood('joy', 2); const o = sc.owl.node.position; sc.fx.burst('coins', o.x, o.y + 0.8, o.z + 0.3, 14); }
     toast(`+${a.coins} acorns · +${a.xp} XP${a.gems ? ` · +${a.gems} moon gems` : ''}`);
     setTimeout(() => say(lines.morning()), 1200);
     then?.();
   };
 
+  // 1. the arrival: your owl flies home at dawn with a bundle (on the world, under the shared director)
+  useEffect(() => {
+    if (step !== 'arrive') return undefined;
+    let live = true;
+    const fin = () => { if (!live) return; live = false; sound.play('wings_flutter', { volume: 0.4 }); setStep('wake'); };
+    const sc = sceneRef.current;
+    if (!sc) { const id = setTimeout(fin, 400); return () => clearTimeout(id); }
+    void worldCine(sc, (done) => playArrival(sc, { onLanded: () => { sc.owl.setMood('happy', 3); sound.play('owl_hoot', { volume: 0.5 }); sc.owl.react('starry', finds.length ? 'sparkle' : 'notes', 2.4); }, onDone: done }), [[0.3, 'Your owl is flying home with a *bundle*...']], 11)
+      .then(() => { if (sc.owlPlace === 'away') sc.placeOwl('porch'); fin(); });
+    return () => { live = false; };
+  }, [step]);
+
+  // 2. good morning: the sun sweeps into the room, your owl wakes and stretches, last night's score springs up
+  useEffect(() => {
+    if (step !== 'wake') return undefined;
+    let live = true;
+    const next = () => { if (live) setStep(finds.length ? 'gifts' : 'haul'); };
+    const sc = sceneRef.current, r = night?.report;
+    if (!sc || !r) { next(); return () => { live = false; }; }
+    const qual = QUAL[r.quality] ?? 'Good morning';
+    const n = finds.length;
+    void playCine(sc, 'wake', {
+      chain: true, light: 'dawn', score: r.score, stars: r.score >= 85 ? 3 : r.score >= 65 ? 2 : 1, line1: `${fmtDur(r.asleep)} asleep`, line2: qual,
+      card: {
+        kicker: 'Good morning!', tone: '#ffd36b',
+        title: n ? (n === 1 ? 'Your owl brought a present!' : `Your owl brought ${n} presents!`) : 'Your owl is home!',
+        sub: n ? `From ${area?.name ?? 'the woods'} · ${qual.toLowerCase()}` : 'A short trip this time: sleep 5 hours or more and the sack comes home full.',
+        actions: [{ label: n ? (n === 1 ? 'Open it' : 'Open them') : "See today's haul", tone: 'gold', id: 'go' }],
+      },
+    }).then(next);
+    return () => { live = false; };
+  }, [step]);
+
+  // 3. each present in its own gift cinematic, straight from one to the next
+  useEffect(() => {
+    if (step !== 'gifts') return undefined;
+    let live = true;
+    void (async () => {
+      for (let i = 0; i < finds.length && live; i++) {
+        const f = finds[i], sc = sceneRef.current;
+        if (!sc) break;
+        const name = findName(f), last = i === finds.length - 1;
+        const wear = isWearable(f.kind), item = f.kind === 'item';
+        const actions: CardAction[] = [];
+        if (!f.dupe && wear) actions.push({ label: 'Try it on', tone: 'green', id: 'try' });
+        if (!f.dupe && item) actions.push({ label: 'Place it', tone: 'green', id: 'place' });
+        actions.push({ label: last ? 'See it all' : 'Next gift', tone: 'gold', id: 'next' });
+        const r = await playCine(sc, 'gift', {
+          chain: true, tone: f.rarity, light: 'dawn', reward: { kind: f.kind as Reveal['kind'], id: f.id },
+          card: { kicker: f.dupe ? 'Another one!' : RARITY_NAME[f.rarity], tone: RARITY_COLOR[f.rarity], title: name, sub: f.dupe ? 'It waits in your storage.' : item ? 'New furniture for the hollow.' : wear ? 'Something new to wear.' : 'A treasure for the shelf.', actions },
+        });
+        if (!live || r.how === 'cancel') break;
+        if (r.action === 'try') await tryOn(f.kind, f.id, name);
+        else if (r.action === 'place' && await showInRoom(f.id, name)) { if (live) collect(() => { panel.value = 'build'; }); return; }
+      }
+      if (live) { sound.play('reward_quest', { volume: 0.45 }); setStep('haul'); }
+    })();
+    return () => { live = false; };
+  }, [step]);
+
+  if (!pend || !adv || !night) return null;
   return (
     <div class={'mr step-' + step}>
-      {step === 'arrive' && (
-        <div class="cine dawn-cine" onClick={() => { tap('ui_tap', 0.3); skipArrive(); }}>
-          <div class="bar top" /><div class="bar bot" />
-          <div class="cine-cap hh-cap"><TalkText text="Your owl is flying home with a *bundle*..." opts={{ size: innerWidth < 600 ? 22 : 26, maxWidth: Math.min(innerWidth - 24, 620), anchor: 'bottom', voice: 'narrator', scrim: 0.3, tag: false }} /></div>
-          <span class="cine-skip">Tap to skip</span>
-        </div>
-      )}
-      {step !== 'arrive' && <div class="mr-sky" />}
-      {step !== 'arrive' && <PxBurst class={'mr-rays' + (f && stage >= 3 && step === 'gift' ? ' on r-' + f.rarity : '')} size={Math.min(1100, Math.max(innerWidth, innerHeight) * 1.2)} scale={4} color={f && stage >= 3 && step === 'gift' ? RARITY_COLOR[f.rarity] : '#f4eedd'} glow="#f1d39a" rays={16} alpha={f && stage >= 3 && step === 'gift' ? 0.45 : 0.22} spin={f && stage >= 3 ? 0.03 : 0.01} />}
-
-      {step === 'sack' && (
-        <div class="mr-stage">
-          <div class="mr-sign hh-wood"><h2><Letters text={finds.length ? 'Your owl brought presents!' : 'Your owl is home!'} mode="wave" /></h2></div>
-          <p class="mr-sub">{finds.length ? `${finds.length} ${finds.length === 1 ? 'gift' : 'gifts'} from ${area?.name ?? 'the woods'}` : 'A short trip this time. Sleep 5 hours or more and the sack comes home full.'}</p>
-          <button class={'mr-sack' + (sackOpen > 0 ? ' opening' : '')} onClick={openSack} aria-label="Open the gift sack">
-            <img class="px mr-sackimg" src={giftSack(Math.round(sackOpen * 4) / 4, 4)} width={224} height={232} alt="" draggable={false} />
-          </button>
-          <p class="mr-hint"><Px name="cursor_hand" size={30} />Tap the sack</p>
-        </div>
-      )}
-
-      {step === 'gift' && f && (
-        <div class="mr-stage">
-          <p class="mr-count">Gift {gi + 1} of {finds.length}</p>
-          <div class={'mr-box stage' + stage + ' rar-' + f.rarity} ref={boxRef} style={rcStyle(f.rarity)}
-            onClick={unwrap} role="button" aria-label="Pull the ribbon to unwrap">
-            <span class="glow" />
-            {stage < 4 && <PaintCanvas w={220} h={240} fps={stage === 0 ? 8 : 0} deps={[stage, Math.round(stageT * 20), gi]} label={`A wrapped ${RARITY_NAME[f.rarity].toLowerCase()} present`}
-              draw={(g, t) => { g.scale(5, 5); paintPresent(g, look, Math.min(3, stage), stage === 0 ? 0 : stageT, Math.floor(t * 8)); }} />}
-            {stage >= 3 && <div class={'mr-item' + (stage === 3 ? ' rising' : '')}><span class="mr-item-art"><FindArt f={f} size={96} /></span></div>}
-          </div>
-          {stage === 0 && <p class="mr-hint pull"><Px name="cursor_hand" size={30} />Pull the ribbon</p>}
-          {stage >= 4 && (
-            <div class="mr-card">
-              <span class="mr-rarity" style={{ '--rc': RARITY_COLOR[f.rarity] } as JSX.CSSProperties}>{f.dupe ? 'Another one!' : RARITY_NAME[f.rarity]}</span>
-              <h2>{findName(f)}</h2>
-              <p>{f.dupe ? 'It waits in your storage.' : f.kind === 'item' ? 'New furniture for the hollow.' : 'Something new to wear.'}</p>
-              <div class="mr-actions">
-                <button class="hh-btn-green" onClick={() => collect(() => { panel.value = wearable(f) ? 'wardrobe' : 'build'; })}><Px name={wearable(f) ? 'hanger' : 'hammer'} size={30} />{wearable(f) ? 'Try it on' : 'Place it'}</button>
-                <button class="hh-btn-gold" onClick={next}>{gi + 1 < finds.length ? 'Next gift' : 'See it all'}<Px name="arrow_right" size={30} /></button>
-              </div>
-            </div>
-          )}
-          <div class="mr-queue">{finds.map((q, i) => (i > gi ? <span class="q" style={{ animationDelay: `${i * 0.2}s` }}><PaintCanvas w={88} h={96} fps={0} draw={(g) => { g.scale(2, 2); paintPresent(g, GIFT_LOOK[q.rarity], 0, 0, 0); }} /></span> : null))}</div>
-        </div>
-      )}
-
+      {step === 'haul' && <div class="mr-sky" />}
       {step === 'haul' && <Haul finds={finds} night={night} onReport={() => setReport(true)} onCollect={collect} />}
-      <Confetti api={confetti} />
       {report && <div class="mr-modal"><NightReport s={night} onClose={() => setReport(false)} /></div>}
     </div>
   );
@@ -414,7 +291,7 @@ function Haul(p: { finds: Find[]; night: SleepSession; onReport: () => void; onC
           </div>
         </Paper>
         <Paper kind="sticky" opts={{ sticky: 1, seed: 5 }} class="haul-tease">
-          <span class="tease-gift"><PaintCanvas w={88} h={96} fps={6} draw={(g, t) => { g.scale(2, 2); paintPresent(g, GIFT_LOOK.legendary, 0, 0, Math.floor(t * 6)); }} /><b>?</b></span>
+          <span class="tease-gift"><img src={giftArt('legendary')} width={84} height={84} alt="" draggable={false} /><b>?</b></span>
           <span class="tease-txt"><b>Tomorrow</b>{long ? 'Sleep 7h+ again and your owl looks somewhere rarer.' : 'A rarer gift if you sleep 7 hours or more.'}</span>
         </Paper>
       </div>

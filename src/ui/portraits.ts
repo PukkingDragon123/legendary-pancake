@@ -62,7 +62,31 @@ function shoot(obj: THREE.Object3D, yaw: number, pitch: number, crop?: THREE.Box
   cam.updateProjectionMatrix();
   R!.render(scene, cam);
   scene.remove(obj);
-  return R!.domElement.toDataURL('image/png');
+  return inked(R!.domElement);
+}
+
+let inkCanvas: HTMLCanvasElement | null = null;
+/** [cine18] The game's black ink outline round a rendered shot, as on the 3D icons and in the world. */
+function inked(src: HTMLCanvasElement): string {
+  const n = src.width, w = Math.max(1.5, n / 90);
+  const c = (inkCanvas ??= document.createElement('canvas'));
+  c.width = n; c.height = src.height;
+  const g = c.getContext('2d');
+  if (!g) return src.toDataURL('image/png');
+  g.clearRect(0, 0, c.width, c.height);
+  // the silhouette spread round in a ring, filled with ink, then the picture over it
+  for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.drawImage(src, Math.cos(a) * w, Math.sin(a) * w); }
+  g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#1b130c';
+  g.fillRect(0, 0, c.width, c.height);
+  g.globalCompositeOperation = 'source-over';
+  g.drawImage(src, 0, 0);
+  return c.toDataURL('image/png');
+}
+
+/** [cine18] A picture of any 3D object (made on first use, kept), lit and inked like the item icons. */
+export function objectIcon(key: string, make: () => THREE.Object3D, yaw = 0.62, pitch = 0.45): string {
+  return memo('x:' + key, () => shoot(make(), yaw, pitch));
 }
 
 const memo = (key: string, make: () => string): string => {

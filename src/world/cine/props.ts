@@ -406,7 +406,7 @@ export function trinketModel(id: string, size: number): THREE.Group | null {
 
 export type RevealKind = DisplayItem['kind'] | 'palette' | 'trinket' | 'coins' | 'gems' | 'xp' | 'frame' | 'sack';
 export interface Reveal { kind: RevealKind; id: string; n?: number }
-export interface RevealModel { obj: THREE.Object3D; owl: OwlActor | null; animate?: (t: number, dt: number) => void; height: number }
+export interface RevealModel { obj: THREE.Object3D; owl: OwlActor | null; animate?: (t: number, dt: number) => void; height: number; /** half its width across the floor */ radius: number }
 
 /** The model for a reward, fitted to about `size` (feet at y = 0). */
 export async function revealModel(r: Reveal, size: number): Promise<RevealModel> {
@@ -414,7 +414,7 @@ export async function revealModel(r: Reveal, size: number): Promise<RevealModel>
     o.updateMatrixWorld(true);
     const b = new THREE.Box3().setFromObject(o);
     const anim = o.userData.animate as ((t: number, dt: number) => void) | undefined;
-    return { obj: o, owl, animate: anim, height: Math.max(0.05, b.max.y - Math.min(0, b.min.y)) };
+    return { obj: o, owl, animate: anim, height: Math.max(0.05, b.max.y - Math.min(0, b.min.y)), radius: Math.max(0.05, b.max.x - b.min.x, b.max.z - b.min.z) / 2 };
   };
   if (r.kind === 'coins' || r.kind === 'sack') {
     const g = new THREE.Group();

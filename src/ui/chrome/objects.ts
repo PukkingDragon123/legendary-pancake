@@ -366,32 +366,6 @@ export function propPhone(bed: boolean, _k = 3): string {
   });
 }
 
-/** The burlap gift sack Pip brings home, tied with a red ribbon; `open` 0..1 loosens the neck. 224 x 232 CSS px. */
-export function giftSack(open = 0, _k = 2): string {
-  return cached(`sack2:${open}`, () => {
-    const W = 224, H = 232, r = new Real(W, H, deviceK(2), 0), cx = 112;
-    const burlap = cloth('linen', hex('#b48a52'), { scale: 1.3, amt: 1.1 });
-    const neckW = 26 + open * 30, top = 30 - open * 6;
-    const bodyS = warp(union(ellipse(cx, 158, 92, 70), polygon([[cx - 60, 110], [cx + 60, 110], [cx + neckW, 70], [cx - neckW, 70]])), 3, 0.05, 4);
-    r.part(bodyS, (x, y, ins) => 8 + Math.min(26, ins * 0.6) + Math.sin(x * 0.12 + y * 0.03) * 1.2, burlap);
-    // the gathered neck and the ruffled top
-    r.part(warp(polygon([[cx - neckW - 18, top + 6], [cx + neckW + 18, top + 4], [cx + neckW + 4, 72], [cx - neckW - 4, 72]]), 3, 0.12, 6), (x, y, ins) => 22 + Math.min(8, ins * 0.4) + Math.sin(x * 0.5) * 1.6, burlap);
-    if (open > 0.3) r.part(ellipse(cx, top + 8, neckW + 10, 8 + open * 4), 30, matte('#2a1a0e'));
-    // the ribbon round the neck with a bow
-    const red: Material = { ...cloth('velvet', hex('#b8343c'), { amt: 0.3 }), spec: 0.45, shin: 28, sheen: 0.45 };
-    r.part(box(cx - neckW - 6, 64, neckW * 2 + 12, 11, 5), (x, y) => 34 + tubeX(69.5, 5.5)(x, y, 0) * 0.6, red);
-    if (open < 0.6) {
-      r.part(ellipse(cx - 16, 66, 15, 9), (x, y) => 38 + dome(cx - 16, 66, 15, 9, 5)(x, y, 0), red);
-      r.part(ellipse(cx + 16, 66, 15, 9), (x, y) => 38 + dome(cx + 16, 66, 15, 9, 5)(x, y, 0), red);
-      r.part(polygon([[cx - 6, 70], [cx - 2, 70], [cx - 14, 100], [cx - 22, 96]]), 36, red);
-      r.part(polygon([[cx + 2, 70], [cx + 6, 70], [cx + 22, 96], [cx + 14, 100]]), 36, red);
-      r.part(circle(cx, 68, 6), dome(cx, 68, 6, 6, 4, 40), red);
-    }
-    void COPPER; void IRON; void leather; void pillow; void glass;
-    return r.url({ shadow: { dy: 6, blur: 10, a: 0.4 }, aoR: 8 });
-  });
-}
-
 // ------------------------------------------------------------------ the main objects' 2D stand-ins
 
 /**

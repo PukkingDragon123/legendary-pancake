@@ -9,6 +9,8 @@
 //                                                `await cine.seek(t)` to step the cinematic to t seconds (fixed 30 fps
 //                                                steps) and draw that one frame, then screenshot
 //   &tier=high|medium|low
+//   ?flow=morning                                the whole morning (arrival, wake, a gift per find, try-on / place, the haul)
+//                                                on a demo night, as the game runs it (add &world=1 for the arrival)
 // window.cine also has: tap() (the overlay's skip tap), choose(id) (an end-card button), state() (t, done, holding, card).
 import * as THREE from 'three';
 import { h, render } from 'preact';
@@ -26,6 +28,11 @@ import { setMaxAnisotropy, smoothMaterials } from '../gfx/surface.ts';
 import { save } from '../game/store.ts';
 import { current, chooseCine, skipCine, cineUI } from '../world/cine/director.ts';
 import { CINES, playCine, type CineName } from '../world/cine/play.ts';
+import { sceneRef } from '../ui/state.ts';
+import { Morning } from '../ui/morning.tsx';
+import { demoTonight } from '../game/night.ts';
+import { lootTable } from '../game/catalog.ts';
+import { edit } from '../game/store.ts';
 import type { Reveal } from '../world/cine/props.ts';
 import type { SceneOpts } from '../world/cine/scenes.ts';
 import type { Light } from '../world/cine/set.ts';
@@ -79,7 +86,7 @@ async function liteDriver(canvas: HTMLCanvasElement): Promise<Driver> {
   setMaxAnisotropy(r);
   const post = new Post(r, tier);
   post.resize(innerWidth, innerHeight);
-  const sc = { renderer: r, tier, stage: null as Stage | null, post };
+  const sc = { renderer: r, tier, stage: null as Stage | null, post, tickers: new Set<(dt: number, t: number) => void>(), view: 'home', setView(v: string) { sc.view = v; } };
   addEventListener('resize', () => { r.setSize(innerWidth, innerHeight, false); post.resize(innerWidth, innerHeight); sc.stage?.resize?.(innerWidth, innerHeight); });
   let casterT = 0;
   const d: Driver = {
@@ -87,7 +94,7 @@ async function liteDriver(canvas: HTMLCanvasElement): Promise<Driver> {
     step(dt, draw) {
       d.time += dt;
       const st = sc.stage;
-      if (!st) { if (draw) { r.setRenderTarget(null); r.setClearColor(0x1a120c); r.clear(); } return; }
+      if (!st) { for (const f of sc.tickers) f(dt, d.time); if (draw) { r.setRenderTarget(null); r.setClearColor(0x1a120c); r.clear(); } return; }
       if ((casterT -= dt) <= 0) { casterT = 2; smoothMaterials(st.scene); }
       st.update(dt, d.time);
       if (draw) post.render(st.scene, st.camera, d.time, st.look ?? {});
@@ -126,10 +133,26 @@ async function main() {
   await Promise.race([installIconSet(), new Promise((r) => setTimeout(r, 2500))]);
   await fontReady();
   installText3D();
-  render(h('div', { class: 'layer' }, h(CineView, {})), document.getElementById('ui')!);
   const canvas = document.getElementById('world') as HTMLCanvasElement;
   const drv = useWorld ? await worldDriver(canvas) : await liteDriver(canvas);
   const W = window as unknown as Record<string, unknown>;
+  if (q.get('flow') === 'morning') {
+    // a demo night with three finds: furniture, something to wear, a rare piece of furniture
+    sceneRef.current = drv.sc;
+    edit((x) => { x.onboarded = true; });
+    demoTonight();
+    const t = lootTable('woods');
+    const item = t.find((e) => e.kind === 'item')!, piece = t.find((e) => e.kind === 'piece') ?? t[1], item2 = t.filter((e) => e.kind === 'item')[3] ?? t[2];
+    edit((x) => { if (x.pending) { x.pending.adventure.finds = [{ ...item, rarity: 'common' }, { ...piece, rarity: 'rare' }, { ...item2, rarity: 'legendary' }]; x.pending.adventure.gems = 2; } });
+    render(h('div', { class: 'layer' }, h(Morning, {}), h(CineView, {})), document.getElementById('ui')!);
+    W.drv = drv;
+    W.flow = { state: () => ({ step: document.querySelector('.mr')?.className ?? '', t: current?.t ?? -1, card: cineUI.value?.card?.title ?? null, actions: cineUI.value?.card?.actions.map((a) => a.id ?? a.label) ?? [] }), choose: (id: string) => chooseCine(id), tap: () => skipCine() };
+    let last = performance.now();
+    const loop = (now: number) => { requestAnimationFrame(loop); const dt = Math.min(0.1, (now - last) / 1000); last = now; drv.step(dt, true); };
+    requestAnimationFrame(loop);
+    return;
+  }
+  render(h('div', { class: 'layer' }, h(CineView, {})), document.getElementById('ui')!);
   let result: { how: string; action: string | null } | null = null;
   const o = optsFor(name);
   const light = q.get('light') as Light | null;
