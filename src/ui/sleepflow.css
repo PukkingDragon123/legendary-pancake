@@ -144,3 +144,9 @@
 /* [font6] sized in art pixels: the big button and the tip cards hold their text at any art pixel */
 .sf-sleep { height: auto; min-height: calc(var(--t1) * 3.2); white-space: nowrap; }
 .tip-stack { height: calc(var(--t1) * 7.5); }
+
+/* [polish] the real 3D props (tableprops3d.ts): a soft contact shadow on the table, the candle's flame breathing */
+.prop > img.real { filter: drop-shadow(0 3px 3px rgba(24, 14, 8, 0.55)) drop-shadow(0 8px 10px rgba(24, 14, 8, 0.25)); }
+.prop-candle .flicker { position: absolute; left: var(--flame-x, 50%); top: var(--flame-y, 4px); width: 26px; height: 34px; margin: -17px 0 0 -13px; border-radius: 50%; background: radial-gradient(ellipse at 50% 60%, rgba(255, 220, 150, 0.6), rgba(255, 170, 80, 0) 70%); mix-blend-mode: screen; pointer-events: none; animation: flick 1.4s ease-in-out infinite; }
+.prop-candle.dim .flicker { opacity: 0.5; }
+.prop-mug .steam.over-cup { top: -4px; transform: scale(0.8); transform-origin: 50% 100%; } /* [polish] steam rises from the real cup's rim */

@@ -55,8 +55,11 @@ function Blocker() {
       <Setting icon={<IcoShield />} title="Bedtime Blocker" sub={st ? (st.blocking ? `Blocking now · ${st.blockedToday} attempts stopped today` : 'Connected and ready') : 'Blocks social media at bedtime, in your browser'}>
         <Toggle on={b.enabled} onChange={(v) => set((x) => { x.enabled = v; })} label="Bedtime Blocker" />
       </Setting>
-      <div class="row small"><span class="muted" style="width:70px">From</span><input class="field" type="time" value={b.start} onChange={(e) => set((x) => { x.start = (e.target as HTMLInputElement).value; })} /><span class="muted">to</span><input class="field" type="time" value={b.end} onChange={(e) => set((x) => { x.end = (e.target as HTMLInputElement).value; })} /></div>
-      <button class="btn soft sm" onClick={() => { tap(); set((x) => { x.start = bedtimeOf(s.sleep.wake, s.sleep.goalMin + s.sleep.windDownMin); x.end = s.sleep.wake; }); }}>Match my bedtime ({fmtHM(bedtimeOf(s.sleep.wake, s.sleep.goalMin + s.sleep.windDownMin), s.settings.hour12)} – {fmtHM(s.sleep.wake, s.settings.hour12)})</button>
+      <div class="blk-times small">
+        <label><span class="muted">From</span><input class="field" type="time" value={b.start} onChange={(e) => set((x) => { x.start = (e.target as HTMLInputElement).value; })} /></label>
+        <label><span class="muted">To</span><input class="field" type="time" value={b.end} onChange={(e) => set((x) => { x.end = (e.target as HTMLInputElement).value; })} /></label>
+      </div>
+      <button class="btn soft sm" onClick={() => { tap(); set((x) => { x.start = bedtimeOf(s.sleep.wake, s.sleep.goalMin + s.sleep.windDownMin); x.end = s.sleep.wake; }); }}>Match my bedtime <span style="white-space:nowrap">({fmtHM(bedtimeOf(s.sleep.wake, s.sleep.goalMin + s.sleep.windDownMin), s.settings.hour12)} – {fmtHM(s.sleep.wake, s.settings.hour12)})</span></button>
       <Setting title="Strict mode" sub="No pausing during bedtime. Changes wait until morning."><Toggle on={b.strict} onChange={(v) => set((x) => { x.strict = v; })} label="Strict mode" /></Setting>
       <div class="label">Sites</div>
       <div class="tags">

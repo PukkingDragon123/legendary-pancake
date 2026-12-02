@@ -15,6 +15,7 @@ import { mugSteam, propCandle, propMug, propPhone, wallpaperTile } from './chrom
 import { reducedMotion } from './chrome/swing.ts';
 import { Px } from './icons.tsx';
 import { PhoneLockSheet } from './phone/phone.tsx';
+import { useTableProp } from './tableprops3d.ts';
 import { fmtDur, fmtHM, Tags, tap, toast, Toggle } from './kit.tsx';
 import { moonPhase } from './px/sleepprops.ts';
 import { paintWindow } from './real/window.ts';
@@ -33,6 +34,8 @@ const has = (list: string[], ...words: string[]) => list.some((g) => words.some(
 
 /** [font6] a time in big 3D digits with a small AM/PM, so two fit side by side at any art pixel */
 const hm2 = (t: string) => { const [a, b] = t.split(/\s+/); return <><span>{a}</span>{b ? <small class="ampm">{b}</small> : null}</>; };
+/** [polish] a breathing rhythm such as (4-7-8) never splits across lines at its hyphens */
+const keepRhythm = (t: string) => t.split(/(\S*\d-\d\S*)/).map((x, i) => (i % 2 ? <span style="white-space:nowrap">{x}</span> : x));
 
 export function windDownSteps(p: Profile): Step[] {
   const slow = p.latency === 'slow' || p.latency === 'long';
@@ -94,26 +97,30 @@ function useFrames(n: number, ms: number) {
 // [ui4] the props are detailed relief-painted objects (src/ui/chrome/objects.ts), one art px per CSS px
 function CandleProp(p: { dim: boolean; onTap: () => void }) {
   const f = useFrames(4, 130);
+  const real = useTableProp('candle', 54, 108); // [polish] the real brass chamberstick once it has rendered
   return (
     <button class={'prop prop-candle' + (p.dim ? ' dim' : '')} aria-label="Candle: dim the lights" onClick={p.onTap}>
       <span class="halo" />
-      <img src={propCandle(f, 3)} width={54} height={108} alt="" draggable={false} />
+      {real ? <img class="real" src={real} width={54} height={108} alt="" draggable={false} /> : <img src={propCandle(f, 3)} width={54} height={108} alt="" draggable={false} />}
+      {real && <span class="flicker" />}
     </button>
   );
 }
 function MugProp(p: { tea: boolean; onTap: () => void }) {
   const f = useFrames(4, 260);
+  const real = useTableProp(p.tea ? 'tea' : 'coffee', 78, 78); // [polish] a real china cup on its saucer
   return (
     <button class="prop prop-mug" aria-label={p.tea ? 'A mug of chamomile tea' : 'Coffee: swap it for tea'} onClick={p.onTap}>
-      <img class="steam" src={mugSteam(f, 3)} width={78} height={42} alt="" draggable={false} />
-      <img src={propMug(p.tea ? 'tea' : 'coffee', 3)} width={78} height={78} alt="" draggable={false} />
+      <img class={'steam' + (real ? ' over-cup' : '')} src={mugSteam(f, 3)} width={78} height={42} alt="" draggable={false} />
+      <img class={real ? 'real' : ''} src={real || propMug(p.tea ? 'tea' : 'coffee', 3)} width={78} height={78} alt="" draggable={false} />
     </button>
   );
 }
 function PhoneProp(p: { bed: boolean; onTap: () => void }) {
+  const real = useTableProp(p.bed ? 'phone_bed' : 'phone', 66, 102); // [polish] a real phone: lit with buzzing notifications, or dark and asleep
   return (
     <button class={'prop prop-phone' + (p.bed ? ' tucked' : '')} aria-label={p.bed ? 'The phone is tucked in for the night' : 'Put the phone to bed'} onClick={p.onTap}>
-      <img src={propPhone(p.bed, 3)} width={66} height={102} alt="" draggable={false} />
+      <img class={real ? 'real' : ''} src={real || propPhone(p.bed, 3)} width={66} height={102} alt="" draggable={false} />
       {p.bed && <span class="zz">z<small>z</small></span>}
     </button>
   );
@@ -216,7 +223,7 @@ export function SleepScreen() {
                     <li class={isDone(st.id) ? 'done' : ''}>
                       <button class="sf-step" onClick={(e) => { if (st.id === 'breathe' && !isDone('breathe')) { startBreath(); return; } if (st.id === 'phone' && !isDone('phone')) { tap('ui_open', 0.5); setLock(true); return; } toggle(st.id, (e.currentTarget as Element).querySelector('.box')); }}>
                         <span class="box"><PencilTick on={isDone(st.id)} /></span>
-                        <span class="txt"><b>{st.title}</b><small>{st.sub}</small></span>
+                        <span class="txt"><b>{keepRhythm(st.title)}</b><small>{st.sub}</small></span>
                         <Px name={st.sprite} size={30} />
                       </button>
                     </li>
