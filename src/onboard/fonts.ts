@@ -1,4 +1,4 @@
-// [text15] The office's typefaces: the game's face (src/ui/font.ts, Nunito), loaded once before any paper is
+// [text15] The office's typefaces: the game's face (src/ui/font.ts, Fuzzy Bubbles), loaded once before any paper is
 // printed. The four roles keep their names so callers read the same: Pip's hand and signatures in bold italic, the
 // letterhead and big titles extra-bold, the forms' print and fine print in the body weight.
 import { fontPx, fontReady } from '../ui/font.ts';

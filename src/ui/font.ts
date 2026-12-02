@@ -1,7 +1,8 @@
-// [text15] The game's typeface: Nunito (SIL OFL 1.1, The Nunito Project Authors; bundled as WOFF2 from
-// @fontsource-variable/nunito, latin subset, see src/assets/fonts/FONTS_LICENSE.txt). One warm, rounded, very readable
-// family with a variable weight axis: the body is set semi-bold (600), titles, signs and names extra-bold (800), and
-// emphasis is bold or italic. Nothing comes from another host.
+// [font19] The game's typeface: Fuzzy Bubbles (SIL OFL 1.1, The Fuzzy Bubbles Project Authors; bundled as WOFF2 from
+// @fontsource/fuzzy-bubbles, latin, 400 and 700), with Itim (SIL OFL 1.1, Cadson Demak; thai subset) for Thai text.
+// See src/assets/fonts/FONTS_LICENSE.txt. 400 is thin, so text is set bold (700) everywhere by default; only long
+// body text on paper uses W_PAPER (400). There is no italic face. Nothing comes from another host; index.html
+// preloads the files.
 //
 // Sizes are ordinary px. CSS uses the --t1..--t8 tokens (style.css); canvas code asks for `uiFont(n)` (n size steps),
 // `fontPx(px)` (a size given in the old 16 px book-face scale) or `fontAt(px)` (exactly px). The old pixel-grid names
@@ -9,18 +10,21 @@
 // with it) and snapFont() only rounds to whole px.
 // `textSafe` swaps the handful of invisible or odd characters for plain ones.
 import { options, type VNode } from 'preact';
-import bodyUrl from '../assets/fonts/nunito.woff2?url';
-import titleUrl from '../assets/fonts/nunito-italic.woff2?url';
+import paperUrl from '../assets/fonts/fuzzy-bubbles-400.woff2?url';
+import boldUrl from '../assets/fonts/fuzzy-bubbles-700.woff2?url';
+import thaiUrl from '../assets/fonts/itim-thai-400.woff2?url';
 
-export const FAMILY = 'Hoot Sans';
+export const FAMILY = 'Fuzzy Bubbles';
+const THAI_FAMILY = 'Itim';
+const THAI_RANGE = 'U+02D7, U+0303, U+0331, U+0E01-0E5B, U+200C-200D, U+25CC';
 /** titles, signs and names: the same family, extra-bold */
 export const CAPS_FAMILY = FAMILY;
 /** the game's face, then the system's own sans for any glyph it lacks */
-export const STACK = '"Hoot Sans", system-ui, -apple-system, "Segoe UI", sans-serif';
+export const STACK = "'Fuzzy Bubbles', 'Itim', system-ui, sans-serif";
 /** titles, signs, names (same family; callers pick the weight) */
 export const TITLE_STACK = STACK;
-/** the body and title weights */
-export const W_BODY = 600, W_TITLE = 800;
+/** the body and title weights (both bold: the 400 face is too thin over 3D), and the light weight for long text on paper */
+export const W_BODY = 700, W_TITLE = 700, W_PAPER = 400;
 /** a fifteenth of an em: offsets of outlines and shadows are counted in these */
 export const GRID = 15;
 /** one size step in px */
@@ -107,10 +111,10 @@ export function fontReady(): Promise<void> {
   if (ready) return ready;
   ready = (async () => {
     try {
-      const have = (st: string) => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === FAMILY && f.style === st);
-      const add = async (url: string, d: FontFaceDescriptors) => { if (!have(d.style ?? 'normal')) document.fonts.add(await new FontFace(FAMILY, `url(${url}) format('woff2')`, d).load()); };
-      await Promise.all([add(bodyUrl, { weight: '200 1000', style: 'normal' }), add(titleUrl, { weight: '200 1000', style: 'italic' })]);
-      await Promise.all([document.fonts.load(`${W_BODY} 16px "${FAMILY}"`, 'Aa1’…'), document.fonts.load(`${W_TITLE} 16px "${FAMILY}"`, 'Aa1'), document.fonts.load(`italic ${W_BODY} 16px "${FAMILY}"`, 'Aa1')]);
+      const have = (fam: string, w: string) => [...document.fonts].some((f) => f.family.replace(/["']/g, '') === fam && String(f.weight) === w);
+      const add = async (fam: string, url: string, d: FontFaceDescriptors) => { if (!have(fam, String(d.weight))) document.fonts.add(await new FontFace(fam, `url(${url}) format('woff2')`, d).load()); };
+      await Promise.all([add(FAMILY, paperUrl, { weight: '400' }), add(FAMILY, boldUrl, { weight: '700' }), add(THAI_FAMILY, thaiUrl, { weight: '400', unicodeRange: THAI_RANGE })]);
+      await Promise.all([document.fonts.load(`${W_BODY} 16px "${FAMILY}"`, 'Aa1’…'), document.fonts.load(`${W_PAPER} 16px "${FAMILY}"`, 'Aa1')]);
     } catch { /* no FontFace API: canvas text falls back */ }
   })();
   return ready;
@@ -175,4 +179,4 @@ export function textWidth(text: string, n = 1, o: FontOpts = {}): number {
   return Math.round(mctx.measureText(textSafe(text)).width);
 }
 
-export { bodyUrl, titleUrl };
+export { paperUrl, boldUrl, thaiUrl };
