@@ -356,7 +356,8 @@ export class CineSet implements Stage {
   update(dt: number, t: number) {
     this.time += dt;
     this.director?.tick(dt);
-    this.pip?.update(dt);
+    // the owl's springs in short steps: a slow frame on a weak device must not set them ringing
+    if (this.pip) for (let r = Math.min(dt, 0.25); r > 1e-5; r -= 1 / 45) this.pip.update(Math.min(1 / 45, r));
     this.beaver?.update(dt);
     for (const f of this.tickers) f(dt, t);
     const night = this.light === 'night' ? 1 : 0;

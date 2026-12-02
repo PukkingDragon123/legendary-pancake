@@ -75,7 +75,16 @@ function focusOn(set: CineSet, at: THREE.Vector3, range = 0.5, blur = 0.42) {
 /** Squash-and-stretch on a node with a base scale: k > 0 stretches tall, k < 0 squashes. */
 function squash(o: THREE.Object3D, base: number, k: number) { o.scale.set(base * (1 - k * 0.45), base * (1 + k), base * (1 - k * 0.45)); }
 /** A spring value: kick it, it rings down. */
-class Ring { v = 0; vel = 0; kick(x: number) { this.vel += x; } step(dt: number) { const a = -this.v * 260 - this.vel * 14; this.vel += a * dt; this.v += this.vel * dt; return this.v; } }
+class Ring {
+  v = 0; vel = 0;
+  kick(x: number) { this.vel += x; }
+  /** semi-implicit steps of at most 1/120 s: stable however slow the frame */
+  step(dt: number) {
+    const n = Math.max(1, Math.ceil(Math.min(dt, 0.25) * 120)), h = Math.min(dt, 0.25) / n;
+    for (let i = 0; i < n; i++) { this.vel += (-this.v * 260 - this.vel * 14) * h; this.v += this.vel * h; }
+    return this.v;
+  }
+}
 /** The points that bound a thing standing at `at`: its feet across the floor (radius r) and its top. */
 const body = (at: THREE.Vector3, h: number, r: number) => [at.clone().add(V(r, 0, 0)), at.clone().add(V(-r, 0, 0)), at.clone().add(V(0, 0, r)), at.clone().add(V(0, 0, -r)), at.clone().add(Y(h))];
 /** the owl's own bounds */
@@ -116,7 +125,7 @@ function addReward(set: CineSet, m: RevealModel, at: THREE.Vector3) {
   holder.scale.setScalar(0.001);
   set.scene.add(holder);
   m.obj.traverse((n) => { const me = n as THREE.Mesh; if (me.isMesh) { me.castShadow = true; me.frustumCulled = false; } });
-  set.tickers.add((dt, t) => { m.owl?.update(dt); m.animate?.(t, dt); });
+  set.tickers.add((dt, t) => { if (m.owl) for (let r = Math.min(dt, 0.25); r > 1e-5; r -= 1 / 45) m.owl.update(Math.min(1 / 45, r)); m.animate?.(t, dt); });
   return holder;
 }
 /** A glow card that stays just behind a subject as seen from the camera (a halo that never covers it). */
