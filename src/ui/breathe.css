@@ -9,16 +9,16 @@
 .bp-x { width: 40px; height: 40px; display: grid; place-items: center; flex: none; }
 .bp-x:active { transform: translateY(2px); }
 .bp-list { display: flex; flex-direction: column; gap: 6px; }
-.bp-card { display: flex; align-items: center; gap: 10px; padding: 8px 10px 9px 6px; text-align: left; color: #e4dce8; background: linear-gradient(180deg, #2f3d4f 0 50%, #2a3646 50%); box-shadow: inset 0 2px 2px #46596a, inset 0 -3px 3px #1b222d, 0 0 0 1px color-mix(in srgb, #1b222d 50%, transparent); transition: transform 0.15s var(--pop); }
+.bp-card { display: flex; align-items: center; gap: 10px; padding: 9px 12px 10px 8px; text-align: left; color: #e4dce8; border-radius: 12px; background: linear-gradient(180deg, rgba(255, 255, 255, 0.07), rgba(0, 0, 0, 0.2)), var(--tx-velvet-blue) 0 0 / 192px 192px, #22345e; box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.14), inset 0 -3px 6px rgba(0, 0, 0, 0.32), 0 0 0 1px rgba(200, 165, 102, 0.35), 0 3px 6px rgba(6, 8, 16, 0.4); transition: transform 0.15s var(--pop), box-shadow 0.2s; } /* [polish] velvet and brass, not flat two-tone */
 .bp-card:active { transform: translateY(2px); }
 .bp-card b { font-size: var(--t1); font-weight: 700; color: #f7f1e6; }
 .bp-card small { font-size: var(--t1); color: #b9b2cb; line-height: 1.25; }
-.bp-card .bp-best { font-size: var(--t1); color: #2c2820; background: var(--pc); padding: 1px 6px; box-shadow: 0 0 0 1px color-mix(in srgb, #202332 50%, transparent); }
-.bp-card.on { background: linear-gradient(180deg, #46596a 0 50%, #3d4f60 50%); box-shadow: inset 0 2px 2px #617f8c, inset 0 -3px 3px #27313f, 0 0 0 1px color-mix(in srgb, #e9d5ae 50%, transparent), 0 0 0 1px color-mix(in srgb, #69523e 50%, transparent); }
+.bp-card .bp-best { font-size: var(--t1); color: #2c2820; background: var(--pc); padding: 1px 8px; border-radius: 10px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.4), 0 0 0 1px rgba(32, 35, 50, 0.4); white-space: nowrap; }
+.bp-card.on { background: linear-gradient(180deg, rgba(255, 236, 190, 0.12), rgba(0, 0, 0, 0.12)), var(--tx-velvet-blue) 0 0 / 192px 192px, #2b4274; box-shadow: inset 0 1px 0 rgba(255, 240, 214, 0.2), inset 0 -3px 6px rgba(0, 0, 0, 0.28), 0 0 0 2px rgba(233, 200, 128, 0.85), 0 0 14px rgba(240, 205, 130, 0.3), 0 3px 6px rgba(6, 8, 16, 0.4); }
 .bp-card .lantern { display: grid; place-items: center; width: 48px; height: 48px; flex: none; transform-origin: 50% 60%; }
 .bp-card .rhythm { display: flex; align-items: center; gap: 2px; margin-top: 2px; }
-.bp-card .rhythm i { display: block; height: 7px; box-shadow: 0 0 0 1px color-mix(in srgb, rgba(33, 32, 46, 0.7) 50%, transparent); }
-.bp-opts { display: flex; flex-direction: column; gap: 6px; padding: 8px 8px; background: rgba(38, 34, 28, 0.35); box-shadow: inset 0 2px 2px rgba(24, 22, 16, 0.35); }
+.bp-card .rhythm i { display: block; height: 7px; border-radius: 4px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 0 1px rgba(33, 32, 46, 0.35); }
+.bp-opts { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; border-radius: 10px; background: rgba(38, 34, 28, 0.35); box-shadow: inset 0 2px 4px rgba(24, 22, 16, 0.4), 0 1px 0 rgba(255, 240, 214, 0.08); }
 .bp-len { display: flex; align-items: center; gap: 2px; flex-wrap: wrap; }
 .bp-len > span { font-size: var(--t1); color: #cab294; margin-right: 6px; text-transform: uppercase; }
 .bp-len { flex-wrap: nowrap; }
@@ -27,3 +27,6 @@
 .bp-toggle b { display: block; font-size: var(--t1); font-weight: 700; }
 .bp-toggle small { display: block; font-size: var(--t1); color: #c6b096; }
 .bp-go { height: 62px; font-size: var(--t2); }
+/* [polish] the fade that hides the camera's cut to the clearing and back */
+.breath-veil { position: fixed; inset: 0; z-index: 90; pointer-events: none; background: #0c111d; animation: breathVeil 1s ease-out both; }
+@keyframes breathVeil { 0%, 25% { opacity: 1; } 100% { opacity: 0; } }

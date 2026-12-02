@@ -4,7 +4,7 @@ import { effect } from '@preact/signals';
 import { render } from 'preact';
 import { sceneSound, sound } from './audio/sound.ts';
 import { installAudioWiring } from './audio/wiring.ts'; // [audio3]
-import { connectBlocker, notePeek, phase, pushBlockerConfig, resumeNight, setupReminders, snooze, endNight } from './game/night.ts';
+import { connectBlocker, eventsTonight, micState, notePeek, phase, pushBlockerConfig, resumeNight, setPhoneLock, setupReminders, snooze, endNight, trace } from './game/night.ts';
 import { dayKey, edit, save, zones } from './game/store.ts';
 import { consumeLaunchAction, onSWMessage, registerSW } from './sleep/index.ts';
 import { App } from './ui/app.tsx';
@@ -41,7 +41,7 @@ async function boot() {
   const canvas = document.getElementById('world') as HTMLCanvasElement;
   const scene = new Scene(canvas, save.value.look, quality);
   sceneRef.current = scene;
-  (window as unknown as { hh: unknown }).hh = { scene, save, phase, tab, panel, say };
+  (window as unknown as { hh: unknown }).hh = { scene, save, phase, tab, panel, say, night: { micState, eventsTonight, trace, setPhoneLock } }; // [polish] night hooks for captures
   bindHome(scene); // [house] rooms, moving boxes and boarded-up floors follow save.home
   if (import.meta.env.DEV && q.get('hour')) scene.setHour(+q.get('hour')!); // [ui4] dev only: ?hour=22 to check the HUD at night
   scene.setZones(zones.value);

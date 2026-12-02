@@ -17,7 +17,7 @@ import { openPanel } from './chrome/hud.tsx';
 import { MagicBar } from './chrome/magicbar.tsx';
 import { PxAnim, seq } from './chrome/pxanim.tsx';
 import { uiBurstAt } from './chrome/uifx.ts';
-import { pixelate, PxBurst } from './pxfx.tsx';
+import { PxBurst } from './pxfx.tsx';
 import { fxMoment } from './fx/moment.ts'; // [fx10]
 import { playCine } from '../world/cine/play.ts'; // [cine18]
 
@@ -143,12 +143,12 @@ export function Ceremony() {
     </div>
   );
 }
-/** Pip at the ceremony: a render of the 3D model, re-sampled to art pixels (no 2D owl drawing). */
+/** The owl at the ceremony: a smooth render of the 3D model [polish] (no pixel re-sampling, no 2D owl drawing). */
 function CeremonyOwl() {
   const [url, setUrl] = useState('');
   useEffect(() => {
     let live = true;
-    void owlIconAsync(save.value.look, 'full').then((src) => (src ? pixelate(src, 60) : '')).then((u) => { if (live && u) setUrl(u); }).catch(() => { /* no WebGL */ });
+    void owlIconAsync(save.value.look, 'full').then((u) => { if (live && u) setUrl(u); }).catch(() => { /* no WebGL */ });
     return () => { live = false; };
   }, []);
   return <div class="lvup-owl">{url && <img src={url} alt="" />}</div>;

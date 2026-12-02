@@ -44,7 +44,7 @@ const TAG_HOLE_T = TAG.h / 2 - 0.028, TAG_HOLE_B = -TAG.h / 2 + 0.026, TAG_Z = C
 const TAG_DECAL = { w: 0.38, h: 0.2, px: [164, 86] as [number, number] };
 /** where the tags hang: a phone stacks them in pairs under the case, a wide screen hangs them two by two beside it */
 const TAG_LAY = {
-  top: { k: 1, x: 0.47, hooks: [0.06], hang: 0.24, hang2: 0.09 },
+  top: { k: 1.15, x: 0.5, hooks: [0.06], hang: 0.24, hang2: 0.09 }, // [polish] a touch larger on a phone, still clear of the weights
   side: { k: 1.55, x: 0.86, hooks: [0.7, 0.14], hang: 0.06, hang2: 0.06 },
 };
 const SHELF = { y: -1.24, w: 1.52, h: 0.07, d: 0.28 };
@@ -1196,7 +1196,9 @@ export class CuckooStage implements Stage {
     if (name === 'routine' || name === 'calendar') return side ? { target: p, yaw: 0, pitch: 0.02, w: 1.9, h: 1.05, cx: 0.27, cy: 0.5 } : { target: p.clone().add(v3(0, 0.12, 0)), yaw: 0, pitch: 0.02, w: 0.7, h: 1.7, cx: 0.5, cy: 0.22 };
     if (name === 'dial') return card(0.78, 0.74, 0, 0.03);
     if (name === 'door' || name === 'owl' || name === 'crest') return card(0.62, 0.52, 0.12, 0.08);
-    if (name === 'intro') return side ? { target: v3(0, 0.72, 0.28), yaw: 0.1, pitch: 0.06, w: 2.4, h: 1.45, cx: 0.5, cy: 0.5 } : { target: v3(0, 0.74, 0.28), yaw: 0.1, pitch: 0.06, w: 1.05, h: 1.5, cx: 0.5, cy: 0.42 };
+    // [polish] the opening shot never cuts the clock or a tag in half: the whole carved case, its crest and all four tags
+    // (beside it on a wide screen, underneath on a phone), a little closer than the resting shot
+    if (name === 'intro') return side ? { target: v3(0, 0.45, 0.28), yaw: 0.08, pitch: 0.06, w: 2.8, h: 2.5, cx: 0.5, cy: 0.5 } : { target: v3(0, 0.34, 0.28), yaw: 0.06, pitch: 0.05, w: 1.66, h: 2.7, cx: 0.5, cy: 0.5 };
     if (name.startsWith('weight:') || name === 'pendulum') return card(0.78, 0.9, 0, 0.04);
     return this.homeShot();
   }

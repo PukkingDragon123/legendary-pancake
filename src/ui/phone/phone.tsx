@@ -1,5 +1,6 @@
 // A pretend smartphone (a realistic graphite body [ui7]; generic: no real brand, made-up apps), used to show
-// what the bedtime phone lock does. Its screen plays a little film, painted pixel by pixel on a 68 x 146 canvas:
+// what the bedtime phone lock does. Its screen plays a little film, painted smooth (vector paths and gradients) on a
+// 68 x 146 unit screen at six device px per unit [polish]:
 // the lock screen with the real time over a moonlit wallpaper, notifications buzzing in from made-up apps, the
 // bedtime banner, the home screen where the distracting apps are padlocked one by one, the "Hoot Hollow is keeping
 // you asleep" shield, then a calm, dimmed screen until the wake-up time.
@@ -19,59 +20,40 @@ const T = { notif: [0.8, 1.7, 2.6, 3.5], banner: 4.6, sweep: 5.1, home: 5.8, loc
 type RGB = [number, number, number];
 const hex = (h: string): RGB => { const n = parseInt(h.slice(1), 16); return [(n >> 16) & 255, (n >> 8) & 255, n & 255]; };
 const css = (c: RGB, a = 1) => `rgba(${c[0] | 0},${c[1] | 0},${c[2] | 0},${a})`;
-const mixc = (a: RGB, b: RGB, t: number): RGB => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const shade = (c: RGB, k: number): RGB => [Math.min(255, c[0] * k), Math.min(255, c[1] * k), Math.min(255, c[2] * k)];
 function hash(x: number, y: number, s = 0) { let h = (Math.imul(x | 0, 374761393) + Math.imul(y | 0, 668265263) + Math.imul(s | 0, 982451653)) | 0; h = Math.imul(h ^ (h >>> 13), 1274126177); h ^= h >>> 16; return (h >>> 0) / 4294967296; }
-const B4 = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5].map((v) => (v + 0.5) / 16);
-const bayer = (x: number, y: number) => B4[((y & 3) << 2) | (x & 3)];
-
-/** A little pixel canvas: per-pixel painting with stepped rounded rectangles. */
-class Px {
-  readonly c = document.createElement('canvas');
-  readonly g: CanvasRenderingContext2D;
-  readonly img: ImageData;
-  constructor(readonly w: number, readonly h: number) { this.c.width = w; this.c.height = h; this.g = this.c.getContext('2d')!; this.img = this.g.createImageData(w, h); }
-  set(x: number, y: number, c: RGB, a = 1) {
-    x |= 0; y |= 0;
-    if (x < 0 || y < 0 || x >= this.w || y >= this.h) return;
-    const i = (y * this.w + x) * 4, d = this.img.data, oa = d[i + 3] / 255, na = a + oa * (1 - a);
-    if (na <= 0) return;
-    for (let k = 0; k < 3; k++) d[i + k] = (c[k] * a + d[i + k] * oa * (1 - a)) / na;
-    d[i + 3] = na * 255;
-  }
-  get(x: number, y: number): RGB { const i = ((y | 0) * this.w + (x | 0)) * 4, d = this.img.data; return [d[i], d[i + 1], d[i + 2]]; }
-  /** inset of a stepped round corner on row i of a radius-r corner */
-  static ins(i: number, r: number) { return i >= r ? 0 : Math.round(r - Math.sqrt(Math.max(0, r * r - (r - i - 0.5) ** 2))); }
-  rr(x: number, y: number, w: number, h: number, r: number, f: (x: number, y: number, e: number) => RGB | null, a = 1) {
-    for (let j = 0; j < h; j++) {
-      const ins = Math.max(Px.ins(j, r), Px.ins(h - 1 - j, r));
-      for (let i = ins; i < w - ins; i++) {
-        const e = Math.min(i - ins, w - ins - 1 - i, j, h - 1 - j);
-        const c = f(i, j, e);
-        if (c) this.set(x + i, y + j, c, a);
-      }
-    }
-  }
-  done() { this.g.putImageData(this.img, 0, 0); return this.c; }
-}
 
 // ------------------------------------------------------------------ the made-up apps and their icons
 
-interface App { id: string; name: string; col: string; lock: boolean; glyph: (p: Px, o: number) => void }
-const W: RGB = [252, 248, 238];
-const glyphs: Record<string, (p: Px, o: number) => void> = {
-  chat: (p, o) => { p.rr(o + 3, o + 3, 8, 6, 2, () => W); p.set(o + 4, o + 9, W); p.set(o + 4, o + 10, W); for (const x of [5, 7, 9]) p.set(o + x, o + 6, hex('#e8762a')); },
-  reel: (p, o) => { for (let j = 0; j < 6; j++) for (let i = 0; i <= j && i < 6 - j; i++) { p.set(o + 5 + i, o + 4 + j, W); } p.set(o + 5, o + 9, W); p.set(o + 5, o + 3, W); for (let i = 3; i < 11; i++) { p.set(o + i, o + 11, shade(W, 0.85)); } },
-  swirl: (p, o) => { for (let a = 0; a < 15; a += 0.25) { const r = a * 0.33; p.set(o + 7 + Math.cos(a) * r, o + 7 + Math.sin(a) * r, W); } },
-  photo: (p, o) => { p.rr(o + 3, o + 3, 9, 8, 1, (x, y) => (y > 4 ? hex('#3a7a3a') : hex('#f8d06a'))); p.set(o + 9, o + 5, W); p.set(o + 10, o + 5, W); p.set(o + 9, o + 4, W); },
-  game: (p, o) => { p.rr(o + 2, o + 5, 11, 5, 2, () => W); p.set(o + 4, o + 7, hex('#2a6a3a')); p.set(o + 5, o + 6, hex('#2a6a3a')); p.set(o + 5, o + 8, hex('#2a6a3a')); p.set(o + 6, o + 7, hex('#2a6a3a')); p.set(o + 10, o + 6, hex('#c83a3a')); p.set(o + 9, o + 8, hex('#e8c83a')); },
-  mail: (p, o) => { p.rr(o + 3, o + 4, 9, 7, 1, () => W); for (let i = 0; i < 5; i++) { p.set(o + 3 + i, o + 4 + i * 0.8, hex('#2a5ab8')); p.set(o + 11 - i, o + 4 + i * 0.8, hex('#2a5ab8')); } },
-  bag: (p, o) => { p.rr(o + 3, o + 6, 9, 6, 1, () => W); for (const x of [5, 9]) { p.set(o + x, o + 4, W); p.set(o + x, o + 5, W); } for (let x = 6; x < 9; x++) p.set(o + x, o + 3, W); },
-  news: (p, o) => { p.rr(o + 3, o + 3, 9, 9, 1, () => W); for (let y = 5; y < 11; y += 2) for (let x = 5; x < (y === 5 ? 10 : 8); x++) p.set(o + x, o + y, hex('#5a5a6a')); },
-  clock: (p, o) => { for (let a = 0; a < 6.3; a += 0.2) p.set(o + 7.5 + Math.cos(a) * 4, o + 7.5 + Math.sin(a) * 4, W); for (let i = 0; i < 3; i++) p.set(o + 7, o + 5 + i, W); p.set(o + 8, o + 7, W); p.set(o + 9, o + 7, W); },
-  call: (p, o) => { for (const [x, y] of [[4, 4], [5, 4], [4, 5], [4, 6], [5, 7], [6, 8], [7, 9], [8, 10], [9, 10], [10, 10], [10, 9], [9, 9]]) p.set(o + x, o + y, W); },
-  moon: (p, o) => { for (let y = 2; y < 12; y++) for (let x = 2; x < 12; x++) { const d = Math.hypot(x - 7, y - 7), d2 = Math.hypot(x - 9, y - 5.5); if (d < 4.6 && d2 > 3.6) p.set(o + x, o + y, hex('#f8e6a0')); } p.set(o + 10, o + 9, W); p.set(o + 11, o + 3, W); },
-  cam: (p, o) => { p.rr(o + 2, o + 5, 11, 7, 2, () => W); for (let a = 0; a < 6.3; a += 0.4) p.set(o + 7.5 + Math.cos(a) * 2, o + 8.5 + Math.sin(a) * 2, hex('#4a4a5a')); p.set(o + 5, o + 4, W); p.set(o + 6, o + 4, W); },
+/** [polish] the screen is painted smooth (vector paths, gradients, anti-aliased) at S2 device px per screen unit */
+const S2 = 6;
+type G = CanvasRenderingContext2D;
+interface App { id: string; name: string; col: string; lock: boolean; glyph: (g: G) => void }
+const W = '#fcf8ee';
+const rr = (g: G, x: number, y: number, w: number, h: number, r: number) => { g.beginPath(); g.roundRect(x, y, w, h, r); };
+const disc = (g: G, x: number, y: number, r: number, c: string) => { g.fillStyle = c; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill(); };
+/** a canvas `w` x `h` screen units big, already scaled to S2 */
+function layer(w: number, h: number): [HTMLCanvasElement, G] {
+  const c = document.createElement('canvas');
+  c.width = Math.ceil(w * S2); c.height = Math.ceil(h * S2);
+  const g = c.getContext('2d')!;
+  g.scale(S2, S2);
+  g.lineCap = 'round'; g.lineJoin = 'round';
+  return [c, g];
+}
+const glyphs: Record<string, (g: G) => void> = {
+  chat: (g) => { g.fillStyle = W; rr(g, 3, 3.4, 9, 6.6, 2.4); g.fill(); g.beginPath(); g.moveTo(4.4, 9.4); g.lineTo(4.2, 12); g.lineTo(7, 9.6); g.fill(); for (const x of [5.4, 7.5, 9.6]) disc(g, x, 6.7, 0.75, '#e8762a'); },
+  reel: (g) => { g.fillStyle = W; g.beginPath(); g.moveTo(5.6, 3.9); g.lineTo(11.2, 7.3); g.lineTo(5.6, 10.7); g.closePath(); g.fill(); g.strokeStyle = 'rgba(252,248,238,0.8)'; g.lineWidth = 0.9; g.beginPath(); g.moveTo(3.6, 12.2); g.lineTo(11.4, 12.2); g.stroke(); },
+  swirl: (g) => { g.strokeStyle = W; g.lineWidth = 1.1; g.beginPath(); for (let a = 0; a < 15; a += 0.15) { const r = a * 0.33; g.lineTo(7.5 + Math.cos(a) * r, 7.5 + Math.sin(a) * r); } g.stroke(); },
+  photo: (g) => { rr(g, 3, 3.4, 9, 8.2, 1.4); g.save(); g.clip(); g.fillStyle = '#f8d06a'; g.fillRect(3, 3.4, 9, 8.2); g.fillStyle = '#3a7a3a'; g.beginPath(); g.moveTo(3, 11.6); g.lineTo(6.4, 7.2); g.lineTo(8.4, 9.3); g.lineTo(9.9, 8); g.lineTo(12, 11.6); g.fill(); g.restore(); disc(g, 9.8, 5.5, 1, W); },
+  game: (g) => { g.fillStyle = W; rr(g, 2, 5.2, 11, 5.2, 2.5); g.fill(); g.fillStyle = '#2a6a3a'; g.fillRect(3.9, 7.4, 2.6, 0.85); g.fillRect(4.78, 6.5, 0.85, 2.6); disc(g, 10.2, 7, 0.7, '#c83a3a'); disc(g, 9, 8.4, 0.7, '#e8b83a'); },
+  mail: (g) => { g.fillStyle = W; rr(g, 3, 4.4, 9, 6.6, 1.2); g.fill(); g.strokeStyle = '#2a5ab8'; g.lineWidth = 0.85; g.beginPath(); g.moveTo(3.6, 5.1); g.lineTo(7.5, 8.2); g.lineTo(11.4, 5.1); g.stroke(); },
+  bag: (g) => { g.strokeStyle = W; g.lineWidth = 1.1; g.beginPath(); g.arc(7.5, 6.3, 2.1, Math.PI, 0); g.stroke(); g.fillStyle = W; rr(g, 3, 6, 9, 6, 1.4); g.fill(); },
+  news: (g) => { g.fillStyle = W; rr(g, 3, 3, 9, 9, 1.2); g.fill(); g.fillStyle = '#5a5a6a'; g.fillRect(4.5, 4.6, 6, 1.2); for (const y of [6.8, 8.4, 10]) g.fillRect(4.5, y, 3.4, 0.75); g.fillStyle = '#9a9aac'; g.fillRect(8.6, 6.8, 1.9, 3.95); },
+  clock: (g) => { g.strokeStyle = W; g.lineWidth = 1.05; g.beginPath(); g.arc(7.5, 7.5, 4.3, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(7.5, 4.9); g.lineTo(7.5, 7.5); g.lineTo(9.5, 8.6); g.stroke(); },
+  call: (g) => { g.strokeStyle = W; g.lineWidth = 2.1; g.beginPath(); g.moveTo(4.7, 4.2); g.quadraticCurveTo(4.4, 10, 10.8, 10.4); g.stroke(); disc(g, 4.9, 4.1, 1.45, W); disc(g, 10.9, 10.2, 1.45, W); },
+  moon: (g) => { disc(g, 7.2, 7.7, 4.5, '#f8e6a0'); g.globalCompositeOperation = 'destination-out'; disc(g, 9.6, 5.8, 3.7, '#000'); g.globalCompositeOperation = 'source-over'; disc(g, 10.6, 9.6, 0.5, W); disc(g, 11.4, 3.4, 0.45, W); },
+  cam: (g) => { g.fillStyle = W; rr(g, 5, 3.8, 3.4, 1.8, 0.7); g.fill(); rr(g, 2, 5, 11, 7, 2); g.fill(); disc(g, 7.5, 8.5, 2.3, '#4a4a5a'); disc(g, 7.5, 8.5, 1, '#c8ccd8'); },
 };
 export const APPS: App[] = [
   { id: 'natter', name: 'Natter', col: '#e8762a', lock: true, glyph: glyphs.chat },
@@ -95,81 +77,101 @@ const NOTIFS: { app: string; text: string }[] = [
 ];
 
 const iconCache = new Map<string, HTMLCanvasElement>();
-/** a 15 x 15 app icon: a hand-shaded rounded tile (lit top left, deeper bottom right) and its glyph */
+/** a 15 x 15 app icon: a glossy rounded tile (lit top left, deeper bottom right) and its glyph; `grey` when locked */
 function icon(a: App, grey = false): HTMLCanvasElement {
   const key = a.id + (grey ? ':g' : '');
   let c = iconCache.get(key);
   if (c) return c;
-  const p = new Px(15, 15), base = hex(a.col);
-  p.rr(0, 0, 15, 15, 4, (x, y, e) => {
-    const k = 1.18 - (x + y) / 28 * 0.42 + (hash(x, y, 3) - 0.5) * 0.08;
-    const c2 = shade(base, e === 0 ? k * 0.72 : k);
-    return grey ? mixc(c2, [80, 82, 92], 0.72) : c2;
-  });
-  a.glyph(p, 0);
-  if (grey) for (let y = 0; y < 15; y++) for (let x = 0; x < 15; x++) { const q = p.get(x, y), i = (y * 15 + x) * 4; if (p.img.data[i + 3]) { const l = (q[0] + q[1] + q[2]) / 3; p.img.data[i] = p.img.data[i + 1] = l * 0.55; p.img.data[i + 2] = l * 0.62; } }
-  c = p.done();
-  iconCache.set(key, c);
-  return c;
+  const [cv, g] = layer(15, 15), base = hex(a.col);
+  const tile = g.createLinearGradient(0, 0, 15, 15);
+  tile.addColorStop(0, css(shade(base, 1.22))); tile.addColorStop(0.55, css(base)); tile.addColorStop(1, css(shade(base, 0.72)));
+  rr(g, 0.25, 0.25, 14.5, 14.5, 3.6); g.fillStyle = tile; g.fill();
+  const gloss = g.createLinearGradient(0, 0, 0, 8);
+  gloss.addColorStop(0, 'rgba(255,255,255,0.22)'); gloss.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = gloss; g.fill();
+  g.strokeStyle = 'rgba(0,0,0,0.22)'; g.lineWidth = 0.4; g.stroke();
+  const [gc, gg] = layer(15, 15);
+  a.glyph(gg);
+  g.setTransform(1, 0, 0, 1, 0, 0);
+  g.drawImage(gc, 0, 0);
+  if (grey) {
+    const img = g.getImageData(0, 0, cv.width, cv.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) { const l = (d[i] + d[i + 1] + d[i + 2]) / 3; d[i] = d[i + 1] = l * 0.55; d[i + 2] = l * 0.62; }
+    g.putImageData(img, 0, 0);
+  }
+  iconCache.set(key, cv);
+  return cv;
 }
 let lockC: HTMLCanvasElement | null = null;
 /** a little brass padlock, 7 x 9 */
 function padlock() {
   if (lockC) return lockC;
-  const p = new Px(7, 9), br: RGB = [232, 186, 74], brD: RGB = [150, 102, 30];
-  for (const [x, y] of [[1, 3], [1, 2], [2, 1], [3, 0], [4, 1], [5, 2], [5, 3]]) p.set(x, y, shade([200, 204, 212], 1));
-  p.rr(0, 4, 7, 5, 1, (x, y, e) => (e === 0 ? brD : y < 2 ? br : shade(br, 0.85)));
-  p.set(3, 6, [60, 40, 20]); p.set(3, 7, [60, 40, 20]);
-  return (lockC = p.done());
+  const [c, g] = layer(7, 9);
+  g.strokeStyle = '#cdd1da'; g.lineWidth = 1.1;
+  g.beginPath(); g.moveTo(1.4, 4.4); g.lineTo(1.4, 3); g.arc(3.5, 3, 2.1, Math.PI, 0); g.lineTo(5.6, 4.4); g.stroke();
+  const br = g.createLinearGradient(0, 4, 0, 9);
+  br.addColorStop(0, '#f6d27a'); br.addColorStop(0.6, '#d29c3c'); br.addColorStop(1, '#94641c');
+  rr(g, 0.3, 4, 6.4, 4.8, 1.1); g.fillStyle = br; g.fill();
+  g.strokeStyle = 'rgba(80,50,10,0.6)'; g.lineWidth = 0.35; g.stroke();
+  disc(g, 3.5, 6, 0.75, '#3c2814'); g.fillStyle = '#3c2814'; g.fillRect(3.2, 6, 0.6, 1.7);
+  return (lockC = c);
 }
 
 // ------------------------------------------------------------------ the wallpaper
 
 let wallC: HTMLCanvasElement | null = null;
-/** a moonlit wallpaper: deep blue sky, stars, the moon, layered hills of pines, a lit window in a hollow oak */
+/** a moonlit wallpaper: deep blue sky, stars, the moon, layered hills of pines, a lit window far off */
 function wallpaper() {
   if (wallC) return wallC;
-  const p = new Px(SW, SH);
-  const top = hex('#0e1640'), mid = hex('#2a2a6e'), low = hex('#5a3a7a');
-  for (let y = 0; y < SH; y++) for (let x = 0; x < SW; x++) {
-    const t = y / SH, c = t < 0.55 ? mixc(top, mid, t / 0.55) : mixc(mid, low, (t - 0.55) / 0.45);
-    p.set(x, y, shade(c, 1 + (bayer(x, y) - 0.5) * 0.08));
-  }
-  for (let i = 0; i < 40; i++) { const x = hash(i, 1, 7) * SW, y = hash(i, 2, 7) * SH * 0.6; p.set(x, y, hash(i, 3, 7) > 0.7 ? [255, 244, 200] : [200, 210, 255], 0.5 + hash(i, 4, 7) * 0.5); }
-  // the moon with a soft dithered halo
-  for (let y = 72; y < 108; y++) for (let x = 30; x < 68; x++) {
-    const d = Math.hypot(x - 50, y - 90);
-    if (d < 9) p.set(x, y, mixc(hex('#fff4d0'), hex('#e8d8a8'), (hash(x >> 1, y >> 1, 2) > 0.7 ? 0.6 : 0) + d / 30));
-    else if (d < 16 && bayer(x, y) < (16 - d) / 14) p.set(x, y, hex('#6a6aa8'), 0.5);
-  }
+  const [c, g] = layer(SW, SH);
+  const sky = g.createLinearGradient(0, 0, 0, SH);
+  sky.addColorStop(0, '#0e1640'); sky.addColorStop(0.55, '#2a2a6e'); sky.addColorStop(1, '#5a3a7a');
+  g.fillStyle = sky; g.fillRect(0, 0, SW, SH);
+  for (let i = 0; i < 46; i++) { const x = hash(i, 1, 7) * SW, y = hash(i, 2, 7) * SH * 0.62; g.globalAlpha = 0.35 + hash(i, 4, 7) * 0.65; disc(g, x, y, 0.18 + hash(i, 5, 7) * 0.32, hash(i, 3, 7) > 0.7 ? '#fff4c8' : '#c8d2ff'); }
+  g.globalAlpha = 1;
+  // the moon and its halo
+  const halo = g.createRadialGradient(50, 90, 7, 50, 90, 20);
+  halo.addColorStop(0, 'rgba(190,190,240,0.42)'); halo.addColorStop(1, 'rgba(190,190,240,0)');
+  g.fillStyle = halo; g.fillRect(28, 68, 44, 44);
+  const mb = g.createRadialGradient(48, 88, 1, 50, 90, 8.6);
+  mb.addColorStop(0, '#fffaea'); mb.addColorStop(0.7, '#f2e4bc'); mb.addColorStop(1, '#d8c494');
+  disc(g, 50, 90, 8.4, '#000'); g.fillStyle = mb; g.fill();
+  for (const [x, y, r] of [[47.5, 88, 2.6], [52.5, 92.5, 2.1], [51.5, 86.5, 1.3]] as const) { g.globalAlpha = 0.16; disc(g, x, y, r, '#8a7a5a'); }
+  g.globalAlpha = 1;
   // hills of pines, back to front
-  const hill = (base: number, amp: number, c: RGB, seed: number) => {
-    for (let x = 0; x < SW; x++) {
-      const h = base - Math.sin(x * 0.07 + seed) * amp - Math.sin(x * 0.19 + seed * 2) * amp * 0.4;
-      for (let y = Math.floor(h); y < SH; y++) p.set(x, y, shade(c, 1 + (hash(x, y, seed) - 0.5) * 0.1));
-    }
+  const hill = (base: number, amp: number, col: string, seed: number) => {
+    g.fillStyle = col;
+    g.beginPath(); g.moveTo(0, SH);
+    for (let x = 0; x <= SW; x += 0.5) g.lineTo(x, base - Math.sin(x * 0.07 + seed) * amp - Math.sin(x * 0.19 + seed * 2) * amp * 0.4);
+    g.lineTo(SW, SH); g.closePath(); g.fill();
     for (let i = 0; i < 9; i++) {
-      const tx = (hash(i, seed, 5) * SW) | 0, th = 8 + hash(i, seed, 6) * 9, ty = base - Math.sin(tx * 0.07 + seed) * amp + 2;
-      for (let j = 0; j < th; j++) { const hw = Math.floor((j / th) * 3.5); for (let k = -hw; k <= hw; k++) p.set(tx + k, ty - th + j, shade(c, 0.85 + ((j + k) & 1) * 0.08)); }
+      const tx = hash(i, seed, 5) * SW, th = 8 + hash(i, seed, 6) * 9, ty = base - Math.sin(tx * 0.07 + seed) * amp + 2;
+      g.beginPath(); g.moveTo(tx, ty - th);
+      for (let k = 1; k <= 3; k++) { const yy = ty - th + (th * k) / 3; g.lineTo(tx + 1.2 * k + 0.6, yy); g.lineTo(tx + 0.7 * k, yy - 0.4); }
+      g.lineTo(tx + 0.5, ty + 1); g.lineTo(tx - 0.5, ty + 1);
+      for (let k = 3; k >= 1; k--) { const yy = ty - th + (th * k) / 3; g.lineTo(tx - 0.7 * k, yy - 0.4); g.lineTo(tx - 1.2 * k - 0.6, yy); }
+      g.closePath(); g.fill();
     }
   };
-  hill(104, 4, hex('#2a2a5a'), 1);
-  hill(118, 5, hex('#1f2448'), 2);
-  hill(132, 3, hex('#141a34'), 3);
+  hill(104, 4, '#2a2a5a', 1);
+  hill(118, 5, '#1f2448', 2);
+  hill(132, 3, '#141a34', 3);
   // a warm window far off
-  p.set(16, 126, [255, 200, 110]); p.set(17, 126, [255, 200, 110]); p.set(16, 127, [230, 150, 70]); p.set(17, 127, [230, 150, 70]);
-  return (wallC = p.done());
+  const win = g.createRadialGradient(17, 127, 0.2, 17, 127, 3.2);
+  win.addColorStop(0, 'rgba(255,210,120,0.55)'); win.addColorStop(1, 'rgba(255,190,100,0)');
+  g.fillStyle = win; g.fillRect(13, 123, 8, 8);
+  g.fillStyle = '#ffcf78'; rr(g, 16.1, 126, 1.8, 1.8, 0.3); g.fill();
+  return (wallC = c);
 }
 
 // ------------------------------------------------------------------ the screen
 
-/** the screen is drawn at twice the art resolution (a phone's screen is finer than the world): native-size fonts */
-const S2 = 2;
-// [text15] the game's face at a phone's sizes (on the screen's 2x canvas): the clock and "Sleeping" extra-bold, app
-// labels and notifications in the body weight
-const SMALL = fontAt(10), BIG = fontAt(32, { caps: true }), MED = fontAt(20, { caps: true }), APP = fontAt(11.5, { weight: 700 });
+// [text15] the game's face at a phone's sizes (the clock and "Sleeping" extra-bold, app labels and notifications in the
+// body weight); sizes are given for a 2x screen and scaled to the screen's real resolution
+const F = (px: number, o?: Parameters<typeof fontAt>[1]) => fontAt((px * S2) / 2, o);
+const SMALL = F(10), BIG = F(32, { caps: true }), MED = F(20, { caps: true }), APP = F(11.5, { weight: 700 }), LABEL = F(9);
 const phoneFonts: Promise<void> = typeof document === 'undefined' ? Promise.resolve() : fontReady();
-const step = (t: number, a: number, d: number) => Math.max(0, Math.min(1, Math.floor(((t - a) / d) * 5) / 5));
+const step = (t: number, a: number, d: number) => Math.max(0, Math.min(1, (t - a) / d));
 const ease = (k: number) => 1 - (1 - k) ** 3;
 
 let scr2: HTMLCanvasElement | null = null;
@@ -183,12 +185,11 @@ export class PhoneScreen {
   constructor(public wake = '07:00', public hour12 = false, public now: () => Date = () => new Date()) {
     this.canvas.width = SW * S2; this.canvas.height = SH * S2;
     this.g = this.canvas.getContext('2d')!;
-    this.g.imageSmoothingEnabled = false;
     this.g.setTransform(S2, 0, 0, S2, 0, 0);
   }
   private time(d: Date) { const h = d.getHours(), m = d.getMinutes(); return this.hour12 ? `${((h + 11) % 12) + 1}:${String(m).padStart(2, '0')}` : `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`; }
   private wakeTxt() { const [h, m] = this.wake.split(':').map(Number); const d = new Date(); d.setHours(h, m); return this.time(d) + (this.hour12 ? (h < 12 ? ' am' : ' pm') : ''); }
-  /** text at the screen's full resolution (x, y in art px) */
+  /** text at the screen's full resolution (x, y in screen units) */
   private text(s: string, x: number, y: number, font: string, c: string, align: CanvasTextAlign = 'left', max = 0) {
     const g = this.g, a = g.globalAlpha;
     if (max) { const m = scratch().getContext('2d')!; m.font = font; while (s.length > 2 && m.measureText(s).width > max * S2) s = s.slice(0, -2) + '…'; }
@@ -199,20 +200,18 @@ export class PhoneScreen {
   }
   /** a frosted card (a notification, the banner, the shield) */
   private card(x: number, y: number, w: number, h: number, a = 0.9, tintC: RGB = [238, 236, 246]) {
-    const g = this.g, r = 3;
-    for (let j = 0; j < h; j++) {
-      const ins = Math.max(Px.ins(j, r), Px.ins(h - 1 - j, r));
-      g.fillStyle = css(j === 0 ? shade(tintC, 1.06) : j === h - 1 ? shade(tintC, 0.8) : tintC, a);
-      g.fillRect(x + ins, y + j, w - ins * 2, 1);
-    }
+    const g = this.g, f = g.createLinearGradient(0, y, 0, y + h);
+    f.addColorStop(0, css(shade(tintC, 1.05), a)); f.addColorStop(1, css(shade(tintC, 0.9), a));
+    rr(g, x, y, w, h, 3.4); g.fillStyle = f; g.fill();
+    g.strokeStyle = `rgba(255,255,255,${0.25 * a})`; g.lineWidth = 0.35; g.stroke();
   }
   draw(t: number) {
     const g = this.g, now = this.now();
     g.globalAlpha = 1;
     g.setTransform(S2, 0, 0, S2, 0, 0);
-    g.imageSmoothingEnabled = false;
+    g.imageSmoothingEnabled = true;
     g.clearRect(0, 0, SW, SH);
-    g.drawImage(wallpaper(), 0, 0);
+    g.drawImage(wallpaper(), 0, 0, SW, SH);
     const calm = t >= T.calm, home = t >= T.home && !calm;
     // the screen wakes up
     const wakeK = step(t, 0, 0.5);
@@ -221,11 +220,13 @@ export class PhoneScreen {
     if (!calm) {
       this.text(this.time(now), 5, 8, SMALL, '#f4f0ff');
       g.fillStyle = '#f4f0ff';
-      for (let i = 0; i < 4; i++) g.fillRect(46 + i * 2, 7 - i, 1, i + 1);
-      g.fillRect(55, 3, 8, 5); g.fillStyle = '#6ad86a'; g.fillRect(56, 4, 5, 3); g.fillStyle = '#f4f0ff'; g.fillRect(63, 4, 1, 3);
+      for (let i = 0; i < 4; i++) { rr(g, 45.6 + i * 2, 7.2 - i * 1.1, 1.2, 1.4 + i * 1.1, 0.3); g.fill(); }
+      g.strokeStyle = '#f4f0ff'; g.lineWidth = 0.45; rr(g, 55, 3.2, 7.6, 4.4, 1.1); g.stroke();
+      g.fillStyle = '#6ad86a'; rr(g, 56, 4.1, 4.6, 2.6, 0.6); g.fill();
+      g.fillStyle = '#f4f0ff'; rr(g, 62.9, 4.4, 0.9, 2, 0.4); g.fill();
     }
     // the punch-hole camera
-    g.fillStyle = '#05060a'; g.fillRect(32, 2, 4, 4); g.fillRect(33, 1, 2, 6); g.fillRect(31, 3, 6, 2);
+    disc(this.g, 34, 4, 2, '#05060a'); disc(this.g, 33.4, 3.4, 0.5, 'rgba(90,110,170,0.6)');
     if (!home && !calm) {
       // the lock screen: the time, the date
       g.globalAlpha = wakeK;
@@ -237,8 +238,8 @@ export class PhoneScreen {
       for (let i = 0; i < arrived; i++) {
         const age = t - T.notif[i], slot = arrived - 1 - i;
         if (slot > 2) continue;
-        const inK = ease(step(age, 0, 0.25));
-        const outK = t > T.sweep ? ease(step(t, T.sweep + (arrived - 1 - i) * 0.12, 0.25)) : 0;
+        const inK = ease(step(age, 0, 0.3));
+        const outK = t > T.sweep ? ease(step(t, T.sweep + (arrived - 1 - i) * 0.12, 0.3)) : 0;
         const y = 54 + slot * 21 - (1 - inK) * 18, x = 3 + outK * 70;
         const a = (slot === 2 ? 0.55 : 0.92) * inK;
         const n = NOTIFS[i], app = APPS.find((q) => q.id === n.app)!;
@@ -252,7 +253,7 @@ export class PhoneScreen {
       }
       // the bedtime banner drops in from the top
       if (t >= T.banner) {
-        const k = ease(step(t, T.banner, 0.25)), y = 10 - (1 - k) * 24;
+        const k = ease(step(t, T.banner, 0.3)), y = 10 - (1 - k) * 24;
         this.card(3, y, SW - 6, 20, 0.95, [42, 52, 110]);
         g.drawImage(icon(APPS[11]), 5, y + 3, 15, 15);
         this.text('Bedtime', 23, y + 9, SMALL, '#ffe8a0');
@@ -265,12 +266,12 @@ export class PhoneScreen {
         const a = APPS[i], cx = 6 + (i % 3) * 21, cy = 18 + Math.floor(i / 3) * 24;
         const li = this.lockOrder.indexOf(i), lt = li >= 0 ? T.lock0 + li * T.lockStep : Infinity;
         const locked = t >= lt;
-        const pop = step(t, T.home, 0.3);
+        const pop = ease(step(t, T.home, 0.35));
         g.globalAlpha = pop;
         g.drawImage(icon(a, locked), cx + 1, cy, 15, 15);
-        this.text(a.name.split(' ')[a.id === 'hollow' ? 1 : 0], cx + 8.5, cy + 20, fontAt(9), locked ? '#8a8aa0' : '#f0f0ff', 'center');
+        this.text(a.name.split(' ')[a.id === 'hollow' ? 1 : 0], cx + 8.5, cy + 20, LABEL, locked ? '#8a8aa0' : '#f0f0ff', 'center');
         if (locked) {
-          const k = step(t, lt, 0.18), drop = (1 - k) * -8 + (k >= 1 ? 0 : Math.sin(k * 3) * 1);
+          const k = step(t, lt, 0.22), drop = (1 - ease(k)) * -8;
           g.globalAlpha = Math.min(1, k * 2);
           g.drawImage(padlock(), cx + 10, cy + 8 + drop, 7, 9);
         }
@@ -278,15 +279,19 @@ export class PhoneScreen {
       }
       // the shield
       if (t >= T.shield) {
-        const k = ease(step(t, T.shield, 0.3));
+        const k = ease(step(t, T.shield, 0.35));
         g.fillStyle = `rgba(6,8,24,${0.55 * k})`; g.fillRect(0, 0, SW, SH);
         const y = 40 + (1 - k) * 20;
         g.globalAlpha = k;
         this.card(4, y, SW - 8, 64, 0.97, [30, 40, 92]);
-        // a pixel shield with the moon and a padlock
-        const sx = SW / 2 - 7, sy = y + 5;
-        for (let j = 0; j < 16; j++) { const hw = j < 9 ? 7 : Math.max(0, 7 - (j - 8) * 1); for (let i = -hw; i < hw; i++) { g.fillStyle = Math.abs(i + 0.5) > hw - 1.5 || j === 0 ? '#c89a3a' : j < 8 ? '#3a5ab8' : '#2a4aa0'; g.fillRect(sx + 7 + i, sy + j, 1, 1); } }
-        g.drawImage(padlock(), sx + 4, sy + 4, 7, 9);
+        // a gilt-edged shield with a padlock
+        const sx = SW / 2, sy = y + 5;
+        g.beginPath(); g.moveTo(sx - 7, sy); g.lineTo(sx + 7, sy); g.lineTo(sx + 7, sy + 8); g.quadraticCurveTo(sx + 7, sy + 13.5, sx, sy + 16.5); g.quadraticCurveTo(sx - 7, sy + 13.5, sx - 7, sy + 8); g.closePath();
+        const sf = g.createLinearGradient(sx - 7, sy, sx + 7, sy + 16);
+        sf.addColorStop(0, '#4a6ad0'); sf.addColorStop(1, '#22408e');
+        g.fillStyle = sf; g.fill();
+        g.strokeStyle = '#d8aa48'; g.lineWidth = 1.1; g.stroke();
+        g.drawImage(padlock(), sx - 3.5, sy + 3.6, 7, 9);
         this.text('Hoot Hollow', SW / 2, y + 30, APP, '#ffe8a0', 'center');
         this.text('is keeping', SW / 2, y + 38, APP, '#f0f0ff', 'center');
         this.text('you asleep', SW / 2, y + 46, APP, '#f0f0ff', 'center');
@@ -296,29 +301,37 @@ export class PhoneScreen {
     }
     if (calm) {
       // calm and dim: a sleeping screen until the morning
-      const k = step(t, T.calm, 0.6);
+      const k = step(t, T.calm, 0.8);
       g.fillStyle = `rgba(4,5,16,${0.35 + k * 0.35})`; g.fillRect(0, 0, SW, SH);
       g.globalAlpha = 0.55 + (1 - k) * 0.3;
       this.text(this.time(now), SW / 2, 34, BIG, '#c8c0e8', 'center');
       this.text('Sleeping', SW / 2, 56, MED, '#a8a0d8', 'center');
       this.text(`until ${this.wakeTxt()}`, SW / 2, 66, SMALL, '#8a84c0', 'center');
-      // [ui10] a candle on a brass dish, its flame glowing softly (no moon emblem)
-      for (let yy = 80; yy < 112; yy++) for (let xx = 18; xx < 50; xx++) {
-        const fd = Math.hypot((xx - 33) * 1.6, yy - 88);
-        if (yy >= 108 && yy < 110 && xx >= 26 && xx < 41) { g.fillStyle = yy === 108 ? '#e0b860' : '#8a6420'; g.fillRect(xx, yy, 1, 1); }
-        else if (yy >= 93 && yy < 108 && xx >= 30 && xx < 37) { g.fillStyle = xx === 30 ? '#c8a878' : xx >= 35 ? '#b89060' : '#f0e0b8'; g.fillRect(xx, yy, 1, 1); }
-        else if (yy >= 91 && yy < 93 && xx === 33) { g.fillStyle = '#2a1a10'; g.fillRect(xx, yy, 1, 1); }
-        else if (fd < 4.2 && yy < 92) { g.fillStyle = fd < 2.2 ? '#fff4c8' : '#f4b04a'; g.fillRect(xx, yy, 1, 1); }
-        else if (fd < 14 && bayer(xx, yy) < (14 - fd) / 16) { g.fillStyle = 'rgba(240,190,110,0.3)'; g.fillRect(xx, yy, 1, 1); }
-      }
-      const zz = (t * 1.2) % 1;
+      // [ui10] a candle on a brass dish, its flame glowing softly
+      const fl = 1 + Math.sin(t * 9) * 0.04 + Math.sin(t * 13.7) * 0.03;
+      const glow = g.createRadialGradient(33.5, 88, 1, 33.5, 90, 15);
+      glow.addColorStop(0, 'rgba(250,200,120,0.4)'); glow.addColorStop(1, 'rgba(250,190,110,0)');
+      g.fillStyle = glow; g.fillRect(17, 72, 34, 36);
+      const dish = g.createLinearGradient(0, 107, 0, 111);
+      dish.addColorStop(0, '#f0cc72'); dish.addColorStop(1, '#8a6420');
+      g.fillStyle = dish; g.beginPath(); g.ellipse(33.5, 108.6, 8.5, 1.8, 0, 0, Math.PI * 2); g.fill();
+      const wax = g.createLinearGradient(30, 0, 37, 0);
+      wax.addColorStop(0, '#d8c09a'); wax.addColorStop(0.35, '#f6ead0'); wax.addColorStop(1, '#bfa27a');
+      g.fillStyle = wax; rr(g, 30.2, 93, 6.6, 15.4, 1); g.fill();
+      g.strokeStyle = '#2a1a10'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(33.5, 93); g.lineTo(33.5, 91.2); g.stroke();
+      const fg = g.createRadialGradient(33.5, 89.6, 0.2, 33.5, 89, 3.4 * fl);
+      fg.addColorStop(0, '#fff8d8'); fg.addColorStop(0.45, '#ffd27a'); fg.addColorStop(1, 'rgba(244,150,60,0)');
+      g.fillStyle = fg; g.beginPath(); g.moveTo(33.5, 85.2 - fl); g.quadraticCurveTo(36, 89.4, 33.5, 91.4); g.quadraticCurveTo(31, 89.4, 33.5, 85.2 - fl); g.fill();
+      const zz = (t * 0.6) % 1;
+      g.globalAlpha *= 1 - zz * 0.8;
       this.text('z', 46 + zz * 4, 92 - zz * 8, SMALL, '#c8c0f0');
       this.text('z', 52 + zz * 3, 86 - zz * 6, MED, '#c8c0f0');
       g.globalAlpha = 1;
     }
     // the glass: a faint diagonal glint
-    g.fillStyle = 'rgba(255,255,255,0.05)';
-    for (let i = 0; i < 26; i++) g.fillRect(SW - 22 - i, i * 2, 6, 2);
+    const glint = g.createLinearGradient(SW - 30, 0, SW, 30);
+    glint.addColorStop(0, 'rgba(255,255,255,0)'); glint.addColorStop(0.5, 'rgba(255,255,255,0.06)'); glint.addColorStop(1, 'rgba(255,255,255,0)');
+    g.fillStyle = glint; g.fillRect(SW - 40, 0, 40, 60);
     g.globalAlpha = 1;
   }
 }
@@ -381,7 +394,6 @@ export function FakePhone(p: { k?: number; wake: string; hour12: boolean; loop?:
     if (!c || !el) return undefined;
     const scr = new PhoneScreen(p.wake, p.hour12);
     const g = c.getContext('2d')!;
-    g.imageSmoothingEnabled = false;
     let raf = 0, t0 = performance.now() - (p.start ?? 0) * 1000, last = -1, alive = true, ended = false;
     const cues = [...T.notif.map((x) => ({ t: x, id: 'notify_soft', v: 0.25, buzz: true })), { t: T.banner, id: 'notify_reminder', v: 0.3, buzz: true },
       ...APPS.filter((a) => a.lock).map((_, i) => ({ t: T.lock0 + i * T.lockStep, id: 'place_metal', v: 0.18, buzz: false })), { t: T.shield, id: 'sparkle', v: 0.3, buzz: false }, { t: T.calm, id: 'breath_out', v: 0.2, buzz: false }];
@@ -396,10 +408,10 @@ export function FakePhone(p: { k?: number; wake: string; hour12: boolean; loop?:
         if (o.loop !== false) { t0 = now; t = 0; last = -1; }
         else { t = FILM - 0.01; if (!ended) { ended = true; o.onDone?.(); } }
       }
-      // twelve frames a second: a stepped, pixel-art pace
-      const f = Math.floor(t * 12);
+      // thirty frames a second: smooth, without repainting faster than the film needs
+      const f = Math.floor(t * 30);
       if (f === last && ready) return;
-      if (o.paused == null) for (const q of cues) if (q.t > last / 12 && q.t <= t) {
+      if (o.paused == null) for (const q of cues) if (q.t > last / 30 && q.t <= t) {
         if (o.sound) try { sound.play(q.id, { volume: q.v, gap: 60 }); } catch { /* */ }
         if (q.buzz) { el.classList.remove('buzz'); void el.offsetWidth; el.classList.add('buzz'); }
       }
@@ -427,7 +439,7 @@ export function FakePhone(p: { k?: number; wake: string; hour12: boolean; loop?:
 export function PhoneLockSheet(p: { wake: string; hour12: boolean; onDone: () => void; onClose: () => void }) {
   injectCSS();
   const [end, setEnd] = useState(false);
-  const k = innerHeight >= 700 && innerWidth >= 300 ? 3 : innerHeight >= 480 ? 2 : 1; // whole pixels only
+  const k = Math.max(1.4, Math.min(3.2, (innerHeight - 260) / 160, (innerWidth - 32) / 80)); // the phone as big as the screen allows
   const [h, m] = p.wake.split(':').map(Number);
   const wake = p.hour12 ? ((h + 11) % 12) + 1 + ':' + String(m).padStart(2, '0') + (h < 12 ? ' am' : ' pm') : p.wake;
   return (

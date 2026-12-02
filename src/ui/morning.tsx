@@ -30,7 +30,9 @@ import { flyReward } from './fx.tsx';
 import { voice, type Tts } from './voice.ts';
 import { playArrival } from '../world/cinematics.ts';
 import { playCine } from '../world/cine/play.ts'; // [cine18]
-import { GIFT_LOOK, present, sack, stickerURL } from './px/sleepprops.ts';
+import { GIFT_LOOK, present, sack } from './px/sleepprops.ts';
+/** [polish] the streak strip's marks are the realistic icons, not pixel stickers */
+const STICKER_ICON: Record<string, string> = { gold: 'star', moon: 'moon', cloud: 'zzz', rain: 'rain' };
 import { injectSleepFrames, PaintCanvas, Paper } from './sleepkit.tsx';
 import { paintPresent } from './real/present.ts';
 import { uiBurst } from './chrome/uifx.ts';
@@ -407,7 +409,7 @@ function Haul(p: { finds: Find[]; night: SleepSession; onReport: () => void; onC
             {strip.map((x) => (
               <span class={'hs-day' + (x.k === dayKey() ? ' today' : '')}>
                 <small>{x.d.toLocaleDateString([], { weekday: 'narrow' })}</small>
-                {x.n ? <img src={stickerURL(stickerFor(x.n.report!.score), 2)} alt="" /> : <i />}
+                {x.n ? <Px name={STICKER_ICON[stickerFor(x.n.report!.score)]} size={34} /> : <i />}
               </span>
             ))}
           </div>
