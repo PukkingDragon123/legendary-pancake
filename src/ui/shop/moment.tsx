@@ -13,6 +13,8 @@ import { frameAt } from '../px/anim.ts';
 import { iconSrc } from '../chrome/iconset.ts';
 import { injectLodgeCSS } from './art.js';
 import './shop.css';
+import { sceneRef } from '../state.ts';
+import { playCine } from '../../world/cine/play.ts'; // [cine18]
 
 const dpr = () => Math.min(4, Math.max(1, Math.round(devicePixelRatio || 1)));
 const fmt = (n: number) => n.toLocaleString('en-US');
@@ -64,6 +66,13 @@ let mid = 0;
  * into the HUD counter. `n` is the amount gained.
  */
 export function rewardMoment(kind: 'coin' | 'gem', n: number, title?: string) {
+  // [cine18] a 3D gift: the present opens and the acorns or moon gems rise out of the light
+  const sc = sceneRef.current;
+  if (sc) {
+    void playCine(sc, 'gift', { tone: 'kraft', reward: kind === 'gem' ? { kind: 'gems', id: 'gems', n } : { kind: n >= 400 ? 'sack' : 'coins', id: 'acorns', n }, card: { kicker: title ?? 'A present', tone: '#ffd36b', title: `+${fmt(n)} ${kind === 'gem' ? 'moon gems' : 'acorns'}`, actions: [{ label: 'Lovely!', tone: 'gold' }] } })
+      .then(() => flyReward(kind, n, { x: innerWidth / 2, y: innerHeight * 0.45 }));
+    return;
+  }
   ensureHost();
   moments.value = [...moments.value, { id: ++mid, kind, n, title }];
 }

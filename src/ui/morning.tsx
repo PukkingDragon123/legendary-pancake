@@ -29,6 +29,7 @@ import { progress } from '../game/quests.ts';
 import { flyReward } from './fx.tsx';
 import { voice, type Tts } from './voice.ts';
 import { playArrival } from '../world/cinematics.ts';
+import { playCine } from '../world/cine/play.ts'; // [cine18]
 import { GIFT_LOOK, present, sack, stickerURL } from './px/sleepprops.ts';
 import { injectSleepFrames, PaintCanvas, Paper } from './sleepkit.tsx';
 import { paintPresent } from './real/present.ts';
@@ -253,6 +254,13 @@ export function Morning() {
   const boxCentre = () => { const r = boxRef.current?.getBoundingClientRect(); return r ? { x: r.left + r.width / 2, y: r.top + r.height * 0.55 } : { x: innerWidth / 2, y: innerHeight / 2 }; };
   const unwrap = () => {
     if (!f || stage > 0) return;
+    // [cine18] the full 3D gift cinematic (box, bow, lid, light, the real model rising); the card comes after it
+    if (sceneRef.current) {
+      setStage(3); setStageT(1);
+      const kind = f.kind === 'palette' ? 'palette' : f.kind;
+      void playCine(sceneRef.current, 'gift', { tone: f.rarity, light: 'dawn', reward: { kind, id: f.id }, card: { kicker: f.dupe ? 'Another one!' : RARITY_NAME[f.rarity], tone: RARITY_COLOR[f.rarity], title: findName(f), actions: [{ label: 'Lovely!', tone: 'gold' }] } }).then(() => setStage(4));
+      return;
+    }
     sound.play('fabric', { volume: 0.6 });
     animStage(1, 380, () => {
       sound.play('paper_flip', { volume: 0.7, rate: 0.8 });
