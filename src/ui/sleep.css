@@ -122,8 +122,9 @@
 .dawn > * { position: relative; }
 .dawn-sign { padding: 2px 18px 6px; animation: drop 0.7s var(--pop) both; }
 .dawn-sign h1 { color: #eee9de; text-shadow: 1px 3px 4.5px #312821; font-size: var(--t2); }
-.dawn-scene { display: flex; align-items: flex-end; justify-content: center; gap: 0; margin-top: 6px; }
-.wake-pip { margin-left: -30px; filter: drop-shadow(0 4px 0 rgba(44, 36, 29, 0.4)); }
+.dawn-scene { display: flex; align-items: flex-end; justify-content: center; gap: 0; margin-top: auto; }
+.wake-pip { display: block; width: 156px; height: 156px; margin-left: -40px; margin-bottom: -6px; filter: drop-shadow(0 6px 8px rgba(28, 20, 16, 0.4)); }
+.wake-pip img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .dawn-sub { font-size: var(--t1); color: #f8f1e7; text-shadow: 1px 2px 3.6px #3d2c24; text-align: center; max-width: 340px; }
 .dawn-foot { margin-top: auto; width: min(460px, 100%); display: flex; flex-direction: column; gap: 14px; align-items: stretch; }
 .dawn-snooze { align-self: center; height: 52px; padding: 0 14px; }

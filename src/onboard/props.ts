@@ -971,7 +971,7 @@ export function celestial(kind: 'sun' | 'moon' | 'dial'): Prop {
   return { obj: o, tick: (tt) => { face.rotation.y = Math.sin(tt * 0.8) * 0.12; } };
 }
 
-// ------------------------------------------------------------------ [dialog10] clocks: a twin-bell alarm clock and a pocket watch
+// ------------------------------------------------------------------ [dialog10] clocks: a pocket watch (the alarm clock is src/gfx/alarmclock.ts)
 
 /** a clock dial painted smooth at high resolution: enamel, minute track, numerals in the game's face, a maker's name */
 function dialTex(o: { face: string; ink: string; accent: string; numerals: 'arabic' | 'roman'; maker: string; sub?: boolean }): THREE.CanvasTexture {
@@ -1025,81 +1025,6 @@ function hand(len: number, w: number, m: THREE.Material, tail = 0.22): THREE.Mes
   s.closePath();
   const boss = new THREE.Shape(); boss.absarc(0, 0, w * 1.3, 0, Math.PI * 2, false);
   return new THREE.Mesh(new THREE.ExtrudeGeometry([s, boss], { depth: w * 0.25, bevelEnabled: false, curveSegments: 8 }), m);
-}
-const nowMin = () => { const d = new Date(); return d.getHours() * 60 + d.getMinutes() + d.getSeconds() / 60; };
-
-/** A twin-bell alarm clock in mint enamel and brass, its hands at `at()` (minutes), ringing now and then. */
-export function alarmClock(at: () => number = nowMin): Prop {
-  const o = new THREE.Group(), body = new THREE.Group();
-  o.add(body);
-  const R = 0.05, D = 0.034, cy = R + 0.012;
-  const enamel = std({ color: 0x8fd0b6, roughness: 0.32, metalness: 0.05 });
-  const brass = std({ color: 0xd9a64a, metalness: 0.9, roughness: 0.28 });
-  const steel = std({ color: 0x2a2422, metalness: 0.6, roughness: 0.35 });
-  const bellM = std({ color: 0xe2b458, metalness: 0.95, roughness: 0.2, side: THREE.DoubleSide });
-  // the drum, its axis toward the viewer
-  const drum = mesh(turn([[0, -D / 2], [R - 0.003, -D / 2], [R, -D / 2 + 0.003], [R + 0.0015, 0], [R, D / 2 - 0.003], [R - 0.003, D / 2], [0, D / 2]], 48).g, enamel);
-  drum.rotation.x = Math.PI / 2;
-  // the bezel and the dial under a domed glass
-  const bezel = mesh(new THREE.TorusGeometry(R - 0.002, 0.0042, 12, 64), brass);
-  bezel.position.z = D / 2;
-  const face = mesh(new THREE.CircleGeometry(R - 0.004, 64), std({ map: dialTex({ face: '#fbf4e2', ink: '#241a16', accent: '#b0302c', numerals: 'arabic', maker: 'HOLLOW & CO.' }), roughness: 0.5 }));
-  face.position.z = D / 2 + 0.0006;
-  const glass = mesh(new THREE.SphereGeometry(R * 1.6, 48, 12, 0, Math.PI * 2, 0, 0.6), new THREE.MeshPhysicalMaterial({ color: 0xffffff, roughness: 0.03, transparent: true, opacity: 0.12, depthWrite: false, envMapIntensity: 1.2 }), false);
-  glass.rotation.x = Math.PI / 2; glass.position.z = D / 2 - R * 1.6 * Math.cos(0.6) + 0.004;
-  const hands = new THREE.Group();
-  hands.position.z = D / 2 + 0.0008;
-  const hr = hand(R * 0.5, 0.0042, steel), mn = hand(R * 0.74, 0.0034, steel), al = hand(R * 0.32, 0.0026, brass, 0.1);
-  hr.position.z = 0.0006; mn.position.z = 0.0018; al.position.z = 0.0001;
-  const cap = mesh(new THREE.CylinderGeometry(0.0026, 0.0026, 0.004, 16), brass); cap.rotation.x = Math.PI / 2; cap.position.z = 0.003;
-  hands.add(al, hr, mn, cap);
-  body.add(drum, bezel, face, hands, glass);
-  body.position.y = cy;
-  // bells on curved posts, the hammer between them, the carrying handle, two ball feet, the winding key behind
-  const bells: THREE.Object3D[] = [];
-  for (const s of [-1, 1]) {
-    const arm = new THREE.Group();
-    arm.position.set(0, cy, -0.004); arm.rotation.z = -s * 0.68;
-    const post = mesh(new THREE.CylinderGeometry(0.0022, 0.0022, R + 0.012, 8), brass); post.position.y = (R + 0.012) / 2;
-    const bell = mesh(new THREE.SphereGeometry(0.024, 32, 12, 0, Math.PI * 2, 0, Math.PI / 2), bellM);
-    bell.position.y = R + 0.012;
-    const knob = mesh(new THREE.SphereGeometry(0.004, 12, 8), brass); knob.position.y = R + 0.012 + 0.024;
-    arm.add(post, bell, knob);
-    o.add(arm); bells.push(bell);
-    const foot = mesh(new THREE.SphereGeometry(0.007, 16, 12), brass);
-    foot.position.set(s * Math.sin(0.62) * (R + 0.002), cy - Math.cos(0.62) * (R + 0.002), 0);
-    o.add(foot);
-    const leg = mesh(new THREE.CylinderGeometry(0.0028, 0.0028, 0.012, 8), brass);
-    leg.position.set(s * Math.sin(0.62) * (R - 0.004), cy - Math.cos(0.62) * (R - 0.004), 0); leg.rotation.z = s * 0.62;
-    o.add(leg);
-  }
-  const hammer = new THREE.Group();
-  hammer.position.set(0, cy + R, -0.006);
-  const rod = mesh(new THREE.CylinderGeometry(0.0015, 0.0015, 0.022, 8), steel); rod.position.y = 0.011;
-  const ball = mesh(new THREE.SphereGeometry(0.0045, 12, 8), brass); ball.position.y = 0.022;
-  hammer.add(rod, ball);
-  const handleArc = mesh(new THREE.TorusGeometry(0.03, 0.0026, 10, 32, Math.PI), brass);
-  handleArc.position.set(0, cy + R - 0.004, -0.014); handleArc.rotation.y = Math.PI / 2;
-  const key = mesh(new RoundedBoxGeometry(0.022, 0.014, 0.003, 2, 0.002), brass); key.position.set(0, cy, -D / 2 - 0.008);
-  o.add(hammer, handleArc, key);
-  const place = () => {
-    const m = ((at() % 720) + 720) % 720;
-    hr.rotation.z = -(m / 720) * Math.PI * 2; mn.rotation.z = -((m % 60) / 60) * Math.PI * 2;
-    al.rotation.z = -(((at() - 2) % 720) / 720) * Math.PI * 2;
-  };
-  place();
-  return {
-    obj: o,
-    tick: (t) => {
-      place();
-      // it rings for a moment every few seconds: the hammer drums, the bells shiver, the clock hops on its feet
-      const ring = t % 3.4 < 0.7;
-      hammer.rotation.z = ring ? Math.sin(t * 70) * 0.55 : 0;
-      body.position.x = ring ? Math.sin(t * 61) * 0.0012 : 0;
-      o.rotation.z = ring ? Math.sin(t * 47) * 0.02 : 0;
-      for (const b of bells) b.rotation.y = ring ? Math.sin(t * 90) * 0.1 : 0;
-    },
-  };
 }
 
 /** A gold pocket watch lying face up on its chain, keeping the real time. */

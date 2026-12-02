@@ -4,7 +4,7 @@
 // tool tiles, a hemp rope and a brass chain (tiling), soft contact shadows, a bulldog clip and a clipboard clip,
 // a damask wallpaper tile; the nightstand props (a beeswax candle in a brass chamberstick, a stoneware mug with
 // steam, a phone), the burlap gift sack; and the 2D stand-ins of the three main objects (oil lamp, twin-bell
-// alarm clock, leather journal) shown only when the live 3D shelf can't run.
+// alarm clock (now src/ui/alarmart.ts), leather journal) shown only when the live 3D shelf can't run.
 //
 // Sizes are CSS px; `zoom` is how much larger the HUD is drawn on big screens (1 phones, 1.5 desktops).
 import {
@@ -441,61 +441,6 @@ export function lampHalo(k = 2, _res = 1, strength = 1): string {
     g.fillStyle = gr; g.fillRect(0, 0, 52, 54);
     return c.toDataURL('image/png');
   });
-}
-
-/** Geometry of the twin-bell alarm clock, in units. */
-export const ALARM = { W: 52, H: 54, cx: 26, cy: 30, dial: 12.6 };
-/**
- * A brass twin-bell alarm clock with a cream enamel dial (numerals, minute ticks), units per ALARM; `k` device px
- * per unit. `ringF` 1/2 tilts the bells (ringing frames).
- */
-export function alarmClock(k = 2, _res = 1, ringF = 0): string {
-  return cached(`alarm2:${k}:${ringF}`, () => {
-    const { W, H, cx, cy, dial } = ALARM, r = new Real(W, H, k, 0), brass = metal(GOLD, { polish: 0.8 });
-    const tilt = ringF === 1 ? -1.2 : ringF === 2 ? 1.2 : 0;
-    // feet and hammer
-    r.part(segment(cx - 9, cy + 13, cx - 13, cy + 20, 1.6), 3, brass);
-    r.part(segment(cx + 9, cy + 13, cx + 13, cy + 20, 1.6), 3, brass);
-    r.part(segment(cx, cy - 15, cx + tilt * 2, cy - 19.5, 0.9), 6, brass);
-    // bells
-    for (const s of [-1, 1]) {
-      const bx = cx + s * 11 + tilt, by = cy - 14;
-      r.part(ellipse(bx, by, 8.5, 6.4), dome(bx, by + 1, 8.5, 7, 6, 2), brass);
-      r.part(circle(bx, by - 6, 1.4), dome(bx, by - 6, 1.4, 1.4, 1, 7), brass);
-    }
-    // body and bezel
-    r.part(circle(cx, cy, dial + 4), rim(4, 5, 4), brass);
-    r.part(circle(cx, cy, dial + 0.4), (x, y) => 7 - dome(cx, cy, dial, dial, 0.8)(x, y, 0) * 0.2, { alb: (x, y) => mix(hex('#fbf3df'), hex('#ead9b4'), clamp(Math.hypot(x - cx + 3, y - cy + 3) / (dial * 1.6))) as RGB, spec: 0.3, shin: 30 });
-    // minute ticks and hour marks
-    for (let i = 0; i < 60; i++) {
-      const a = (i / 60) * Math.PI * 2, big = i % 5 === 0, r0 = dial - (big ? 2.6 : 1.4), r1 = dial - 0.7;
-      r.paint(segment(cx + Math.sin(a) * r0, cy - Math.cos(a) * r0, cx + Math.sin(a) * r1, cy - Math.cos(a) * r1, big ? 0.42 : 0.16), matte('#2a1e14'));
-    }
-    return r.url({ shadow: { dy: 1.5, blur: 2, a: 0.35 } });
-  });
-}
-/** Draw the alarm clock's hands (blued hour and minute, a red seconds hand, the gold alarm hand) and the glass glint. */
-export function alarmHands(g: CanvasRenderingContext2D, k: number, _res: number, d: Date, wake?: number) {
-  const { cx, cy, dial } = ALARM;
-  g.save();
-  g.scale(k, k);
-  g.lineCap = 'round';
-  const hand = (ang: number, len: number, w: number, col: string, tail = 2) => {
-    g.strokeStyle = col; g.lineWidth = w;
-    g.beginPath(); g.moveTo(cx - Math.sin(ang) * tail, cy + Math.cos(ang) * tail); g.lineTo(cx + Math.sin(ang) * len, cy - Math.cos(ang) * len); g.stroke();
-  };
-  g.shadowColor = 'rgba(20,10,4,.35)'; g.shadowBlur = 0.8 * k; g.shadowOffsetY = 0.5 * k;
-  const h = d.getHours() % 12, m = d.getMinutes(), s = d.getSeconds();
-  if (wake !== undefined) hand(((wake % 720) / 720) * Math.PI * 2, dial - 3.4, 1.0, '#d9a32c', 0);
-  hand(((h * 60 + m) / 720) * Math.PI * 2, dial * 0.52, 1.5, '#1d2a4a');
-  hand(((m * 60 + s) / 3600) * Math.PI * 2, dial * 0.8, 1.1, '#1d2a4a');
-  hand((s / 60) * Math.PI * 2, dial * 0.86, 0.45, '#b8322e', 3);
-  g.shadowColor = 'transparent';
-  g.fillStyle = '#c8962e'; g.beginPath(); g.arc(cx, cy, 1.2, 0, Math.PI * 2); g.fill();
-  const gl = g.createLinearGradient(cx - dial, cy - dial, cx + dial * 0.2, cy + dial * 0.2);
-  gl.addColorStop(0, 'rgba(255,255,255,.35)'); gl.addColorStop(0.5, 'rgba(255,255,255,.06)'); gl.addColorStop(0.51, 'rgba(255,255,255,0)');
-  g.fillStyle = gl; g.beginPath(); g.arc(cx, cy, dial, 0, Math.PI * 2); g.fill();
-  g.restore();
 }
 
 /** The leather journal: oxblood leather over boards, a tooled gilt frame, page block; `open` 0..1 swings the cover. 52 x 54 units. */

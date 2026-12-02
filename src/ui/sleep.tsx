@@ -14,7 +14,7 @@ import { Px } from './icons.tsx';
 import { fmtDur, fmtTime, SlideToConfirm, tap, useTick } from './kit.tsx';
 import { Art, dtone, hash, tone } from './px/sleepart.ts';
 import { moon, moonPhase, nest } from './px/sleepprops.ts';
-import { PipPix } from './pippix.tsx';
+import { useOwlIcon } from './portraits.ts';
 import { ArtCanvas, HoldButton, injectSleepFrames, nowT, Paper } from './sleepkit.tsx';
 import { breathing, panel, sceneRef } from './state.ts';
 import { TalkText } from './talkview.tsx'; // [dialog10] the captions type on like a voice
@@ -370,8 +370,9 @@ function PhoneLock() {
 // ------------------------------------------------------------------ the alarm
 
 function WakingPip() {
-  // a render of the 3D Pip, in art pixels, stretching awake (CSS steps)
-  return <span class="wake-pip"><PipPix n={46} size={184} shot="full" label="Your owl waking up" /></span>;
+  // [alarm2] a smooth render of the 3D owl at full resolution (no longer resampled to 46 blurry art pixels)
+  const url = useOwlIcon(save.value.look, 'full');
+  return <span class="wake-pip" role="img" aria-label="Your owl waking up">{url && <img src={url} alt="" draggable={false} />}</span>;
 }
 
 export function AlarmOverlay() {

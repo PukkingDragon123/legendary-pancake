@@ -15,6 +15,7 @@
 //                                     public/img/ui3d-shelf.webp (a tools script writes them)
 import * as THREE from 'three';
 import { instanceGLB } from '../gfx/glb.ts';
+import { alarmClockModel } from '../gfx/alarmclock.ts';
 import { fbm, hash as h2, hex, type RGB } from '../ui/px/relief.ts';
 import { bark, cloth, cloudTex, enamel, fitUV, flame, gem, glass, keepUV, leafTex, leather, metal, paper, scales, setSwatch, stone, swatchAt, SWATCHES, water, wax, wood, type Painted, type Swatch } from '../ui/chrome/paint3d.ts';
 import {
@@ -958,7 +959,8 @@ const ICONS: Record<string, Spec> = {
   zzz: { make: () => { const Z = (s: number) => strokePts([[-0.45 * s, 0.4 * s], [0.42 * s, 0.4 * s], [-0.42 * s, -0.4 * s], [0.45 * s, -0.4 * s]], 0.17 * s, 6); const m = glaze(0x4a8ac4), r = C.silver(); return grp(at(jewel(Z(0.92), m, { rimM: r, rim: 0.05 }), -0.52, -0.48, 0), at(jewel(Z(0.64), m, { rimM: r, rim: 0.04 }), 0.2, 0.18, 0), at(jewel(Z(0.44), m, { rimM: r, rim: 0.035 }), 0.74, 0.72, 0)); }, yaw: 0.26, pitch: 0.2 },
   bolt: { make: () => jewel(roundPoly([[0.15, 0.95], [-0.55, -0.1], [-0.05, -0.1], [-0.25, -0.95], [0.55, 0.15], [0.05, 0.15]], 0.04), M(0xf0b632, { rough: 0.26, tex: 'plain', glow: 0.1 }), { rimM: M(0xb87a26, { metal: 0.6, rough: 0.35, tex: null }) }), yaw: 0.28, pitch: 0.26 },
   ice_flake: { make: () => { const ice = M(0x9ad2ee, { rough: 0.18, metal: 0.1, env: 1.2, tex: 'glass' }), g = grp(jewel(circlePts(0.16, 6), ice, { rim: 0, depth: 0.08, bevel: 0.05 })); for (let i = 0; i < 6; i++) { const a = (i / 6) * Math.PI * 2 + Math.PI / 2, c = Math.cos(a), s = Math.sin(a); g.add(strokeMesh([[c * 0.1, s * 0.1], [c * 0.92, s * 0.92]], 0.1, ice, 0.08, 0.035)); for (const fr of [0.48, 0.72]) { const px = c * fr, py = s * fr, l = fr < 0.6 ? 0.24 : 0.17; for (const sg of [-1, 1]) g.add(strokeMesh([[px, py], [px + Math.cos(a + sg * 0.75) * l, py + Math.sin(a + sg * 0.75) * l]], 0.08, ice, 0.07, 0.03)); } } return g; }, yaw: 0.24, pitch: 0.24 },
-  alarm: { make: () => { const c = cuckooClock(); simpleDial(c.root); boldHands(c); setClockHands(c, new Date(2024, 0, 1, 7, 0, 0)); c.door.rotation.y = -2.1; c.owl.position.set(0, c.owl.position.y - 0.05, 0.5); c.owl.rotation.x = 0.2; c.owl.scale.setScalar(2.4); return c.root; }, yaw: 0.26, pitch: 0.12 },
+  // [alarm2] the real worn aqua twin-bell alarm clock (src/gfx/alarmclock.ts, Poly Haven, CC0) at ten past ten, its red alarm hand at seven
+  alarm: { make: async () => { const m = await alarmClockModel(); m.set(10 * 60 + 10, 7 * 60); for (const g of m.glass) g.removeFromParent(); m.root.userData.glb = true; return m.root; }, yaw: 0.3, pitch: 0.14 }, // (no glass: the bake's passes would read it as a dark lid)
   clock: { make: () => { const c = cuckooClock(); simpleDial(c.root); boldHands(c); setClockHands(c, new Date(2024, 0, 1, 10, 10, 0)); c.pendulum.rotation.z = 0.2; return c.root; }, yaw: 0.22, pitch: 0.1 },
   hourglass: {
     make: () => { const cap = (y: number, flip: number) => at(lathe(smoothProfile([[0, 0], [0.6, 0], [0.64, 0.05], [0.6, 0.1], [0.5, 0.12], [0, 0.12]], 2), C.wood(), 32), 0, y, 0, flip ? Math.PI : 0);
@@ -1628,7 +1630,8 @@ async function bake() {
     w.__done = true;
     return;
   }
-  if (only) { w.__done = true; return; }
+  // [alarm2] ?only=...: each baked icon's drawing as a PNG (window.__cells), to patch into the atlas cell by cell
+  if (only) { (w as unknown as { __cells: Record<string, string> }).__cells = Object.fromEntries(Object.entries(icons).map(([n, i]) => [n, artCanvas(cells[i].hd).toDataURL('image/png')])); w.__done = true; return; }
   // the icons' atlas: the 256 px drawings, 16 to a row
   const AW = 4096, grids = {} as Record<SizeName, [number, number, number]>;
   let y = 0;
