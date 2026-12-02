@@ -1043,6 +1043,14 @@ export class Scene {
     const g = this.goal(); this.cur.yaw = g.yaw; this.cur.pitch = g.pitch; this.cur.dist = g.dist; this.cur.target.copy(g.target);
   }
 
+  /** [polish] Cut straight to the view's resting shot, lens and framing shift included (no dolly through the walls):
+   * for a change of place hidden behind a fade, e.g. the room to the breathing clearing and back. */
+  cutCamera() {
+    this.snapCamera();
+    if (this.view !== 'home') { this.camera.fov = this.baseFov; this.camera.updateProjectionMatrix(); }
+    this.shiftCur = this.shift;
+  }
+
   /** Screen position (CSS px) of a world point, for anchoring speech bubbles. */
   screenOf(v: THREE.Vector3): { x: number; y: number; behind: boolean } {
     const p = v.clone().project(this.camera), c = this.renderer.domElement;

@@ -13,6 +13,7 @@ import { board, brassChain, hempRope, plate, shelfBoard, toolTile } from '../ui/
 import { uiAdvance, uiBurst, type UiFxKind } from '../ui/chrome/uifx.ts';
 import { previewTransition, type TransitionKind } from '../ui/chrome/transition.ts';
 import { MagicBar } from '../ui/chrome/magicbar.tsx';
+import { CLOCK, paintAlarm } from '../ui/alarmart.ts';
 import '../ui/style.css';
 
 const q = new URLSearchParams(location.search);
@@ -78,7 +79,6 @@ if (view === 'obj') {
     for (const k of ks) {
       const res = k === 1 ? 2 : 1, s = +(q.get('s') ?? 2);
       html += cell(O.moonLamp(k, res, 0.6, 1), 52 * s, 54 * s, 'lamp k' + k);
-      html += cell(O.alarmClock(k, res, 0), 52 * s, 54 * s, 'alarm k' + k);
       html += cell(O.journal(k, res, 0), 52 * s, 54 * s, 'book k' + k);
       html += cell(O.journal(k, res, 0.35), 52 * s, 54 * s, 'book open .35');
       html += cell(O.journal(k, res, 0.75), 52 * s, 54 * s, 'book open .75');
@@ -95,9 +95,11 @@ if (view === 'obj') {
     html += cell(O.clip(), 44 * s, 26 * s, 'clip');
     html += '</div><div style="padding:10px">' + cell(O.shelfBoard(176), 352 * s, 32 * s, 'shelf') + '<canvas id="alarm"></canvas>';
     root.innerHTML = html + '</div>';
-    const cv = document.getElementById('alarm') as HTMLCanvasElement, im = new Image();
-    im.onload = () => { cv.width = im.width; cv.height = im.height; cv.style.width = `${104 * s * 2}px`; cv.style.imageRendering = 'pixelated'; const g = cv.getContext('2d')!; g.drawImage(im, 0, 0); O.alarmHands(g, 2, 1, new Date(2026, 1, 1, 10, 9, 37), 7 * 60); };
-    im.src = O.alarmClock(2, 1, 0);
+    // [alarm2] the alarm clock (src/ui/alarmart.ts)
+    const cv = document.getElementById('alarm') as HTMLCanvasElement, ak = 0.5;
+    cv.width = Math.round(CLOCK.W * ak); cv.height = Math.round(CLOCK.H * ak); cv.style.width = `${(CLOCK.W * ak) / 2}px`;
+    const paint = () => paintAlarm(cv.getContext('2d')!, ak, { now: new Date(2026, 1, 1, 10, 9, 37), wake: 7 * 60, bed: 23 * 60, ampm: true, knob: true }, paint);
+    paint();
     (window as unknown as { __ready: number }).__ready = 1;
   });
 }

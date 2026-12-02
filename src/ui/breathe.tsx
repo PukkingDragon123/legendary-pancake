@@ -15,6 +15,14 @@ import './breathe.css';
 import { progress } from '../game/quests.ts';
 import { flyReward } from './fx.tsx';
 
+/** A short dark veil over everything that fades away: hides the camera's cut between the hollow and the clearing. */
+function veil() {
+  const d = document.createElement('div');
+  d.className = 'breath-veil';
+  document.body.appendChild(d);
+  setTimeout(() => d.remove(), 1100);
+}
+
 function Rhythm(p: { id: string; live?: boolean }) {
   const pt = PATTERN[p.id];
   const total = pt.phases.reduce((a, x) => a + x.sec, 0);
@@ -114,7 +122,9 @@ export function BreatheSession() {
     sound.play('bowl', { volume: 0.55 });
     // at night Pip is away exploring: breathe under the night sky instead of at the log
     const night = phase.value === 'sleeping';
-    if (!night) { sc?.moveOwl('log', () => sc.owl.setMood('calm')); sc?.setView('breathe'); }
+    // [polish] a cut behind a soft fade, not a dolly: the camera would otherwise drift through the hollow's walls on its
+    // way out to the clearing, with Pip (and the ring round his chest) still in the air
+    if (!night && sc) { veil(); sc.setView('breathe'); sc.placeOwl('log'); sc.owl.setMood('calm'); sc.cutCamera(); }
     let warm = 3.2; // a few seconds to settle before the first breath
     session.onPhase = (ph: Phase) => {
       if (!b.voice) return;
@@ -125,11 +135,12 @@ export function BreatheSession() {
     const loop = (now: number) => {
       raf = requestAnimationFrame(loop);
       // (dev) window.__breathSpeed fast-forwards the session for screenshots on slow renderers
+      const last0 = last;
       const dt = Math.min(0.05, (now - last) / 1000) * ((window as unknown as { __breathSpeed?: number }).__breathSpeed ?? 1);
       last = now;
       if (st.current.paused) return;
       let lung = 0, kind: Phase['kind'] = 'rest';
-      if (warm > 0) { warm -= dt; }
+      if (warm > 0) { warm -= Math.min(0.25, (now - last0) / 1000); } // [polish] the settle-in runs on the wall clock, so a slow device still shows the ring promptly
       else {
         const s = session.step(dt);
         lung = s.lung; kind = s.phase.kind;
@@ -139,7 +150,7 @@ export function BreatheSession() {
       }
       if (!night) sc?.breathFx(lung, kind);
       const p = sc && !night ? sc.chestScreen() : { x: innerWidth / 2, y: innerHeight * 0.46 };
-      overlay.draw(dt, p.x, p.y, lung, kind, warm > 0 ? 1 - warm / 3.2 : 1);
+      overlay.draw(dt, p.x, p.y, lung, kind, warm > 0 ? 0.4 + 0.6 * (1 - warm / 3.2) : 1); // [polish] the ring is there from the first frame
     };
     raf = requestAnimationFrame(loop);
     const onResize = () => overlay.resize();
@@ -178,8 +189,7 @@ export function BreatheSession() {
     const sc = sceneRef.current;
     breathing.value = null;
     if (phase.value === 'sleeping') { sc?.setView('sleep'); return; }
-    sc?.setView('home');
-    sc?.moveOwl('porch');
+    if (sc) { veil(); sc.setView('home'); sc.placeOwl(sc.outside ? 'porch' : 'inside'); sc.cutCamera(); }
     if (done) setTimeout(() => say(lines.breathe()), 800);
   };
 

@@ -33,7 +33,8 @@ import { artPx } from '../../gfx/artpx.ts';
 import { punch } from '../text3d.tsx';
 import { shelf2d, useShelf2D, type NavId } from './shelf2d.tsx'; // [icons8] the main buttons as pixel-art objects
 import { deviceK } from '../real/paint.ts';
-import { alarmClock, alarmHands, board, brassChain, hempRope, contactShadow, DESK_HUD, DESK_NAV, journal, kFor, lampHalo, medallion, moonLamp, plate, plusButton, shelfBoard, toolIcon, toolTile, type PalRamp, type ToolIcon } from './objects.ts';
+import { CLOCK, paintAlarm } from '../alarmart.ts';
+import { board, brassChain, hempRope, contactShadow, DESK_HUD, DESK_NAV, journal, kFor, lampHalo, medallion, moonLamp, plate, plusButton, shelfBoard, toolIcon, toolTile, type PalRamp, type ToolIcon } from './objects.ts';
 import './chrome.css';
 import '../px/currency.js';
 
@@ -381,31 +382,24 @@ function LampArt(p: { k: number; act: number }) {
   );
 }
 
-/** The alarm clock: real time on its dial (the gold hand points at your wake time); a press rings it. */
+/** The alarm clock: real time on its dial (the red hand points at your wake time); a press rings it. [alarm2] The real
+ * twin-bell clock (src/ui/alarmart.ts), as tall as the object's 54 unit box and standing on its floor. */
 function AlarmArt(p: { k: number; act: number }) {
   const cv = useRef<HTMLCanvasElement>(null);
-  const st = useRef({ ring: 0, until: 0, imgs: new Map<number, HTMLImageElement>() });
+  const st = useRef({ until: 0 });
   const wake = save.value.sleep.wake;
   useEffect(() => {
     const c = cv.current!;
     const g = c.getContext('2d')!;
     const s = st.current;
-    const img = (f: number) => {
-      let im = s.imgs.get(f);
-      if (!im) { im = new Image(); im.src = alarmClock(2 * p.k * deviceK(3), 1, f); s.imgs.set(f, im); im.onload = () => draw(); }
-      return im;
-    };
+    // device px per sprite px: the clock's height fills the 54 unit box (the canvas keeps the box's 52:54 shape)
+    const kk = (2 * p.k * deviceK(3) * 54) / CLOCK.H;
+    c.width = Math.round(52 * (kk * CLOCK.H) / 54); c.height = Math.round(CLOCK.H * kk);
     const [wh, wm] = wake.split(':').map(Number);
     const draw = () => {
-      const now = performance.now(), ringing = now < s.until;
-      const f = ringing ? 1 + (Math.floor(now / 45) % 2) : 0;
-      const im = img(f);
-      if (!im.complete || !im.naturalWidth) return;
-      c.width = im.naturalWidth; c.height = im.naturalHeight;
-      g.drawImage(im, 0, 0);
-      alarmHands(g, 2 * p.k * deviceK(3), 1, new Date(), wh * 60 + wm);
+      const now = performance.now();
+      paintAlarm(g, kk, { now: new Date(), wake: wh * 60 + wm, ring: now < s.until ? now / 1000 : undefined, x: (c.width / kk - CLOCK.W) / 2 }, draw);
     };
-    img(1); img(2);
     draw();
     let raf = 0, last = 0;
     const loop = (t: number) => {

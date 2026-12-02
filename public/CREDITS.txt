@@ -5,6 +5,19 @@ Models, textures, artworks, photos and sounds by their authors, used under their
 
 ---
 
+# alarm2 credits
+
+The alarm clock (the ringing "Good morning!" screen, the bedtime table, the wake-time dial in Settings, the main shelf's
+stand-in clock, the `alarm` icon and the interview's wake-up card) is a real model, replacing the old hand-painted brass
+clock.
+
+| What | Used for | Source | Author | Licence |
+|---|---|---|---|---|
+| Alarm Clock 01 (a worn aqua twin-bell bedside alarm clock with chrome bells and a Roman-numeral dial) | `public/models/items/alarm_clock.glb` (2K colour, 1K normal and metal/rough maps as WebP, meshopt geometry; 462 KB), loaded by `src/gfx/alarmclock.ts`; baked to the 2D clock sprites `public/img/alarmclock.webp` (`src/dev/alarmbake.ts`) and to the `alarm` icon in `public/img/ui3d.webp` (`src/dev/iconbake.ts`) | [Poly Haven](https://polyhaven.com/a/alarm_clock_01) | James Ray Cock (modelling and texturing), Yann Kervran (rigging) | CC0 1.0 |
+
+
+---
+
 # clock14: borrowed assets
 
 The cuckoo clock's wood (`public/img/clock/wood.webp`, built by `src/onboard/tools/clockwood.py`): three Poly Haven
@@ -399,7 +412,7 @@ The other souvenirs are as credited in `docs/credits/globe.md`.
 
 ---
 
-# Credits: the hollow oak, round 3 (what is still in use)
+# Credits: Pip's hollow oak, round 3 (what is still in use)
 
 The round-3 lowpix oak and its photo scans were replaced in round 4 (see `house4.md`). Still in use: the borrowed
 nature props bedded round the foot of the trunk.
@@ -419,7 +432,7 @@ upstream attributions from BUSHED's `CREDITS.md`:
 
 ---
 
-# Credits: the hollow oak, round 4 (house, rooms, furniture pass)
+# Credits: Pip's hollow oak, round 4 (house, rooms, furniture pass)
 
 The oak is now built in code (`src/world/house/oak.ts`, `geo.ts`, `kit.ts`, `crown.ts`, `locks.ts`, `boxes.ts`); its
 crown uses the forest's shared leaf-card canopy and leaf atlas (`src/world/foliage.ts`, credited by the world
@@ -465,6 +478,29 @@ The gnome (natural glazed colours), the mantel, cuckoo and chalet cuckoo clocks 
 hands in `src/assets/clocks.ts`), the moonlit painting, the painted wardrobe, the floor cushion, the quest board and
 the cubby shelf were repainted in place; their original sources and authors are credited in `furnA.md`,
 `furnB.md` and `furnC.md`.
+
+
+---
+
+# icons10: every icon a 3D model with the game's black ink outline
+
+The interface icons (`public/img/ui3d.webp`, baked by `src/dev/iconbake.ts`, index in `src/ui/px/icons3d.ts`) are all
+rendered from 3D models and finished with a solid warm near-black outline (the same ink as the 3D world), plus finer
+ink where one part passes in front of another. The last pixel-art icons are gone: `Px` draws only the atlas (a neutral
+blank for an unknown name), the calendar stickers, the level-up medal and the clock screen's no-WebGL cuckoo clock use
+the atlas too, and the alarm clock's sprite wears the same outline. Nothing new was borrowed for this pass:
+
+| What | Used for | Source | Licence |
+|---|---|---|---|
+| The game's own tawny owl toy `public/models/owls/tawny.glb` and its knitted nightcap | the `owl` icon and the owl asleep in its nest (`owl_nest`) | the game's own (credited in [`owl4.md`](owl4.md)) | own |
+| The game's own furniture models (armchair, round table, bookshelf, fern pot, rocking horse) | the Build categories and the `chair` icon | the game's own (credited in [`furnA.md`](furnA.md), [`furnB.md`](furnB.md)) | CC0 1.0 or own |
+| Poly Haven photo textures prepared in `art/tex7` | wood, leather and cloth grain on the models | credited in [`tex7.md`](tex7.md) | CC0 1.0 |
+| The worn aqua twin-bell alarm clock (Poly Haven "Alarm Clock 01") | the `alarm` icon and the bedside clock | credited in [`alarm2.md`](alarm2.md) | CC0 1.0 |
+
+Made in code for this pass (`src/dev/iconbake.ts`): a forged claw hammer, the five mood medallions, gold, amethyst and
+sapphire rarity stars, a kraft-paper parcel with a question-mark tag, a wrapped gift box, the floor plan seen from above
+and tilted, a plain cloud, a cratered lunar globe, the level-up medal with its laurel ring and ribbon tails, and the nest;
+the map, calendar page, clipboard sheet and patchwork quilt are now drawn smoothly instead of texel by texel.
 
 
 ---
@@ -593,7 +629,7 @@ its brightness variation (blue), see `src/gfx/surface.ts`.
 | `public/textures/leaves.webp` (the leaf atlas: oak, maple, birch and their autumn colours, blossom, fir, pine, fern, elder, boxwood, holly, lilac) | painted leaf by leaf in code, `art/leaves/paint.ts` | Hoot Hollow (original) | project's own |
 | Ground, bark and moss scans reused by the vista and the far trees (`forest_floor`, `bark_spruce`, `moss`) | already credited in `docs/credits/world3.md` (Poly Haven via BUSHED) | see world3.md | CC0 |
 
-The owl's travel things in the departure / arrival cinematics (`public/models/world/props_*.glb`), replacing the old
+Pip's travel things in the departure / arrival cinematics (`public/models/world/props_*.glb`), replacing the old
 blocky lowpix props:
 
 | File | Model | Source | Author | Licence |
@@ -606,7 +642,7 @@ blocky lowpix props:
 | `props_item0.glb` | Sea Dog's Compass (BUSHED `seadogs_compass.glb`) | https://polyhaven.com/a/seadogs_compass | Benny Weimer | CC0 |
 | `props_item2.glb` | Wooden Lantern 01 (BUSHED `wooden_lantern_01.glb`) | https://polyhaven.com/a/wooden_lantern_01 | James Ray Cock | CC0 |
 
-The koi, dragonflies and butterflies (`src/world/critterkit.ts`) and the owl's leather strap are modelled in code. The trunks and limbs of the forest trees are still BUSHED's procedural
+The koi, dragonflies and butterflies (`src/world/critterkit.ts`) and Pip's leather strap are modelled in code. The trunks and limbs of the forest trees are still BUSHED's procedural
 generator (`src/world/bushed`, the owner's own project); their crowns are now Hoot Hollow's leaf-card canopies.
 Removed (no longer used): BUSHED's `foliage_{birch,cedar,fir,pine,spruce}.webp` and `bark_{cedar,pine}{,_n}.webp`.
 
@@ -682,6 +718,20 @@ fitted to the v4 tawny, painted procedurally: knit, felt, velvet with embroidery
 engraved metal, gems, glass, leather, wood, petals and leaves). They no longer use any owl3 or Gacha Garage geometry,
 so the CC BY attributions in `docs/credits/owl3.md` now cover only the history of those files. No new third-party
 assets.
+
+
+---
+
+# polish: the bedtime table's props
+
+The candle and the cup on the bedtime table (the Sleep plan) are real models, rendered at the screen's density by
+`src/ui/tableprops3d.ts` beside the real alarm clock. The phone beside them is built in code (generic, no brand), its
+screen showing the game's own lock-screen film.
+
+| What | Used for | Source | Author | Licence |
+|---|---|---|---|---|
+| Brass Candleholders (the single tall brass candlestick with its candle and flame) | `public/models/items/bedside_candle.glb` (512 px WebP maps, meshopt geometry; 227 KB) | [Poly Haven](https://polyhaven.com/a/brass_candleholders) | Tina | CC0 1.0 |
+| Tea Set 01 (one cup and its saucer; the coffee or tea in it is a glossy disc added in code) | `public/models/items/bedside_cup.glb` (1K WebP maps, meshopt geometry; 266 KB) | [Poly Haven](https://polyhaven.com/a/tea_set_01) | Rico Cilliers (modelling), James Ray Cock (texturing), Jurita Burger (graphic design) | CC0 1.0 |
 
 
 ---
@@ -1052,7 +1102,7 @@ Sound effects, ambience loops and music shipped in `public/sfx/` (9 MP3 files: 6
 
 Every file is an edit (cut, fade, gain, EQ, mono/stereo fold, loop crossfade, one pitch shift, MP3 encode) of an existing third-party recording, music track or sound-design asset. Nothing was synthesised in code and nothing was produced with an AI audio generator by this project. Machine-readable versions of this page: `public/sfx/credits.json` (per file) and `public/sfx/manifest.json` (ids the app can play).
 
-**2026-11-24 (audio3):** 71 new sound ids (owl calls per species, the moving boxes, furniture by material, the shop till and door bell, gacha shimmer and reveal chimes, book, globe, the owl's hops by surface, birds, frogs, thunder, wind gusts, particle pops, hand-made transition whooshes, wood/paper/brass UI ticks) and 6 new ambience beds (dawn/day forest, dusk thrushes, night peepers, rain on the roof, room tone with a wood stove, snow hush). Short sounds, old and new, are now packed into category **audio sprites** (`sfx_*.mp3`; clip offsets in `manifest.json` under `sprites`, a file entry `sfx_home.mp3#box_tape_2` names a clip), and the loops, music and alarms into three **file packs** (`pack_beds/sleep/music.mp3`: the original MP3 files stored back to back, byte for byte; byte ranges under `packs`, a file entry `pack_beds.mp3#amb_rain` names a member) so the artifact ships 11 files here instead of 140. The license evidence files moved to `docs/audio-licenses/`. Every new sound is cut from a recording by Joseph Sardin (BigSoundBank, CC0), from the project owner's game BUSHED (itself made from CC0 / public-domain recordings, credited below), or from packs already listed here (Kenney, rubberduck). Nothing was synthesised.
+**2026-11-24 (audio3):** 71 new sound ids (owl calls per species, the moving boxes, furniture by material, the shop till and door bell, gacha shimmer and reveal chimes, book, globe, Pip's hops by surface, birds, frogs, thunder, wind gusts, particle pops, hand-made transition whooshes, wood/paper/brass UI ticks) and 6 new ambience beds (dawn/day forest, dusk thrushes, night peepers, rain on the roof, room tone with a wood stove, snow hush). Short sounds, old and new, are now packed into category **audio sprites** (`sfx_*.mp3`; clip offsets in `manifest.json` under `sprites`, a file entry `sfx_home.mp3#box_tape_2` names a clip), and the loops, music and alarms into three **file packs** (`pack_beds/sleep/music.mp3`: the original MP3 files stored back to back, byte for byte; byte ranges under `packs`, a file entry `pack_beds.mp3#amb_rain` names a member) so the artifact ships 11 files here instead of 140. The license evidence files moved to `docs/audio-licenses/`. Every new sound is cut from a recording by Joseph Sardin (BigSoundBank, CC0), from the project owner's game BUSHED (itself made from CC0 / public-domain recordings, credited below), or from packs already listed here (Kenney, rubberduck). Nothing was synthesised.
 
 ## Licenses at a glance
 

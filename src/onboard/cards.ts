@@ -1,17 +1,19 @@
 // The live 3D answer objects of the interview: the drinks, the cassette tapes and their recorder, pillows, a
 // candle, a microphone, the sun and moon ornaments and the phones are modelled and hand-painted in code
-// (props.ts); a day bed, the sheep, an alarm clock, a pocket watch and a nightstand are borrowed
+// (props.ts); a day bed, the sheep, an alarm clock, a pocket watch and a nightstand are borrowed ([alarm2] the alarm
+// clock now the real Poly Haven twin-bell clock, src/gfx/alarmclock.ts)
 // CC0 / CC BY models (docs/credits/intro4.md, intro5.md) packed into public/models/interview/cards.glb by
 // tools/packglb.mjs; the owls are the game's own; the wake-up page turns the office's cuckoo clock. Each comes
 // normalised (its largest side one unit, standing on its base at the origin) and gently alive.
 import * as THREE from 'three';
 import { loadGLB } from '../gfx/glb.ts';
+import { ALARM_GLB, rigAlarmClock } from '../gfx/alarmclock.ts';
 import { OwlActor } from '../owl/actor.ts';
 import type { OwlLook } from '../owl/model.ts';
 import { PhoneScreen } from '../ui/phone/phone.tsx';
 import type { OfficeMats } from './mats.ts';
 import { boxOf, type SlotOpts } from './overlay3d.ts';
-import { alarmClock, bookStack, candle, pocketWatch, cassette, celestial, deck, DRINKS, microphone, phoneBed, pillow, smartphone, stile, TAPES, type Deck, type Prop } from './props.ts';
+import { bookStack, candle, pocketWatch, cassette, celestial, deck, DRINKS, microphone, phoneBed, pillow, smartphone, stile, TAPES, type Deck, type Prop } from './props.ts';
 import { WallClock } from './wallclock.ts';
 import { nameplate } from './desk.ts';
 
@@ -59,9 +61,30 @@ export class CardModels {
   plate: Record<string, string> = { you: '' };
 
   constructor(private mats: OfficeMats, private look: (species: string) => OwlLook) {
-    this.ready = loadGLB(PACK).then((g) => {
-      for (const c of g.scene.children) this.nodes.set(c.name, c);
-    }).catch((e) => console.warn('card models failed', PACK, e));
+    this.ready = Promise.all([
+      loadGLB(PACK).then((g) => {
+        for (const c of g.scene.children) this.nodes.set(c.name, c);
+      }).catch((e) => console.warn('card models failed', PACK, e)),
+      loadGLB(ALARM_GLB).then((g) => { this.alarmSrc = g.scene; }).catch((e) => console.warn('card models failed', ALARM_GLB, e)),
+    ]).then(() => undefined);
+  }
+
+  /** [alarm2] the real twin-bell alarm clock (src/gfx/alarmclock.ts): its hands and red alarm hand at `at()` minutes,
+   * ringing for a moment every few seconds (it hops on its feet) */
+  private alarmSrc: THREE.Object3D | null = null;
+  private alarmClock(at: () => number): Prop | null {
+    if (!this.alarmSrc) return null;
+    const m = rigAlarmClock(this.alarmSrc.clone(true)), obj = new THREE.Group(), hop = new THREE.Group();
+    hop.add(m.root); obj.add(hop);
+    return {
+      obj,
+      tick: (t) => {
+        m.set(at(), at());
+        const ring = t % 3.4 < 0.7;
+        hop.rotation.z = ring ? Math.sin(t * 47) * 0.03 : 0;
+        hop.position.y = ring ? Math.abs(Math.sin(t * 47)) * 0.002 : 0;
+      },
+    };
   }
 
   /** A fresh copy of a packed model, normalised. */
@@ -172,7 +195,7 @@ export class CardModels {
     if (key === 'when:late' || key === 'ampm:pm' || key === 'chrono:owl') return fromProp(celestial('moon'), { pitch: 0.1, yaw: 0, sway: 0});
     if (key === 'chrono:between') return fromProp(celestial('dial'), { pitch: 0.1, yaw: 0, sway: 0 });
     // [dialog10] modelled clocks with painted dials (the borrowed ones had blank faces): the alarm shows the wake time
-    if (key === 'goals:wake_refreshed' || key === 'remind') return fromProp(alarmClock(() => toMinutes(this.wake)), { pitch: 0.16, yaw: 0.3, sway: 0.28, ...(key === 'remind' ? { shadow: true } : {}) });
+    if (key === 'goals:wake_refreshed' || key === 'remind') { const a = this.alarmClock(() => toMinutes(this.wake)); return a && fromProp(a, { pitch: 0.16, yaw: 0.3, sway: 0.28, ...(key === 'remind' ? { shadow: true } : {}) }); }
     if (key === 'goals:steady_routine') return fromProp(pocketWatch(), { pitch: 0.78, yaw: 0.2, sway: 0.25 });
     if (key === 'relax:reading') return fromProp(bookStack(), { pitch: 0.45, yaw: 0.4, sway: 0.25 });
     if (key === 'relax:breathing') return fromProp(candle(), { pitch: 0.25, yaw: 0, sway: 0.1 });

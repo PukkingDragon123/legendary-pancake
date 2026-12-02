@@ -15,9 +15,8 @@ import { owlIconAsync } from './portraits.ts';
 import { RuneCircle } from './chrome/lvup.tsx';
 import { openPanel } from './chrome/hud.tsx';
 import { MagicBar } from './chrome/magicbar.tsx';
-import { PxAnim, seq } from './chrome/pxanim.tsx';
 import { uiBurstAt } from './chrome/uifx.ts';
-import { pixelate, PxBurst } from './pxfx.tsx';
+import { PxBurst } from './pxfx.tsx';
 import { fxMoment } from './fx/moment.ts'; // [fx10]
 import { playCine } from '../world/cine/play.ts'; // [cine18]
 
@@ -122,7 +121,7 @@ export function Ceremony() {
       <div class="lvup-stack">
         {step > 0 && <PxBurst class="lvup-rays" size={Math.min(900, Math.max(innerWidth, innerHeight) * 1.1)} scale={3} color="#d3cce0" glow="#f1d39a" rays={14} alpha={0.32} />}
         <RuneCircle n={120} drawMs={1000} />
-        <div class="lvup-medal"><PxAnim tl={seq('hud_rune', 8, 120)} size={144} /><b>{c.level}</b></div>
+        <div class="lvup-medal"><Px name="medal" size={144} /><b style="margin-top:-14px">{c.level}</b></div>
         <div class="lvup-title"><Letters text={`Level ${c.level}!`} mode="type" /></div>
         {step === 0 && <div class="lvup-bar spill"><MagicBar level={c.level - 1} into={62} need={100} overflow w={56} big /></div>}
         {step > 0 && <CeremonyOwl />}
@@ -143,12 +142,12 @@ export function Ceremony() {
     </div>
   );
 }
-/** Pip at the ceremony: a render of the 3D model, re-sampled to art pixels (no 2D owl drawing). */
+/** The owl at the ceremony: a smooth render of the 3D model [polish] (no pixel re-sampling, no 2D owl drawing). */
 function CeremonyOwl() {
   const [url, setUrl] = useState('');
   useEffect(() => {
     let live = true;
-    void owlIconAsync(save.value.look, 'full').then((src) => (src ? pixelate(src, 60) : '')).then((u) => { if (live && u) setUrl(u); }).catch(() => { /* no WebGL */ });
+    void owlIconAsync(save.value.look, 'full').then((u) => { if (live && u) setUrl(u); }).catch(() => { /* no WebGL */ });
     return () => { live = false; };
   }, []);
   return <div class="lvup-owl">{url && <img src={url} alt="" />}</div>;

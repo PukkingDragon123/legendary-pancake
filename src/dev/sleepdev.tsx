@@ -18,6 +18,7 @@ import { lootTable } from '../game/catalog.ts';
 import { App } from '../ui/app.tsx';
 import { panel } from '../ui/state.ts';
 import { departing } from '../ui/sleep.tsx';
+import { installIconSet } from '../ui/chrome/iconset.ts';
 
 const q = new URLSearchParams(location.search);
 const screen = q.get('s') ?? 'art';
@@ -70,6 +71,7 @@ function startFakeNight() {
 
 async function boot() {
   await loadTextures(); installRealSkin();
+  await Promise.race([installIconSet(), new Promise((r) => setTimeout(r, 2500))]); // [alarm2] the game's 3D icon family, as main.tsx installs it
   try { await document.fonts.load('20px "TBME Body"'); } catch { /* */ }
   const root = document.getElementById('ui')!;
   root.style.pointerEvents = 'auto';

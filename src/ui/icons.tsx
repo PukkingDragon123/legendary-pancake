@@ -1,37 +1,32 @@
-// Icons are pixel-art sprites from The Bear Must Eat's sprite kit (ui/px/sprites.js), plus Hoot
-// Hollow's own drawn in the same kit (ui/px/hollow.js). Each is shown at a whole-number scale so
-// every art pixel lands on whole screen pixels.
+// [icons10] Every icon is a detailed 3D model baked with the game's black ink outline into the interface atlas
+// (public/img/ui3d.webp, src/dev/iconbake.ts; see src/ui/chrome/iconset.ts), registered over the old sprite names. `Px`
+// keeps its old name and props and draws an icon smoothly at exactly the asked size. There is no pixel-art path any
+// more: a name the atlas doesn't hold (or the moment before the atlas is in) is a neutral blank of the same size.
 import type { JSX } from 'preact';
-import { SPRITES, spriteURL } from './px/sprites.js';
+import { SPRITES } from './px/sprites.js';
 import { iconFit } from './chrome/iconset.ts';
 import './px/hollow.js';
 import './px/currency.js';
+import './icons.css';
 
 type P = { size?: number; class?: string; style?: string };
 
 const dpr = () => Math.min(4, Math.max(1, Math.round((typeof devicePixelRatio === 'number' ? devicePixelRatio : 1) || 1)));
+const warned = new Set<string>();
 
-/** A pixel sprite at roughly `size` CSS px tall, snapped so art pixels stay square and crisp. */
+/** An icon from the 3D atlas at `size` CSS px, drawn at the screen's own resolution. */
 export function Px(p: { name: string; size?: number; class?: string; style?: string; alt?: string }) {
-  const sp = (SPRITES as Record<string, { w: number; h: number; i3d?: unknown }>)[p.name];
-  const w0 = sp?.w ?? 20, h0 = sp?.h ?? 20;
+  const sp = (SPRITES as Record<string, { i3d?: unknown }>)[p.name];
   const want = p.size ?? 30;
-  const k = dpr();
-  // [icons8] the pixel-art icon family: one of its two drawings at a whole number of device pixels per art pixel,
-  // as near the asked size as that allows (crisp, never blurred)
-  if (sp?.i3d) {
-    const f = iconFit(p.name, want, k), css = f?.css ?? want;
-    return <img class={'px ico ' + (p.class ?? '')} style={p.style} src={f?.src ?? ''} width={css} height={css} alt={p.alt ?? ''} draggable={false} />;
-  }
-  // css px per art px, a multiple of 1/dpr so it maps to whole device pixels
-  const per = Math.max(1 / k, Math.round((want / Math.max(w0, h0)) * k) / k);
-  const devScale = Math.max(1, Math.round(per * k));
-  return <img class={'px ico ' + (p.class ?? '')} style={p.style} src={spriteURL(p.name, devScale)} width={Math.round(w0 * per)} height={Math.round(h0 * per)} alt={p.alt ?? ''} draggable={false} />;
+  const f = sp?.i3d ? iconFit(p.name, want, dpr()) : null;
+  if (f) return <img class={'px ico ' + (p.class ?? '')} style={p.style} src={f.src} width={f.css} height={f.css} alt={p.alt ?? ''} draggable={false} />;
+  if (!sp?.i3d && import.meta.env.DEV && !warned.has(p.name)) { warned.add(p.name); console.warn('[px-miss] ' + p.name); }
+  return <span class={'px ico blank ' + (p.class ?? '')} role={p.alt ? 'img' : undefined} aria-label={p.alt || undefined} style={`display:inline-block;width:${want}px;height:${want}px;${p.style ?? ''}`} />;
 }
 
 const mk = (name: string) => (p: P): JSX.Element => <Px name={name} size={p.size} class={p.class} style={p.style} />;
 
-/** Kept for compatibility: pixel icons need no shared SVG defs. */
+/** Kept for compatibility: the icons need no shared SVG defs. */
 export function IconDefs() { return null; }
 
 export const IcoHouse = mk('treehouse');

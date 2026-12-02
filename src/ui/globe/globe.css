@@ -41,7 +41,7 @@
 .gb-title b { display: block; font-family: var(--font-display); font-size: var(--t1); line-height: 1; letter-spacing: 0px; text-shadow: 0 1px 2px #2a1209; }
 .gb-title small { display: block; font: 600 var(--t1)/1.25 var(--font-small, serif); color: #f0d9b0; text-shadow: 0.5px 1px 1.8px #2a1209; }
 .gb.placing .gb-top { justify-content: space-between; }
-.gb-passbtn { flex: none; width: 52px; padding: 0; border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-left: auto; }
+.gb-passbtn { flex: none; min-width: 52px; padding: 0 2px; /* [polish] wide enough for its label */ border: 0; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; margin-left: auto; }
 .gb-passbtn i { width: 40px; height: 53px; background-size: 100% 100%; box-shadow: 3px 3px 6.3px rgba(4, 8, 18, 0.7); transition: transform 0.12s ease; }
 .gb-passbtn:hover i { transform: translateY(-2px) rotate(-3deg); }
 .gb-passbtn:active i { transform: translateY(2px); box-shadow: 1px 1px 2.1px #1b222d; }

@@ -2,607 +2,459 @@
 <html lang="th">
 <head>
 <meta charset="utf-8">
-<title>ฝันดี · Hoot Hollow · สไลด์นำเสนอ</title>
-<!-- The presentation of ฝันดี (Hoot Hollow), 20 pages at 16:9. Printed to PDF with Playwright (deliverables/presentation/build-pdf.cjs).
-     Everything here is hand-set: watercolour paper made in the page, torn paper cards, tape, stickers of the game's own 3D renders,
-     hand-drawn ink arrows and doodles. Fonts: Itim (Thai) and Fuzzy Bubbles (Latin), both SIL OFL 1.1. -->
+<title>ฝันดี · สไลด์นำเสนอ</title>
+<!-- The presentation of ฝันดี (Hoot Hollow): 24 pages at 16:9, printed to PDF by build-pdf.cjs (Chromium via Playwright).
+     The app is the star: every phone screen is a real capture of the current game build (shots/, 390x844 at 3x).
+     Materials are the game's own tiles: night-navy bookcloth (linen), navy pebble leather, brushed brass.
+     Fonts: Itim (Thai) and Fuzzy Bubbles (Latin), both SIL OFL 1.1. -->
 <style>
-@font-face { font-family: 'Hand'; src: url(fonts/itim-thai-400-normal.woff2) format('woff2'); font-weight: 700; unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
-@font-face { font-family: 'Hand'; src: url(fonts/fuzzy-bubbles-latin-700-normal.woff2) format('woff2'); font-weight: 700; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2190-21FF; }
-@font-face { font-family: 'Hand'; src: url(fonts/itim-thai-400-normal.woff2) format('woff2'); font-weight: 400 600; unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
-@font-face { font-family: 'Hand'; src: url(fonts/fuzzy-bubbles-latin-700-normal.woff2) format('woff2'); font-weight: 400 600; unicode-range: U+0000-00FF, U+2000-206F, U+20AC, U+2190-21FF; }
-@font-face { font-family: 'Game'; src: url(fonts/fuzzy-bubbles-latin-700-normal.woff2) format('woff2'); font-weight: 200 1000; }
+@font-face { font-family: 'D'; src: url(fonts/itim-thai-400-normal.woff2) format('woff2'); unicode-range: U+0E01-0E5B, U+200C-200D, U+25CC; }
+@font-face { font-family: 'D'; src: url(fonts/fuzzy-bubbles-latin-700-normal.woff2) format('woff2'); unicode-range: U+0000-0DFF, U+0E5C-FFFF; }
+@font-face { font-family: 'L'; src: url(fonts/fuzzy-bubbles-latin-700-normal.woff2) format('woff2'); }
 @page { size: 1920px 1080px; margin: 0; }
-:root { --ink: #3a2616; --ink2: #6b4c31; --paper: #f7ead0; --cream: #fff6e4; --gold: #efb93f; --rust: #c0492b; --moss: #5d8a3a; --night: #233066; --sky: #8fb8e8; --rose: #e2836f; }
+:root {
+  --gold: #d4b06a; --gold-hi: #ecd49c; --gold-lo: #9a7838; --gold-line: rgba(212,176,106,0.55); --gold-faint: rgba(212,176,106,0.22);
+  --ivory: #f3ead8; --ivory2: rgba(243,234,216,0.80); --ivory3: rgba(243,234,216,0.56); --navy: #0c1330;
+}
 * { box-sizing: border-box; }
-html, body { margin: 0; padding: 0; background: #888; }
-body { font-family: 'Hand', sans-serif; font-weight: 600; color: var(--ink); -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-.pg { width: 1920px; height: 1080px; position: relative; overflow: hidden; page-break-after: always; break-after: page; background: #f3e4c4 center/cover no-repeat; }
-.pg:last-child { page-break-after: auto; break-after: auto; }
+html, body { margin: 0; padding: 0; background: #222; }
+body { font-family: 'D', sans-serif; color: var(--ivory); font-synthesis: none; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.pg { width: 1920px; height: 1080px; position: relative; overflow: hidden; break-after: page; background: #0c1330 url(img/bg_navy.jpg) 0 0 / 1920px 1080px no-repeat; }
+.pg:last-child { break-after: auto; }
 .a { position: absolute; }
-/* the game's own materials: parchment cards with a crisp edge, a gilt bead and a real soft shadow, walnut photo frames
-   with a brass liner, brass plaques and rivets */
-.pg.dark::before { content: "";  position: absolute; inset: 0; background: url(img/bg_night.jpg) center/cover; }
-.pg.dark .h1, .pg.dark .kick { text-shadow: 0 3px 10px rgba(0,0,0,0.6); }
-.card { position: absolute; isolation: isolate; padding: 30px 38px; border-radius: 10px; }
-.card::before { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; border: 3px solid #5a3a1c; background: var(--fill, url(img/paper.webp) 0 0/420px, #f6ead0);
-  box-shadow: inset 0 0 0 3px rgba(255,250,232,0.6), inset 0 0 0 6px rgba(196,150,62,0.55), inset 0 -12px 26px rgba(120,80,30,0.1), 0 14px 30px rgba(30,18,6,0.28), 0 3px 6px rgba(30,18,6,0.2); }
-.card.kraft { --fill: url(img/paper.webp) 0 0/420px, #e3c592; }
-.card.sky { --fill: url(img/paper.webp) 0 0/420px, #e6ebf0; }
-.card.sage { --fill: url(img/paper.webp) 0 0/420px, #e8ecd8; }
-.card.rose { --fill: url(img/paper.webp) 0 0/420px, #f5e2d6; }
-.card.night { --fill: url(img/leather.webp) 0 0/420px, #2b2433; color: var(--cream); }
-.card.gold { --fill: linear-gradient(180deg, #f8e1a0 0%, #efc766 100%); }
-.stk { position: absolute; padding: 18px; background: url(img/walnut.webp) 0 0/420px, #4a2c18; border-radius: 8px; border: 3px solid #2a170a;
-  box-shadow: inset 0 0 0 2px rgba(255,220,150,0.25), inset 0 0 0 8px rgba(0,0,0,0.12), inset 0 0 0 11px rgba(214,170,80,0.85), 0 18px 36px rgba(20,12,4,0.38); }
-.stk img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: 2px; box-shadow: 0 0 0 2px #2a170a; }
-.stk .cap { position: absolute; left: 0; right: 0; bottom: -50px; text-align: center; font-size: 25px; color: var(--ink2); }
-.pg.dark .stk .cap { color: #e9dcc0 !important; }
-.tape { display: none; }
-.cut { position: absolute; filter: drop-shadow(0 16px 16px rgba(20,12,4,0.32)); }
-.kick { font-size: 30px; color: #a8461f; font-weight: 700; letter-spacing: 0.02em; }
-.h1 { font-size: 82px; line-height: 1.12; font-weight: 700; margin: 0; color: #3a2414; text-shadow: 0 1px 0 rgba(255,255,255,0.7), 0 -1px 0 rgba(90,60,30,0.25); }
-.h2 { font-size: 46px; line-height: 1.2; font-weight: 700; margin: 0; }
-.tx { font-size: 30px; line-height: 1.55; font-weight: 600; }
-.sm { font-size: 24px; line-height: 1.5; color: var(--ink2); font-weight: 600; }
-.src { font-size: 20px; color: var(--ink2); }
-.big { font-weight: 700; line-height: 1; }
-.lettered { font-weight: 700; color: #f8d77e; -webkit-text-stroke: 6px #3a2414; paint-order: stroke fill; text-shadow: 0 2px 0 #fff1c0, 0 6px 0 #7a5418, 0 16px 26px rgba(0,0,0,0.5); white-space: nowrap; }
-body { font-synthesis: none; }
-.ul { padding: 0; }
-ul.hand { list-style: none; padding: 0; margin: 14px 0 0; }
-ul.hand li { position: relative; padding-left: 46px; margin: 12px 0; font-size: 29px; line-height: 1.45; }
-ul.hand li::before { content: ''; position: absolute; left: 2px; top: 12px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid #6a4614; background: radial-gradient(circle at 35% 30%, #fff3c8 0%, #f0c860 35%, #b9862a 75%, #8a5e1a 100%); box-shadow: 0 2px 3px rgba(0,0,0,0.3); }
-.folio { position: absolute; right: 64px; bottom: 44px; width: 70px; height: 70px; display: grid; place-items: center; font-size: 32px; font-weight: 700; z-index: 40; border-radius: 50%; border: 3px solid #6a4614; background: radial-gradient(circle at 35% 30%, #fff3c8 0%, #f0c860 40%, #c28f2e 80%); box-shadow: 0 6px 12px rgba(0,0,0,0.3), inset 0 -3px 0 rgba(90,56,10,0.3); color: #3a2414; }
-.foot { position: absolute; left: 70px; bottom: 58px; font-size: 22px; color: var(--ink2); z-index: 40; }
-.foot b { font-family: 'Game'; font-weight: 800; }
-.pg.dark .foot { color: #d9cfb8; }
-svg.ink { position: absolute; overflow: visible; }
-svg.ink path, svg.ink circle, svg.ink line, svg.ink ellipse, svg.ink rect { fill: none; stroke: #9a6a22; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; }
-.pg.dark svg.ink path { stroke: #e3b552 !important; }
-.bub { position: absolute; isolation: isolate; padding: 16px 30px; font-size: 32px; font-weight: 700; white-space: nowrap; }
-.bub::before { content: ''; position: absolute; inset: 0; z-index: -1; background: #fffaf0; border: 3px solid #5a3a1c; border-radius: 18px; box-shadow: 0 10px 20px rgba(30,18,6,0.25); }
-.bub i { position: absolute; width: 30px; height: 30px; background: #fffaf0; border-right: 3px solid #5a3a1c; border-bottom: 3px solid #5a3a1c; transform: rotate(45deg); bottom: -16px; left: 50px; }
-.num { font-family: 'Hand'; font-weight: 700; }
-.chip { position: absolute; isolation: isolate; display: flex; gap: 16px; align-items: center; padding: 12px 28px 12px 16px; font-size: 28px; font-weight: 700; white-space: nowrap; }
-.chip::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--fill, #fbf1dc); border: 3px solid #5a3a1c; border-radius: 10px; box-shadow: inset 0 0 0 3px rgba(255,250,232,0.55), inset 0 0 0 5px rgba(196,150,62,0.5), 0 8px 18px rgba(30,18,6,0.25); }
-.swatch { width: 150px; height: 150px; border-radius: 50%; border: 3px solid #5a3a1c; box-shadow: inset 0 -6px 12px rgba(0,0,0,0.2), 0 6px 12px rgba(0,0,0,0.2); }
-.grid { display: grid; }
+/* the page frame: a fine brass rule with struck corner brackets */
+.frame { position: absolute; inset: 40px; border: 1px solid var(--gold-faint); pointer-events: none; z-index: 30; }
+.frame i { position: absolute; width: 30px; height: 30px; border: 2px solid var(--gold-line); }
+.frame i:nth-child(1) { left: -6px; top: -6px; border-right: 0; border-bottom: 0; }
+.frame i:nth-child(2) { right: -6px; top: -6px; border-left: 0; border-bottom: 0; }
+.frame i:nth-child(3) { left: -6px; bottom: -6px; border-right: 0; border-top: 0; }
+.frame i:nth-child(4) { right: -6px; bottom: -6px; border-left: 0; border-top: 0; }
+.foot { display: none !important; position: absolute; left: 120px; bottom: 58px; font-size: 19px; color: var(--ivory3); z-index: 31; letter-spacing: 0.01em; }
+.foot b { font-family: 'L'; font-weight: 400; color: var(--ivory2); }
+.folio { position: absolute; right: 120px; bottom: 56px; font-family: 'L'; font-size: 22px; color: var(--gold); z-index: 31; }
+/* type */
+.kick { font-size: 26px; color: var(--gold); display: flex; align-items: center; gap: 18px; white-space: nowrap; }
+.kick::before { content: ''; width: 56px; height: 2px; background: linear-gradient(90deg, var(--gold-hi), var(--gold-lo)); }
+.kick .n { font-family: 'L'; }
+h1 { font-weight: 400; margin: 0; font-size: 64px; line-height: 1.22; color: var(--ivory); }
+h1 .g { color: var(--gold-hi); }
+.tx { font-size: 27px; line-height: 1.62; color: var(--ivory2); }
+.tx b { font-weight: 400; color: var(--ivory); }
+.sm { font-size: 21px; line-height: 1.5; color: var(--ivory3); }
+.lat { font-family: 'L'; }
 .nw { white-space: nowrap; }
+.ar { display: inline-block; width: 24px; height: 1px; background: currentColor; position: relative; vertical-align: middle; margin: 0 10px; }
+.ar::after { content: ''; position: absolute; right: 0; top: -3px; width: 6px; height: 6px; border-top: 1px solid currentColor; border-right: 1px solid currentColor; transform: rotate(45deg); }
+.rule { height: 1px; background: linear-gradient(90deg, var(--gold-line), rgba(212,176,106,0)); }
+/* the "why it helps sleep" plaque: navy pebble leather, a tooled gold line */
+.why { position: absolute; padding: 22px 0 0; border-top: 1px solid rgba(212,176,106,0.45); }
+.why .lab { font-size: 22px; color: var(--gold); margin-bottom: 8px; display: flex; justify-content: space-between; gap: 20px; white-space: nowrap; }
+.why .lab span:last-child { display: none; }
+.why .tx { font-size: 25px; line-height: 1.58; color: var(--ivory); }
+/* a generic phone: dark glass and metal, a fine brass edge, no brand */
+.phone { position: absolute; padding: 13px; border-radius: 62px; background: linear-gradient(150deg, #3a3d46 0%, #15161b 18%, #08090c 55%, #22242b 100%);
+  box-shadow: 0 0 0 1.5px rgba(222,190,124,0.65), 0 0 0 3px rgba(10,10,14,0.9), 0 44px 90px rgba(0,0,0,0.6), 0 12px 24px rgba(0,0,0,0.4), inset 0 0 0 1px rgba(255,255,255,0.08); }
+.phone .scr { position: relative; width: 390px; height: 844px; border-radius: 50px; overflow: hidden; background: #000; }
+.phone .scr img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.phone .scr.missing img { display: none; }
+.phone .scr.missing { background: linear-gradient(160deg,#1b2552,#0b1029); }
+.phone .scr.missing::before { content: attr(data-s); position: absolute; inset: 0; display: grid; place-items: center; font-family: 'L'; font-size: 22px; color: rgba(212,176,106,0.6); }
+.phone .scr::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px rgba(255,255,255,0.06); background: linear-gradient(125deg, rgba(255,255,255,0.07) 0%, rgba(255,255,255,0) 32%); pointer-events: none; }
+.phone.k { transform-origin: 0 0; }
+/* callouts: a brass ring on the screen, a fine gold leader, a struck brass number */
+svg.lead { position: absolute; left: 0; top: 0; width: 1920px; height: 1080px; overflow: visible; z-index: 20; pointer-events: none; }
+.co { position: absolute; z-index: 21; width: 460px; display: flex; gap: 18px; align-items: flex-start; }
+.medal { flex: none; width: 40px; height: 40px; display: grid; place-items: center; font-family: 'L'; font-size: 34px; line-height: 1; color: var(--gold); margin-top: -4px; background: none; box-shadow: none; border: 0; }
+.co .t { font-size: 25px; line-height: 1.42; color: var(--ivory); padding-top: 2px; }
+.co .t small { display: block; font-size: 21px; color: var(--ivory3); line-height: 1.45; margin-top: 2px; }
+/* framed 3D plate (walnut-dark edge with a brass liner) */
+.plate { position: absolute; padding: 10px; background: linear-gradient(145deg, #4a2d18, #2a170b); box-shadow: 0 0 0 1px rgba(212,176,106,0.6), inset 0 0 0 1px rgba(0,0,0,0.6), 0 30px 60px rgba(0,0,0,0.5); }
+.plate img { display: block; width: 100%; height: 100%; object-fit: cover; box-shadow: 0 0 0 1px rgba(212,176,106,0.75); }
+/* full-bleed scenes */
+.bleed { position: absolute; inset: 0; background-size: cover; background-position: center; }
+.shade { position: absolute; inset: 0; }
+.big { font-family: 'L'; line-height: 1; color: var(--gold-hi); }
+.mini { position: absolute; }
+.mini .phone { transform: scale(var(--s)); transform-origin: 0 0; }
+.cap { position: absolute; text-align: center; font-size: 23px; line-height: 1.4; color: var(--ivory); }
+.cap .n { font-family: 'L'; color: var(--gold); display: block; font-size: 20px; margin-bottom: 4px; }
+.cap small { font-size: 20px; color: var(--ivory3); }
+.arrow { position: absolute; height: 1px; background: var(--gold-line); }
+.arrow::after { content: ''; position: absolute; right: -1px; top: -4px; width: 8px; height: 8px; border-top: 1px solid var(--gold); border-right: 1px solid var(--gold); transform: rotate(45deg); }
+table.map { border-collapse: collapse; width: 100%; }
+table.map td { padding: 24px 0; border-bottom: 1px solid var(--gold-faint); font-size: 26px; line-height: 1.4; vertical-align: top; }
+table.map td:first-child { color: var(--ivory); width: 40%; }
+table.map td:last-child { color: var(--ivory2); }
+table.map td span { white-space: nowrap; }
+table.map tr:last-child td { border-bottom: 0; }
+.colhead { font-size: 34px; color: var(--gold-hi); display: flex; align-items: baseline; gap: 14px; padding-bottom: 14px; border-bottom: 1px solid var(--gold-line); margin-bottom: 4px; }
+.colhead small { font-size: 21px; color: var(--ivory3); }
+.ref p { margin: 0 0 20px; font-family: 'L'; font-size: 20px; line-height: 1.55; color: var(--ivory2); padding-left: 34px; text-indent: -34px; }
+.ref p i { color: var(--ivory); }
 </style>
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute">
-  <defs>
-    <filter id="rough" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.03" numOctaves="2" seed="7"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter>
-    <filter id="brush" x="-5%" y="-10%" width="110%" height="120%"><feTurbulence type="fractalNoise" baseFrequency="0.045 0.09" numOctaves="3" seed="12" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="6" result="d"/><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="1" seed="4" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -0.45 1.18" result="speck"/><feComposite in="d" in2="speck" operator="in"/></filter>
-    <filter id="rough2" x="-5%" y="-5%" width="110%" height="110%"><feTurbulence type="fractalNoise" baseFrequency="0.05" numOctaves="2" seed="3"/><feDisplacementMap in="SourceGraphic" scale="4"/></filter>
-    <marker id="head" viewBox="0 0 20 20" refX="14" refY="10" markerWidth="9" markerHeight="9" orient="auto-start-reverse"><path d="M2 2 L16 10 L2 18" fill="none" stroke="#3a2616" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></marker>
-  </defs>
-</svg>
 
 <!-- ============================================================ 1 cover -->
-<section class="pg dark" data-wash="night">
-  <div class="stk" style="left:760px;top:150px;width:1060px;height:640px"><img src="img/p_title.jpg" style="object-position:50% 45%"></div>
-  <i class="tape" style="left:860px;top:132px;transform:rotate(-6deg)"></i><i class="tape blue" style="left:1640px;top:150px;transform:rotate(8deg)"></i>
-  <div class="a lettered" style="left:96px;top:150px;font-size:250px;line-height:1.05">ฝันดี</div>
-  <div class="a" style="left:110px;top:470px;font-family:'Game';font-weight:900;font-size:56px;color:var(--gold);-webkit-text-stroke:9px var(--ink);paint-order:stroke fill">Hoot Hollow</div>
-  <div class="card" style="left:96px;top:580px;width:640px;--fill:#fbf1dc">
-    <div class="tx" style="font-size:36px;line-height:1.4;font-weight:700">เกมเลี้ยงนกฮูก<br>ที่ชวนวัยรุ่นเข้านอนให้ตรงเวลา</div>
-    <div class="sm" style="margin-top:10px">นวัตกรรมเพื่อสุขภาพจิต · สไลด์นำเสนอฉบับเต็ม</div>
-  </div>
-  <img class="cut" src="img/st_pip.png" style="left:1250px;top:560px;height:470px">
-  <img class="cut" src="img/st_barn_fly.png" style="left:1540px;top:60px;width:300px">
-  <img class="cut" src="img/st_eagle_fly.png" style="left:640px;top:40px;width:240px">
-  <div class="foot">ธันวาคม 2569</div>
+<section class="pg" id="p1">
+  <div class="bleed" style="background-image:url(img/p_title.jpg);background-position:62% 40%;filter:saturate(0.95)"></div>
+  <div class="shade" style="background:linear-gradient(90deg, rgba(8,12,30,0.97) 0%, rgba(8,12,30,0.9) 34%, rgba(8,12,30,0.45) 62%, rgba(8,12,30,0.25) 100%), linear-gradient(0deg, rgba(8,12,30,0.6), rgba(8,12,30,0) 40%)"></div>
+  <div class="a kick" style="left:140px;top:190px">นวัตกรรมเพื่อสุขภาพจิตของวัยรุ่น</div>
+  <div class="a" style="left:132px;top:250px;font-size:200px;line-height:1.18;color:var(--gold-hi);text-shadow:0 2px 0 rgba(90,60,20,0.5),0 20px 50px rgba(0,0,0,0.5)">ฝันดี</div>
+  <div class="a rule" style="left:144px;top:520px;width:560px"></div>
+  <div class="a tx" style="left:144px;top:550px;width:720px;font-size:32px;line-height:1.55;color:var(--ivory)">แอปเกมบนมือถือ ที่ช่วยวัยรุ่นสร้างนิสัยการนอนที่ดี<br>เพื่อสุขภาพจิตที่ดีขึ้น</div>
+  <div class="a kick" style="left:144px;top:800px">จัดทำโดย</div>
+  <div class="a" style="left:144px;top:842px;font-size:32px;line-height:1.6;color:var(--ivory)">ด.ช. ดรากร (ปักกิ่ง) ม.3<br>ด.ช. ปิยปราชญ์ (กังฟู) ม.3</div>
+  <div class="a sm" style="left:144px;top:700px;font-size:23px;color:var(--gold)"><span class="lat">CBT-I + Gamification</span> · <span class="lat">Prevention</span> · <span class="lat">Early Detection</span></div>
+  <div class="phone" style="left:1290px;top:104px"><div class="scr"><img src="shots/p_home.jpg"></div></div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
 </section>
 
 <!-- ============================================================ 2 the problem -->
-<section class="pg" data-wash="cream">
-  <div class="a kick" style="left:96px;top:90px">ที่มาของปัญหา</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1000px">มือถือแอบขโมย<br><span class="ul">เวลานอน</span>ของเราไป</h1>
-  <div class="card gold" style="left:96px;top:430px;width:760px;height:300px">
-    <div class="big" style="font-size:170px;color:var(--rust)">72.7%</div>
-    <div class="tx" style="margin-top:6px">ของนักเรียนมัธยมปลาย นอนน้อยกว่าที่แนะนำ</div>
-    <div class="src">Wheaton et al. (2018), MMWR · นักเรียนในสหรัฐอเมริกา ปี 2015</div>
-  </div>
-  <div class="card sky" style="left:96px;top:790px;width:760px;height:180px;display:flex;gap:30px;align-items:center">
-    <div class="big" style="font-size:96px;color:var(--night);white-space:nowrap">1 ใน 8</div>
-    <div><div class="tx" style="line-height:1.35">คนทั่วโลก มีภาวะทางสุขภาพจิต</div><div class="src">World Health Organization (2022)</div></div>
-  </div>
-  <div class="stk" style="left:1000px;top:130px;width:820px;height:520px"><img src="img/p_hook.jpg" style="object-position:50% 40%"></div>
-  <i class="tape pink" style="left:1330px;top:112px;transform:rotate(3deg)"></i>
-  <img class="cut" src="img/st_pip_phone.png" style="left:1370px;top:610px;height:380px">
-  <div class="bub" style="left:1040px;top:700px">อีกคลิปเดียวนะ…<i></i></div>
-  <div class="a" style="left:1060px;top:860px;width:300px;font-size:30px;line-height:1.35;color:var(--ink2);transform:rotate(-4deg)">ตีหนึ่งแล้ว<br>ยังไม่ได้นอนเลย</div>
-  <svg class="ink" style="left:1250px;top:850px" width="140" height="60"><path d="M6 40 C 40 10, 90 6, 126 26" marker-end="url(#head)"/></svg>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๒</div>
-</section>
-
-<!-- ============================================================ 3 what we saw -->
-<section class="pg" data-wash="sage">
-  <div class="a kick" style="left:96px;top:90px">เราเห็นปัญหาได้อย่างไร</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1100px">สังเกตจากตัวเราเอง<br>และเพื่อนในห้อง</h1>
-  <div class="stk" style="left:1120px;top:90px;width:720px;height:470px"><img src="img/p_tired.jpg" style="object-position:55% 50%"><div class="cap">เช้าวันจันทร์ในป่า: นกฮูกทุกตัวยังง่วง</div></div>
-  <i class="tape" style="left:1150px;top:76px;transform:rotate(-7deg)"></i>
-  <div class="card" style="left:96px;top:400px;width:300px;height:400px;--fill:#fbf1dc">
-    <svg width="90" height="90" viewBox="0 0 64 64"><rect x="20" y="8" width="24" height="48" rx="5" fill="#2b3b6e" stroke="#3a2616" stroke-width="4"/><rect x="25" y="15" width="14" height="30" rx="2" fill="#9fd4ff"/></svg>
-    <div class="h2" style="font-size:38px;margin-top:8px">เลื่อนฟีดจนดึก</div>
-    <div class="tx" style="font-size:26px;margin-top:8px">คลิปสั้นต่อกันไม่รู้จบ รู้ตัวอีกทีก็เลยเที่ยงคืน</div>
-  </div>
-  <div class="card" style="left:426px;top:420px;width:300px;height:400px;--fill:#fbf1dc">
-    <svg width="90" height="90" viewBox="0 0 64 64"><circle cx="32" cy="34" r="22" fill="#fff6e2" stroke="#3a2616" stroke-width="4"/><path d="M32 34V20M32 34l10 6" stroke="#3a2616" stroke-width="4" stroke-linecap="round"/></svg>
-    <div class="h2" style="font-size:38px;margin-top:8px">นอนไม่ถึง 8 ชั่วโมง</div>
-    <div class="tx" style="font-size:26px;margin-top:8px">เข้านอนช้า แต่ต้องตื่นไปเรียนเวลาเดิม</div>
-  </div>
-  <div class="card" style="left:756px;top:400px;width:300px;height:400px;--fill:#fbf1dc">
-    <svg width="90" height="90" viewBox="0 0 64 64"><text x="6" y="46" font-family="Hand" font-weight="700" font-size="40" fill="#8fb8e8" stroke="#3a2616" stroke-width="2">Z</text><text x="36" y="28" font-family="Hand" font-weight="700" font-size="24" fill="#8fb8e8" stroke="#3a2616" stroke-width="1.5">z</text></svg>
-    <div class="h2" style="font-size:38px;margin-top:8px">ตื่นมาไม่สดชื่น</div>
-    <div class="tx" style="font-size:26px;margin-top:8px">อ่อนเพลีย หงุดหงิดง่าย สมาธิในห้องเรียนลดลง</div>
-  </div>
-  <div class="card kraft" style="left:1120px;top:650px;width:720px">
-    <div class="tx" style="font-size:32px;line-height:1.45;font-weight:700">แอปนับการนอนทั่วไปบอกได้แค่ตัวเลข<br>แต่ไม่ได้ทำให้เราอยากวางมือถือ</div>
-    <div class="tx" style="margin-top:10px;color:var(--rust);font-weight:700">เราเลยอยากได้ “เหตุผลที่สนุก” พอจะเข้านอน</div>
-  </div>
-  <img class="cut" src="img/st_sawwhet_yawn.png" style="left:110px;top:850px;height:180px">
-  <img class="cut" src="img/st_snowy_sleep.png" style="left:330px;top:870px;height:160px">
-  <div class="folio">๓</div>
-</section>
-
-<!-- ============================================================ 4 the idea and the loop -->
-<section class="pg" data-wash="dusk">
-  <div class="a kick" style="left:96px;top:90px">ฝันดีคืออะไร</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:860px">นอนตรงเวลา<br>นกฮูกก็ได้ออกผจญภัย</h1>
-  <div class="card" style="left:96px;top:410px;width:700px">
-    <div class="tx">นกฮูกตัวน้อยของคุณอาศัยอยู่ในต้นโอ๊กกลวง ทุกคืนที่คุณเข้านอนตามเวลา เพื่อนนกฮูกจะบินออกไปเที่ยว แล้วกลับมาตอนเช้าพร้อมของขวัญ</div>
-    <div class="tx" style="margin-top:14px;color:var(--rust);font-weight:700">ยิ่งคุณนอนดี กระเป๋าของนกฮูกก็ยิ่งเต็ม</div>
-  </div>
-  <img class="cut" src="img/st_pip_present.png" style="left:250px;top:720px;height:300px">
-  <!-- the nightly loop -->
-  <svg class="ink" style="left:900px;top:120px" width="960" height="900">
-    <ellipse cx="480" cy="450" rx="360" ry="330" style="stroke-dasharray:2 18;stroke-width:6;stroke:#6b4c31"/>
-    <path d="M700 170 C 790 240, 830 320, 840 400" marker-end="url(#head)"/>
-    <path d="M800 640 C 760 720, 690 770, 600 800" marker-end="url(#head)"/>
-    <path d="M330 790 C 240 750, 170 680, 140 590" marker-end="url(#head)"/>
-    <path d="M140 320 C 170 230, 240 170, 320 130" marker-end="url(#head)"/>
-  </svg>
-  <div class="stk" style="left:1240px;top:90px;width:280px;height:230px"><img src="img/cuckoo.jpg" style="object-position:50% 35%"></div>
-  <div class="chip" style="left:1200px;top:330px;--fill:#f6d27a"><span class="num" style="font-size:34px">1</span>ตั้งเวลานอน–ตื่น</div>
-  <div class="stk" style="left:1610px;top:430px;width:260px;height:200px"><img src="img/p_asleep.jpg" style="object-position:50% 50%"></div>
-  <div class="chip" style="left:1540px;top:640px;--fill:#dfe8f6"><span class="num" style="font-size:34px">2</span>ล็อกมือถือ แล้วหลับ</div>
-  <div class="stk" style="left:1240px;top:740px;width:270px;height:200px"><img src="img/earth.jpg" style="object-position:50% 50%"></div>
-  <div class="chip" style="left:1180px;top:950px;--fill:#e3ecd2"><span class="num" style="font-size:34px">3</span>นกฮูกบินไปผจญภัย</div>
-  <div class="stk" style="left:880px;top:420px;width:240px;height:190px"><img src="img/sack.jpg" style="object-position:50% 50%"></div>
-  <div class="chip" style="left:840px;top:620px;--fill:#f8ded3"><span class="num" style="font-size:34px">4</span>เช้า: ของขวัญ + คะแนน</div>
-  <div class="a" style="left:1270px;top:470px;width:260px;text-align:center;font-size:30px;line-height:1.35;font-weight:700;color:var(--ink2);transform:rotate(-3deg)">วนซ้ำทุกคืน<br>จนเป็นนิสัย</div>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๔</div>
-</section>
-
-<!-- ============================================================ 5 meet Pip -->
-<section class="pg" data-wash="cream">
-  <div class="a kick" style="left:96px;top:90px">ตัวละครหลัก</div>
-  <h1 class="a h1" style="left:96px;top:135px;font-size:72px">เพื่อนนกฮูก<br>ของคุณ</h1>
-  <img class="cut" src="img/st_pip.png" style="left:110px;top:345px;height:600px">
-  <div class="card" style="left:640px;top:150px;width:620px">
-    <div class="tx">เพื่อนคู่ใจของคุณ: นกเค้าแมวตัวน้อยใส่หมวกนอนสีน้ำเงิน ไม่ดุ ไม่เร่ง แค่ชวนคุณเข้านอน</div>
-    <ul class="hand">
-      <li>หาวให้เห็นเมื่อใกล้เวลานอน</li>
-      <li style="--dot:#8fb8e8">หายใจช้า ๆ ไปพร้อมกับคุณ</li>
-      <li style="--dot:#c3d9a3">ทักทายทุกเช้า และเล่าว่าไปเที่ยวที่ไหนมา</li>
-      <li style="--dot:#f2b6a6">มีสีหน้าและอารมณ์ 14 แบบ</li>
-    </ul>
-  </div>
-  <div class="a" style="left:1300px;top:120px;width:560px;height:880px">
-    <img class="cut" src="img/st_pip_wave.png" style="left:0;top:0;height:250px">
-    <div class="a sm" style="left:20px;top:255px;font-weight:700">โบกมือทักทาย</div>
-    <img class="cut" src="img/st_pip_sleep.png" style="left:310px;top:20px;height:230px">
-    <div class="a sm" style="left:330px;top:255px;font-weight:700">หลับปุ๋ย</div>
-    <img class="cut" src="img/st_pip_fly.png" style="left:0;top:330px;width:270px">
-    <div class="a sm" style="left:20px;top:560px;font-weight:700">ออกบินตอนกลางคืน</div>
-    <img class="cut" src="img/st_pip_stretch.png" style="left:290px;top:320px;height:240px">
-    <div class="a sm" style="left:320px;top:565px;font-weight:700">บิดขี้เกียจตอนเช้า</div>
-    <img class="cut" src="img/st_pip_breathe.png" style="left:20px;top:630px;height:210px">
-    <div class="a sm" style="left:40px;top:845px;font-weight:700">ฝึกหายใจ</div>
-    <img class="cut" src="img/st_pip_love.png" style="left:320px;top:630px;height:210px">
-    <div class="a sm" style="left:340px;top:845px;font-weight:700">ดีใจที่คุณนอนครบ</div>
-  </div>
-  <svg class="ink" style="left:520px;top:560px" width="140" height="120"><path d="M120 10 C 60 20, 30 60, 20 100" marker-end="url(#head)"/></svg>
-  <div class="a" style="left:640px;top:740px;width:560px;font-size:28px;line-height:1.4;color:var(--ink2);transform:rotate(-2deg)">ขนฟูนุ่มทำจากชั้นขนหลายชั้น<br>ขยับด้วยสปริง จึงดูมีชีวิต</div>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๕</div>
-</section>
-
-<!-- ============================================================ 6 the owl family -->
-<section class="pg" data-wash="sage">
-  <div class="a kick" style="left:96px;top:80px">ครอบครัวนกฮูก</div>
-  <h1 class="a h1" style="left:96px;top:120px">นกฮูกจริง 8 สายพันธุ์</h1>
-  <div class="a tx" style="left:900px;top:150px;width:900px;color:var(--ink2)">5 สายพันธุ์เลือกได้ตั้งแต่วันแรก อีก 3 สายพันธุ์ปลดล็อกเมื่อเลเวลสูงขึ้น</div>
-  <div class="a grid" style="left:80px;top:270px;width:1760px;grid-template-columns:repeat(4,1fr);row-gap:20px">
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_tawny.png" style="left:110px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกเค้าแมวสีน้ำตาล</div><div class="sm">Tawny Owl · Strix aluco</div></div></div>
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_barn.png" style="left:120px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกแสก</div><div class="sm">Barn Owl · Tyto alba</div></div></div>
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_snowy.png" style="left:100px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกเค้าหิมะ</div><div class="sm">Snowy Owl · Bubo scandiacus</div></div></div>
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_burrowing.png" style="left:130px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกเค้าโพรง</div><div class="sm">Burrowing Owl · Athene cunicularia</div></div></div>
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_sawwhet.png" style="left:120px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกเค้าซอว์เว็ต</div><div class="sm">Saw-whet Owl · Aegolius acadicus</div></div></div>
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_horned.png" style="left:110px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกเค้าเขาใหญ่ <span style="color:var(--rust);font-size:24px">เลเวล 4</span></div><div class="sm">Great Horned Owl · Bubo virginianus</div></div></div>
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_greatgrey.png" style="left:100px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกเค้าสีเทาใหญ่ <span style="color:var(--rust);font-size:24px">เลเวล 6</span></div><div class="sm">Great Grey Owl · Strix nebulosa</div></div></div>
-    <div style="position:relative;height:330px"><img class="cut" src="img/st_eagle.png" style="left:110px;top:0;height:250px"><div class="a" style="left:0;right:0;top:262px;text-align:center"><div class="h2" style="font-size:32px">นกเค้าใหญ่ยูเรเซีย <span style="color:var(--rust);font-size:24px">เลเวล 8</span></div><div class="sm">Eurasian Eagle-Owl · Bubo bubo</div></div></div>
-  </div>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๖</div>
-</section>
-
-<!-- ============================================================ 7 skins and dress-up -->
-<section class="pg" data-wash="rose">
-  <div class="a kick" style="left:96px;top:90px">แต่งตัวให้นกฮูก</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:900px">ชุดพิเศษ<br>และของแต่งตัว</h1>
-  <div class="card" style="left:96px;top:420px;width:640px">
-    <ul class="hand" style="margin:0">
-      <li>ชุดแต่งตัว 39 ชิ้น ใส่ได้กับนกฮูกทุกสายพันธุ์</li>
-      <li style="--dot:#8fb8e8">ชุดพิเศษ 4 แบบ: แมวฮูก ขนมปังขิง ตุ๊กตาหิมะ และดวงดาว</li>
-      <li style="--dot:#c3d9a3">ได้จากการผจญภัย ร้านของ Barnaby และกิจกรรมตามฤดูกาล</li>
-    </ul>
-  </div>
-  <img class="cut" src="img/st_meowl.png" style="left:860px;top:180px;height:330px">
-  <div class="a h2" style="left:880px;top:520px;font-size:34px">แมวฮูก</div>
-  <img class="cut" src="img/st_gingerbread.png" style="left:1230px;top:150px;height:330px">
-  <div class="a h2" style="left:1240px;top:490px;font-size:34px">ขนมปังขิง</div>
-  <img class="cut" src="img/st_snowman.png" style="left:900px;top:600px;height:340px">
-  <div class="a h2" style="left:910px;top:950px;font-size:34px">ตุ๊กตาหิมะ</div>
-  <img class="cut" src="img/st_celestial.png" style="left:1300px;top:600px;height:330px">
-  <div class="a h2" style="left:1320px;top:940px;font-size:34px">ดวงดาว</div>
-  <img class="cut" src="img/st_pip.png" style="left:1620px;top:420px;height:260px">
-  <div class="bub" style="left:1520px;top:300px;font-size:28px">หมวกนอนก็ได้นะ<i style="left:120px"></i></div>
-  <svg class="ink" style="left:1120px;top:300px" width="140" height="60"><path d="M10 50 C 40 10, 90 6, 120 26" marker-end="url(#head)"/></svg>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๗</div>
-</section>
-
-<!-- ============================================================ 8 the hollow oak -->
-<section class="pg dark" data-wash="night">
-  <div class="a kick" style="left:96px;top:90px;color:var(--gold)">บ้านของนกฮูก</div>
-  <h1 class="a h1" style="left:96px;top:135px;color:var(--cream)">ต้นโอ๊กกลวง</h1>
-  <div class="stk" style="left:96px;top:330px;width:1000px;height:600px"><img src="img/p_title.jpg" style="object-position:50% 50%"></div>
-  <i class="tape" style="left:140px;top:312px;transform:rotate(-8deg)"></i><i class="tape" style="left:900px;top:316px;transform:rotate(6deg)"></i>
-  <div class="card" style="left:1170px;top:150px;width:680px">
-    <ul class="hand" style="margin:0">
-      <li>บ้านสามชั้นในต้นโอ๊กเก่า มีห้องนั่งเล่น ห้องใต้หลังคา สวน และลานดูดาว</li>
-      <li style="--dot:#8fb8e8">ห้องใหม่เปิดตามเลเวล ชั้นที่ยังไม่เปิดมีป้ายทองเหลืองบอกไว้</li>
-      <li style="--dot:#c3d9a3">เฟอร์นิเจอร์กว่า 60 ชิ้น จัดวางเองได้</li>
-      <li style="--dot:#f2b6a6">นาฬิกาทุกเรือนในบ้านเดินตามเวลาจริง</li>
-    </ul>
-  </div>
-  <div class="stk" style="left:1240px;top:640px;width:560px;height:330px"><img src="img/p_asleep.jpg" style="object-position:50% 50%"><div class="cap" style="color:#e9dcc0">ห้องนอนของนกฮูก ตอนตีสอง</div></div>
-  <i class="tape blue" style="left:1460px;top:624px;transform:rotate(-4deg)"></i>
-  <svg class="ink" style="left:1000px;top:250px" width="180" height="110"><path d="M170 20 C 120 10, 60 30, 20 90" marker-end="url(#head)" style="stroke:#fff6e4"/></svg>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๘</div>
-</section>
-
-<!-- ============================================================ 9 sleep tracking -->
-<section class="pg" data-wash="sky">
-  <div class="a kick" style="left:96px;top:90px">ฟังก์ชันที่ 1</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:880px;font-size:72px">ติดตามการนอน<br>ด้วยไมโครโฟน</h1>
-  <div class="card" style="left:96px;top:345px;width:820px">
-    <ul class="hand" style="margin:0">
-      <li>วิเคราะห์เสียงบนเครื่องทั้งหมด ไม่มีเสียงถูกส่งออกไปไหน</li>
-      <li style="--dot:#8fb8e8">แบ่งคืนเป็นช่วงละ 30 วินาที แล้วประเมินว่า<span class="nw">ตื่น</span> <span class="nw">หลับตื้น</span> <span class="nw">หลับลึก</span> หรือ<span class="nw">กำลังฝัน</span></li>
-      <li style="--dot:#c3d9a3">ได้คะแนนการนอน 0–100 พร้อมคำแนะนำสั้น ๆ</li>
-      <li style="--dot:#f2b6a6">จับเสียงกรนและการละเมอได้</li>
-    </ul>
-  </div>
-  <!-- a hand-drawn night: the stages through the hours -->
-  <div class="card" style="left:96px;top:770px;width:820px;height:250px;padding:20px 30px">
-    <div class="sm" style="font-weight:700">กราฟการนอนหนึ่งคืน (ตัวอย่าง)</div>
-    <svg class="ink" style="left:150px;top:70px" width="640" height="150">
-      <path d="M0 10 L40 10 L40 70 L90 70 L90 120 L150 120 L150 70 L190 70 L190 40 L230 40 L230 70 L270 70 L270 120 L320 120 L320 70 L370 70 L370 40 L430 40 L430 70 L480 70 L480 100 L500 100 L500 70 L550 70 L550 40 L610 40 L610 10 L640 10" style="stroke:#233066;stroke-width:6"/>
-    </svg>
-    <div class="a sm" style="left:30px;top:66px;font-size:20px">ตื่น</div><div class="a sm" style="left:30px;top:98px;font-size:20px">ฝัน</div><div class="a sm" style="left:30px;top:128px;font-size:20px">หลับตื้น</div><div class="a sm" style="left:30px;top:178px;font-size:20px">หลับลึก</div>
-  </div>
-  <div class="stk" style="left:1000px;top:150px;width:820px;height:540px"><img src="img/p_asleep.jpg" style="object-position:50% 40%"></div>
-  <i class="tape" style="left:1340px;top:134px;transform:rotate(-3deg)"></i>
-  <img class="cut" src="img/st_pip_sleep.png" style="left:1560px;top:680px;height:300px">
-  <div class="card gold" style="left:1080px;top:770px;width:420px;height:200px;text-align:center;padding-top:22px"><div class="big" style="font-size:110px">92</div><div class="tx" style="font-size:28px">คะแนนเมื่อคืน</div></div>
-  <div class="folio">๙</div>
-</section>
-
-<!-- ============================================================ 10 the cuckoo alarm -->
-<section class="pg" data-wash="cream">
-  <div class="a kick" style="left:96px;top:90px">ฟังก์ชันที่ 2</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:900px">นาฬิกาปลุก<br>ช่วงหลับตื้น</h1>
-  <div class="stk" style="left:720px;top:110px;width:600px;height:620px"><img src="img/cuckoo.jpg" style="object-position:50% 40%"></div>
-  <i class="tape green" style="left:940px;top:94px;transform:rotate(4deg)"></i>
-  <div class="card" style="left:96px;top:440px;width:560px">
-    <div class="tx">นาฬิกากุ๊กกูไม้แกะสลักเป็นหน้าจอโหลดและนาฬิกาประจำบ้าน นกฮูกตัวน้อยโผล่ออกมาร้องตามเวลาจริง</div>
-  </div>
-  <div class="chip" style="left:1380px;top:170px;--fill:#f6d27a">ตั้งเวลานอนและเวลาตื่น</div>
-  <svg class="ink" style="left:1240px;top:190px" width="150" height="80"><path d="M140 20 C 90 30, 60 50, 20 60" marker-end="url(#head)"/></svg>
-  <div class="chip" style="left:1380px;top:330px;--fill:#dfe8f6">ปลุกเร็วขึ้นได้ถึง 30 นาที เมื่อหลับตื้น</div>
-  <svg class="ink" style="left:1250px;top:360px" width="140" height="70"><path d="M130 14 C 90 20, 50 30, 20 50" marker-end="url(#head)"/></svg>
-  <div class="chip" style="left:1380px;top:490px;--fill:#e3ecd2">เพลงปลุก 4 แบบ ค่อย ๆ ดังขึ้น</div>
-  <div class="chip" style="left:1380px;top:650px;--fill:#f8ded3">เตือนก่อนถึงเวลานอน</div>
-  <svg class="ink" style="left:1270px;top:560px" width="120" height="120"><path d="M110 100 C 70 90, 40 60, 20 20" marker-end="url(#head)"/></svg>
-  <div class="card kraft" style="left:96px;top:790px;width:1200px">
-    <div class="tx"><b>ทำไมต้องหลับตื้น?</b> ถ้าถูกปลุกตอนหลับลึก เราจะตื่นมางัวเงีย นาฬิกาจึงรอจังหวะที่ร่างกายพร้อมตื่นในช่วง 30 นาทีก่อนเวลาที่ตั้งไว้</div>
-  </div>
-  <img class="cut" src="img/st_pip_stretch.png" style="left:1480px;top:760px;height:270px">
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๐</div>
-</section>
-
-<!-- ============================================================ 11 breathing -->
-<section class="pg dark" data-wash="night">
-  <div class="a kick" style="left:96px;top:90px;color:var(--gold)">ฟังก์ชันที่ 3</div>
-  <h1 class="a h1" style="left:96px;top:135px;color:var(--cream)">ฝึกหายใจด้วยกัน</h1>
-  <div class="stk" style="left:96px;top:320px;width:1000px;height:620px"><img id="breatheImg" src="img/p_breathe.jpg" style="object-position:50% 55%"></div>
-  <i class="tape blue" style="left:500px;top:304px;transform:rotate(3deg)"></i>
-  <div class="card" style="left:1170px;top:150px;width:680px">
-    <div class="tx">นกฮูกของคุณหายใจเข้าออกช้า ๆ ไปพร้อมกับคุณ ห่วงแสงพองและหดตามจังหวะ ช่วยให้ใจสงบก่อนนอน</div>
-  </div>
-  <div class="card sky" style="left:1170px;top:470px;width:680px">
-    <div class="h2" style="font-size:36px">5 จังหวะให้เลือก</div>
-    <ul class="hand">
-      <li>ค่อย ๆ ผ่อนคลาย</li>
-      <li style="--dot:#8fb8e8">4-7-8 หายใจเข้า กลั้น แล้วผ่อนยาว</li>
-      <li style="--dot:#c3d9a3">สี่เหลี่ยม 4-4-4-4</li>
-      <li style="--dot:#f2b6a6">คลื่นเสมอ และถอนหายใจง่วง</li>
-    </ul>
-    <div class="sm" style="margin-top:6px">หรือกดค้างไว้ เพื่อหายใจตามจังหวะของตัวเอง</div>
-  </div>
-  <img class="cut" src="img/st_pip_breathe.png" style="left:900px;top:780px;height:250px">
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๑</div>
-</section>
-
-<!-- ============================================================ 12 the phone lock -->
-<section class="pg" data-wash="rose">
-  <div class="a kick" style="left:96px;top:90px">ฟังก์ชันที่ 4</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1000px">ล็อกมือถือ<br>และบล็อกโซเชียล</h1>
-  <svg style="position:absolute;left:150px;top:420px" width="380" height="560" viewBox="0 0 120 176">
-    <rect x="16" y="8" width="88" height="160" rx="14" fill="#2b3b6e" stroke="#3a2616" stroke-width="5"/>
-    <rect x="26" y="22" width="68" height="124" rx="5" fill="#9fc2ea"/>
-    <path d="M44 80v-14a16 16 0 0132 0v14" fill="none" stroke="#3a2616" stroke-width="7"/>
-    <rect x="34" y="78" width="52" height="44" rx="8" fill="#efb93f" stroke="#3a2616" stroke-width="5"/>
-    <circle cx="60" cy="98" r="5" fill="#3a2616"/><path d="M60 102v8" stroke="#3a2616" stroke-width="4"/>
-    <text x="60" y="40" text-anchor="middle" font-family="Hand" font-weight="700" font-size="12" fill="#233066">07:00</text>
-  </svg>
-  <div class="card" style="left:620px;top:420px;width:620px">
-    <ul class="hand" style="margin:0">
-      <li>กด Go to sleep แล้ววางมือถือคว่ำไว้ จอจะล็อกจนถึงเวลาตื่น</li>
-      <li style="--dot:#8fb8e8">ต้องกดค้าง 5 วินาทีถึงจะปลดล็อก พอให้คิดทันว่าจะเล่นต่อจริงไหม</li>
-      <li style="--dot:#c3d9a3">ส่วนขยายเบราว์เซอร์บล็อกเว็บโซเชียลที่เลือกไว้ ในช่วงเวลานอน</li>
-      <li style="--dot:#f2b6a6">บนมือถือ เกมแนะนำวิธีตั้ง Screen Time และ Digital Wellbeing</li>
-    </ul>
-  </div>
-  <div class="stk" style="left:1330px;top:150px;width:500px;height:400px"><img src="img/p_hook.jpg" style="object-position:55% 40%"><div class="cap">ก่อน: ตีหนึ่ง จอยังสว่าง</div></div>
-  <div class="stk" style="left:1330px;top:620px;width:500px;height:330px"><img src="img/p_asleep.jpg" style="object-position:50% 45%"><div class="cap">หลัง: มือถือหลับ นกฮูกก็หลับ</div></div>
-  <i class="tape pink" style="left:1500px;top:134px;transform:rotate(-5deg)"></i><i class="tape" style="left:1530px;top:604px;transform:rotate(4deg)"></i>
-  <svg class="ink" style="left:1240px;top:520px" width="110" height="140"><path d="M60 10 C 90 50, 90 90, 60 130" marker-end="url(#head)"/></svg>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๒</div>
-</section>
-
-<!-- ============================================================ 13 the interview -->
-<section class="pg" data-wash="cream">
-  <div class="a kick" style="left:96px;top:90px">วันแรกในเกม</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:900px">นกฮูกขอสัมภาษณ์คุณ</h1>
-  <div class="stk" style="left:96px;top:300px;width:1040px;height:600px"><img src="img/office.jpg" style="object-position:50% 50%"></div>
-  <i class="tape" style="left:160px;top:284px;transform:rotate(-6deg)"></i><i class="tape green" style="left:960px;top:288px;transform:rotate(5deg)"></i>
-  <div class="card" style="left:1210px;top:150px;width:640px">
-    <ul class="hand" style="margin:0">
-      <li>วันแรก นกฮูกรอคุณอยู่ที่สำนักงานในต้นไม้</li>
-      <li style="--dot:#8fb8e8">ตอบคำถามสั้น ๆ ด้วยการแตะของ 3 มิติ เช่น เครื่องดื่ม เทปคาสเซ็ต หมอน และแกะกระโดดรั้ว</li>
-      <li style="--dot:#c3d9a3">คำตอบใช้ตั้งเวลานอนและคำแนะนำเริ่มต้นให้เหมาะกับเรา</li>
-      <li style="--dot:#f2b6a6">ปิดท้ายด้วยปากกาหมึกซึมเซ็นชื่อ และตรายางประทับ</li>
-    </ul>
-  </div>
-  <div class="stk" style="left:1300px;top:700px;width:460px;height:300px"><img src="img/officepip.jpg" style="object-position:50% 45%"></div>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๓</div>
-</section>
-
-<!-- ============================================================ 14 Barnaby's shop -->
-<section class="pg" data-wash="dusk">
-  <div class="a kick" style="left:96px;top:90px">ร้านค้า</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1000px">ร้านไม้ของ Barnaby</h1>
-  <div class="stk" style="left:96px;top:300px;width:1060px;height:520px"><img src="img/shop.jpg" style="object-position:50% 50%"></div>
-  <i class="tape" style="left:540px;top:284px;transform:rotate(-3deg)"></i>
-  <div class="stk" style="left:1240px;top:110px;width:600px;height:420px"><img src="img/beaver.jpg" style="object-position:40% 40%"><div class="cap">Barnaby บีเวอร์ช่างไม้</div></div>
-  <i class="tape pink" style="left:1460px;top:94px;transform:rotate(6deg)"></i>
-  <div class="card" style="left:1200px;top:610px;width:660px">
-    <ul class="hand" style="margin:0">
-      <li>ใช้ลูกโอ๊กจากการนอนดี แลกเฟอร์นิเจอร์ ชุด และนกฮูกตัวใหม่</li>
-      <li style="--dot:#8fb8e8">ป้ายราคา ถังนำโชค และชุดสินค้ารายสัปดาห์ เป็นของจริงในร้าน</li>
-      <li style="--dot:#c3d9a3">ระบบซื้อของเป็นตัวอย่าง ไม่มีการเก็บเงินจริง</li>
-    </ul>
-  </div>
-  <div class="card kraft" style="left:96px;top:870px;width:1060px;padding:20px 34px"><div class="tx">ร้านเปลี่ยนสินค้าทุกสัปดาห์ จึงมีเรื่องใหม่ให้รอคอยทุกเช้าที่ตื่นตรงเวลา</div></div>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๔</div>
-</section>
-
-<!-- ============================================================ 15 the globe -->
-<section class="pg dark" data-wash="night">
-  <div class="a kick" style="left:96px;top:90px;color:var(--gold)">การผจญภัยตอนกลางคืน</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:900px;color:var(--cream)">ลูกโลก<br>และของที่ระลึก</h1>
-  <img class="a" src="img/earth.jpg" style="left:880px;top:60px;width:960px;height:768px;object-fit:cover;border-radius:50%;clip-path:circle(36% at 50% 50%)">
-  <img class="cut" src="img/st_pip_fly.png" style="left:1560px;top:140px;width:280px">
-  <svg class="ink" style="left:1430px;top:240px" width="200" height="160"><path d="M180 30 C 120 20, 60 60, 30 130" style="stroke:#fff6e4;stroke-dasharray:4 16"/></svg>
-  <div class="card" style="left:96px;top:450px;width:760px">
-    <ul class="hand" style="margin:0">
-      <li>โลกจริงจากภาพของ NASA มีแสงไฟเมือง เมฆ และเส้นแบ่งกลางวันกลางคืนตามเวลาจริง</li>
-      <li style="--dot:#8fb8e8">20 สถานที่จริง แต่ละที่มีภาพ เกร็ดความรู้ และของที่ระลึก 3 มิติ</li>
-      <li style="--dot:#c3d9a3">สะสมตราประทับในพาสปอร์ตของนกฮูก</li>
-    </ul>
-  </div>
-  <div class="stk" style="left:960px;top:760px;width:420px;height:250px"><img src="img/souvenirs.jpg" style="object-position:50% 50%"><div class="cap" style="color:#e9dcc0">ของที่ระลึกจากแต่ละที่</div></div>
-  <div class="stk" style="left:1420px;top:800px;width:380px;height:210px"><img src="img/sack.jpg" style="object-position:50% 55%"></div>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๕</div>
-</section>
-
-<!-- ============================================================ 16 rewards -->
-<section class="pg" data-wash="cream">
-  <div class="a kick" style="left:96px;top:90px">แรงจูงใจ</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1100px">ภารกิจ รางวัล และสตรีค</h1>
-  <div class="a grid" style="left:96px;top:320px;width:1180px;grid-template-columns:1fr 1fr;gap:34px">
-    <div class="card sage" style="position:relative"><div class="h2" style="font-size:38px">ถุงของขวัญทุกเช้า</div><div class="tx" style="margin-top:8px;font-size:27px">นกฮูกนำของจากการเดินทางกลับมาให้ นอนดีเท่าไหร่ ของยิ่งดี</div></div>
-    <div class="card gold" style="position:relative"><div class="h2" style="font-size:38px">สตรีคการนอน</div><div class="tx" style="margin-top:8px;font-size:27px">เข้านอนตรงเวลาต่อเนื่องหลายคืน ได้รางวัลเพิ่ม</div></div>
-    <div class="card sky" style="position:relative"><div class="h2" style="font-size:38px">เลเวลของนกฮูก</div><div class="tx" style="margin-top:8px;font-size:27px">เปิดห้องใหม่ สถานที่ใหม่ และนกฮูกสายพันธุ์ใหม่</div></div>
-    <div class="card rose" style="position:relative"><div class="h2" style="font-size:38px">ภารกิจเล็ก ๆ รายวัน</div><div class="tx" style="margin-top:8px;font-size:27px">ลูบหัวนกฮูก จับหิ่งห้อย ฝึกหายใจ ได้ลูกโอ๊กไปแลกของ</div></div>
-  </div>
-  <img class="cut" src="img/st_pip_present.png" style="left:1360px;top:160px;height:380px">
-  <div class="stk" style="left:1340px;top:600px;width:470px;height:320px"><img src="img/sack.jpg" style="object-position:50% 55%"></div>
-  <i class="tape" style="left:1500px;top:584px;transform:rotate(4deg)"></i>
-  <div class="a" style="left:96px;top:870px;width:1180px;font-size:30px;line-height:1.4;color:var(--ink2)">รางวัลทั้งหมดผูกกับ “การเข้านอนตรงเวลา” ไม่ได้ผูกกับเวลาที่เล่นเกม เกมจึงไม่ดึงให้เราอยู่หน้าจอนานขึ้น</div>
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๖</div>
-</section>
-
-<!-- ============================================================ 17 principles -->
-<section class="pg" data-wash="sage">
-  <div class="a kick" style="left:96px;top:90px">หลักการวิจัยที่เกี่ยวข้อง</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1700px">CBT-I + Gamification</h1>
-  <div class="card" style="left:96px;top:300px;width:1180px;padding:26px 40px">
-    <div class="grid" style="grid-template-columns:470px 60px 1fr;row-gap:16px;align-items:center;font-size:27px">
-      <div class="h2" style="font-size:30px">หลักการ</div><div></div><div class="h2" style="font-size:30px">ฟังก์ชันในฝันดี</div>
-      <div>ตารางนอนสม่ำเสมอ (CBT-I)</div><svg class="ink" style="position:relative" width="50" height="30"><path d="M4 15 L44 15" marker-end="url(#head)"/></svg><div>ตั้งเวลานอน–ตื่น และเตือนทุกคืน</div>
-      <div>ไม่ใช้หน้าจอบนเตียง (CBT-I)</div><svg class="ink" style="position:relative" width="50" height="30"><path d="M4 15 L44 15" marker-end="url(#head)"/></svg><div>ล็อกมือถือ และบล็อกโซเชียล</div>
-      <div>ผ่อนคลายก่อนนอน (CBT-I)</div><svg class="ink" style="position:relative" width="50" height="30"><path d="M4 15 L44 15" marker-end="url(#head)"/></svg><div>ฝึกหายใจ 4-7-8 กับนกฮูก</div>
-      <div>รางวัลและความต่อเนื่อง (Gamification)</div><svg class="ink" style="position:relative" width="50" height="30"><path d="M4 15 L44 15" marker-end="url(#head)"/></svg><div>ของขวัญทุกเช้า สตรีค และเลเวล</div>
+<section class="pg" id="p2">
+  <div class="a kick" style="left:120px;top:110px"><span class="n">01</span> ที่มาและความสำคัญของปัญหา</div>
+  <h1 class="a" style="left:120px;top:160px;width:900px">หน้าจอก่อนนอน<br><span class="g">ขโมยเวลานอน</span>ของวัยรุ่น</h1>
+  <div class="a big" style="left:116px;top:380px;font-size:190px">72.7%</div>
+  <div class="a tx" style="left:120px;top:590px;width:760px;font-size:30px;color:var(--ivory)">ของนักเรียนมัธยมปลาย นอนน้อยกว่าที่แนะนำ</div>
+  <div class="a sm" style="left:120px;top:642px;width:760px"><span class="lat">Wheaton et al. (2018), MMWR</span></div>
+  <div class="a rule" style="left:120px;top:712px;width:740px"></div>
+  <div class="a tx" style="left:120px;top:738px;width:760px">เราเห็นปัญหานี้จากตัวเราเองและเพื่อนร่วมชั้น ที่เล่นโซเชียลมีเดียจนดึก แล้วตื่นมาอ่อนเพลียและหงุดหงิด</div>
+  <div class="plate" style="left:1000px;top:140px;width:800px;height:460px"><img src="img/p_hook.jpg" style="object-position:58% 40%"></div>
+  <!-- one school night -->
+  <div class="a" style="left:1000px;top:660px;width:800px">
+    <div style="position:relative;height:250px">
+      <div class="a" style="left:0;top:58px;width:800px;height:10px;background:rgba(243,234,216,0.12)"></div>
+      <div class="a" style="left:0;top:58px;width:330px;height:10px;background:linear-gradient(90deg,#6b84d8,#9fb3f0)"></div>
+      <div class="a" style="left:330px;top:58px;width:470px;height:10px;background:linear-gradient(90deg,#c79c4f,#ecd08e)"></div>
+      <div class="a lat" style="left:0;top:0;font-size:26px;color:var(--ivory)">22:00</div>
+      <div class="a lat" style="left:300px;top:0;font-size:26px;color:var(--ivory)">01:00</div>
+      <div class="a lat" style="left:722px;top:0;font-size:26px;color:var(--ivory)">06:00</div>
+      <div class="a sm" style="left:0;top:86px;width:300px;color:var(--ivory2)">ตั้งใจจะนอน<br>แต่ยังเลื่อนฟีดต่อ</div>
+      <div class="a sm" style="left:342px;top:86px;width:380px;color:var(--ivory2)">หลับจริงเพียง 5 ชั่วโมง<br>จากที่ควรได้ 8–10 ชั่วโมง</div>
+      <div class="a sm" style="left:600px;top:86px;width:200px;text-align:right;color:var(--ivory2)">ตื่นไปเรียน</div>
+      <div class="a sm" style="left:0;top:182px;width:800px;font-size:18px"><span class="lat">Paruthi et al. (2016), AASM</span> · ช่วงเวลาที่แนะนำสำหรับวัยรุ่นอายุ 13–18 ปี</div>
     </div>
   </div>
-  <div class="card night" style="left:1340px;top:300px;width:500px;height:330px;text-align:center">
-    <div class="big" style="font-size:150px;color:var(--gold)">65</div>
-    <div class="tx" style="font-size:27px;line-height:1.35">งานวิจัยแบบทดลองสุ่ม พบว่านอนดีขึ้น ความเครียด ความวิตกกังวล และอาการซึมเศร้าลดลง</div>
-  </div>
-  <div class="a h2" style="left:96px;top:735px;font-size:36px">วงจรการดูแลสุขภาพจิต: ฝันดีอยู่ใน 2 ขั้นแรก</div>
-  <div class="a grid" style="left:96px;top:800px;width:1744px;grid-template-columns:repeat(5,1fr);gap:22px">
-    <div class="card gold" style="position:relative;text-align:center;padding:18px 10px"><div class="h2" style="font-size:34px">ป้องกัน</div><div class="sm">Prevention</div></div>
-    <div class="card gold" style="position:relative;text-align:center;padding:18px 10px"><div class="h2" style="font-size:34px">ตรวจพบเร็ว</div><div class="sm">Early Detection</div></div>
-    <div class="card" style="position:relative;text-align:center;padding:18px 10px;--fill:#e2dccd;color:#857a66"><div class="h2" style="font-size:34px">รักษา</div></div>
-    <div class="card" style="position:relative;text-align:center;padding:18px 10px;--fill:#e2dccd;color:#857a66"><div class="h2" style="font-size:34px">ฟื้นฟู</div></div>
-    <div class="card" style="position:relative;text-align:center;padding:18px 10px;--fill:#e2dccd;color:#857a66"><div class="h2" style="font-size:34px">ดูแลระยะยาว</div></div>
-  </div>
-  <div class="a sm" style="left:96px;top:960px;width:1500px">ป้องกัน: สร้างนิสัยการนอนที่ดีก่อนเกิดปัญหา · ตรวจพบเร็ว: คะแนนและสถิติรายสัปดาห์ช่วยให้เห็นสัญญาณเตือนได้เร็ว</div>
-  <img class="cut" src="img/st_horned_spin.png" style="left:1690px;top:640px;height:150px">
-  <div class="foot" style="display:none"></div><div class="folio">๑๗</div>
+  <div class="folio">02</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
 </section>
 
-<!-- ============================================================ 18 art and tech -->
-<section class="pg" data-wash="cream">
-  <div class="a kick" style="left:96px;top:90px">เบื้องหลังการสร้าง</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1100px">งานศิลป์และเทคโนโลยี</h1>
-  <div class="card" style="left:96px;top:300px;width:860px">
-    <div class="h2" style="font-size:38px">งานศิลป์</div>
-    <ul class="hand">
-      <li>ทุกอย่างเป็นวัตถุ 3 มิติ ไม้วอลนัท ทองเหลือง หนัง และกระดาษ</li>
-      <li style="--dot:#8fb8e8">แสงอุ่นจากมุมซ้ายบน เงาสีม่วงอมฟ้า และเส้นหมึกรอบรูปทรง</li>
-      <li style="--dot:#c3d9a3">เสียงประกอบกว่า 166 เสียง ล้วนเป็นสาธารณสมบัติหรือ CC0</li>
-    </ul>
-    <div style="display:flex;gap:22px;margin-top:20px">
-      <div style="text-align:center"><div class="swatch" style="width:110px;height:110px;background:#6b3f22"></div><div class="sm" style="font-size:20px">วอลนัท</div></div>
-      <div style="text-align:center"><div class="swatch" style="width:110px;height:110px;background:#f3e4c4"></div><div class="sm" style="font-size:20px">กระดาษ</div></div>
-      <div style="text-align:center"><div class="swatch" style="width:110px;height:110px;background:#d9a441"></div><div class="sm" style="font-size:20px">ทองเหลือง</div></div>
-      <div style="text-align:center"><div class="swatch" style="width:110px;height:110px;background:#233066"></div><div class="sm" style="font-size:20px">คืนสีคราม</div></div>
-      <div style="text-align:center"><div class="swatch" style="width:110px;height:110px;background:#5d8a3a"></div><div class="sm" style="font-size:20px">มอส</div></div>
-      <div style="text-align:center"><div class="swatch" style="width:110px;height:110px;background:#c0492b"></div><div class="sm" style="font-size:20px">สนิม</div></div>
-    </div>
-  </div>
-  <div class="card sky" style="left:1020px;top:300px;width:820px">
-    <div class="h2" style="font-size:38px">เทคโนโลยี</div>
-    <ul class="hand">
-      <li>เขียนด้วย TypeScript, Preact และ three.js สร้างด้วย Vite</li>
-      <li style="--dot:#8fb8e8">วิเคราะห์การนอนบนเครื่อง ใช้งานได้แม้ไม่มีอินเทอร์เน็ต</li>
-      <li style="--dot:#c3d9a3">ส่วนขยายเบราว์เซอร์สำหรับบล็อกเว็บในช่วงเวลานอน</li>
-      <li style="--dot:#f2b6a6">ชุดทดสอบระบบวิเคราะห์การนอน 44 รายการ</li>
-    </ul>
-  </div>
-  <svg class="ink" style="left:1060px;top:780px" width="780" height="200">
-    <rect x="0" y="40" width="190" height="90" rx="16" style="fill:#fbf1dc"/><rect x="290" y="40" width="190" height="90" rx="16" style="fill:#fbf1dc"/><rect x="580" y="40" width="190" height="90" rx="16" style="fill:#f6d27a"/>
-    <path d="M195 85 L283 85" marker-end="url(#head)"/><path d="M485 85 L573 85" marker-end="url(#head)"/>
-  </svg>
-  <div class="a" style="left:1060px;top:845px;width:190px;text-align:center;font-size:21px;font-weight:700">ไมโครโฟน</div>
-  <div class="a" style="left:1350px;top:845px;width:190px;text-align:center;font-size:21px;font-weight:700">วิเคราะห์บนเครื่อง</div>
-  <div class="a" style="left:1640px;top:845px;width:190px;text-align:center;font-size:21px;font-weight:700">คะแนน 0–100</div>
-  <img class="cut" src="img/st_snowy.png" style="left:200px;top:790px;height:230px">
-  <img class="cut" src="img/st_burrowing.png" style="left:450px;top:800px;height:220px">
-  <img class="cut" src="img/st_greatgrey.png" style="left:680px;top:790px;height:230px">
-  <div class="foot" style="display:none"></div><div class="folio">๑๘</div>
+<!-- ============================================================ 3 the idea: the nightly loop -->
+<section class="pg" id="p3">
+  <div class="a kick" style="left:120px;top:110px"><span class="n">02</span> นวัตกรรม</div>
+  <h1 class="a" style="left:120px;top:160px;width:1100px">ฝันดี: <span class="g">เกมติดตามการนอน</span>บนมือถือ</h1>
+  <div class="a tx" style="left:120px;top:258px;width:1300px">นกฮูกของคุณอาศัยอยู่ในต้นโอ๊กกลวง ทุกคืนที่คุณเข้านอนตามเวลา นกฮูกจะออกเดินทาง แล้วกลับมาตอนเช้าพร้อมรายงานการนอนและของขวัญ</div>
+  <div id="loop"></div>
+  <div class="a tx" style="left:0;width:1920px;top:946px;text-align:center;font-size:26px;color:var(--gold)">ทำซ้ำทุกคืน จนการเข้านอนตรงเวลากลายเป็นนิสัย</div>
+  <div class="folio">03</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
 </section>
 
-<!-- ============================================================ 19 roadmap -->
-<section class="pg" data-wash="dusk">
-  <div class="a kick" style="left:96px;top:90px">ก้าวต่อไป</div>
-  <h1 class="a h1" style="left:96px;top:135px;width:1100px">แผนพัฒนาต่อ</h1>
-  <svg class="ink" style="left:96px;top:560px" width="1740" height="60"><path d="M0 30 C 300 10, 600 50, 900 30 S 1500 10, 1720 30" marker-end="url(#head)" style="stroke-width:7"/></svg>
-  <div class="card gold" style="left:96px;top:330px;width:380px"><div class="h2" style="font-size:34px">ทดลองใช้จริง</div><div class="tx" style="font-size:25px;margin-top:6px">ให้เพื่อนในชั้นใช้ 4 สัปดาห์ เทียบเวลาเข้านอนก่อนและหลัง</div></div>
-  <div class="card sky" style="left:540px;top:660px;width:380px"><div class="h2" style="font-size:34px">ปรึกษาผู้รู้</div><div class="tx" style="font-size:25px;margin-top:6px">ครูแนะแนวและผู้เชี่ยวชาญด้านการนอน ช่วยตรวจคำแนะนำในเกม</div></div>
-  <div class="card sage" style="left:980px;top:330px;width:380px"><div class="h2" style="font-size:34px">นอนพร้อมเพื่อน</div><div class="tx" style="font-size:25px;margin-top:6px">ชวนเพื่อนตั้งเวลานอนเดียวกัน นกฮูกของทุกคนออกเดินทางด้วยกัน</div></div>
-  <div class="card rose" style="left:1420px;top:660px;width:400px"><div class="h2" style="font-size:30px">แอปมือถือเต็มรูปแบบ</div><div class="tx" style="font-size:25px;margin-top:6px">ล็อกแอปโซเชียลได้ตรงจากระบบของ iOS และ Android</div></div>
-  <img class="cut" src="img/st_eagle_fly.png" style="left:1500px;top:110px;width:330px">
-  <img class="cut" src="img/st_burrowing_hop.png" style="left:150px;top:720px;height:240px">
-  <div class="foot"><b>Hoot Hollow</b> · ฝันดี</div><div class="folio">๑๙</div>
+<!-- ============================================================ 4 divider: the functions -->
+<section class="pg" id="p4">
+  <div class="bleed" style="background-image:url(img/p_breathe.jpg);background-position:50% 50%"></div>
+  <div class="shade" style="background:linear-gradient(90deg, rgba(8,12,30,0.96) 0%, rgba(8,12,30,0.85) 38%, rgba(8,12,30,0.35) 70%, rgba(8,12,30,0.2) 100%)"></div>
+  <div class="a big" style="left:132px;top:300px;font-size:150px">03</div>
+  <div class="a rule" style="left:140px;top:480px;width:520px"></div>
+  <h1 class="a" style="left:136px;top:510px;font-size:92px">ฟังก์ชันของแอป</h1>
+  <div class="a tx" style="left:140px;top:650px;width:760px">ทุกหน้าจอในชุดนี้ ถ่ายจากแอปจริง<br>เรียงตามลำดับการใช้งานหนึ่งคืน ตั้งแต่วางแผนจนถึงตอนเช้า</div>
+  <div class="folio">04</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
 </section>
 
-<!-- ============================================================ 20 references and thanks -->
-<section class="pg dark" data-wash="night">
-  <div class="card kraft" style="left:96px;top:110px;width:1080px;padding:34px 44px">
-    <div class="h2" style="font-size:44px;margin-bottom:12px">แหล่งอ้างอิง</div>
-    <div style="font-size:21px;line-height:1.45">
-      <p style="margin:0 0 12px">Scott, A. J., Webb, T. L., Martyn-St James, M., Rowse, G., &amp; Weich, S. (2021). Improving sleep quality leads to better mental health: A meta-analysis of randomised controlled trials. <i>Sleep Medicine Reviews, 60</i>, 101556.</p>
-      <p style="margin:0 0 12px">Trauer, J. M., Qian, M. Y., Doyle, J. S., Rajaratnam, S. M. W., &amp; Cunnington, D. (2015). Cognitive behavioral therapy for chronic insomnia: A systematic review and meta-analysis. <i>Annals of Internal Medicine, 163</i>(3), 191–204.</p>
-      <p style="margin:0 0 12px">Deterding, S., Dixon, D., Khaled, R., &amp; Nacke, L. (2011). From game design elements to gamefulness: Defining “gamification”. <i>Proceedings of MindTrek '11</i>, 9–15.</p>
-      <p style="margin:0 0 12px">Wheaton, A. G., Jones, S. E., Cooper, A. C., &amp; Croft, J. B. (2018). Short sleep duration among middle school and high school students — United States, 2015. <i>MMWR, 67</i>(3), 85–90.</p>
-      <p style="margin:0">World Health Organization. (2022). <i>World mental health report: Transforming mental health for all.</i></p>
-    </div>
+<!-- ============================================================ function pages (5-17) are filled from FEATURES below -->
+<div id="features"></div>
+
+<!-- ============================================================ 18 divider: principles and results -->
+<section class="pg" id="p18">
+  <div class="bleed" style="background-image:url(img/office.jpg);background-position:50% 50%"></div>
+  <div class="shade" style="background:linear-gradient(90deg, rgba(8,12,30,0.96) 0%, rgba(8,12,30,0.85) 38%, rgba(8,12,30,0.35) 70%, rgba(8,12,30,0.2) 100%)"></div>
+  <div class="a big" style="left:132px;top:300px;font-size:150px">04</div>
+  <div class="a rule" style="left:140px;top:480px;width:520px"></div>
+  <h1 class="a" style="left:136px;top:510px;font-size:92px">หลักการและผลลัพธ์</h1>
+  <div class="a tx" style="left:140px;top:650px;width:760px">ฟังก์ชันแต่ละอย่างมาจากหลัก <span class="lat">CBT-I</span> และ <span class="lat">Gamification</span><br>และเชื่อมโยงกับ <span class="lat">Prevention</span> และ <span class="lat">Early Detection</span></div>
+  <div class="folio">18</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- ============================================================ 19 CBT-I + Gamification mapped onto the features -->
+<section class="pg" id="p19">
+  <div class="a kick" style="left:120px;top:110px"><span class="n">04</span> หลักการวิจัยที่เกี่ยวข้อง</div>
+  <h1 class="a" style="left:120px;top:160px"><span class="lat g">CBT-I</span> + <span class="lat g">Gamification</span></h1>
+  <div class="a tx" style="left:120px;top:250px;width:1500px">การบำบัดความคิดและพฤติกรรมสำหรับปัญหานอนไม่หลับ ทำงานคู่กับกลไกเกมที่สร้างแรงจูงใจ</div>
+  <div class="a" style="left:120px;top:370px;width:800px">
+    <div class="colhead"><span class="lat">CBT-I</span><small>หลักการ<i class="ar"></i>ฟังก์ชันในแอป</small></div>
+    <table class="map">
+      <tr><td>ตารางการนอนที่สม่ำเสมอ</td><td><span>ตั้งเวลานอนและเวลาตื่น</span> · <span>การแจ้งเตือน</span></td></tr>
+      <tr><td>การควบคุมสิ่งเร้า</td><td><span><span class="lat">Go to sleep</span> ล็อกมือถือ</span> · <span>บล็อกโซเชียล</span></td></tr>
+      <tr><td>สุขอนามัยการนอน</td><td><span>กิจวัตรก่อนนอน</span> · <span>เคล็ดลับ</span> · <span>เสียงช่วยหลับ</span></td></tr>
+      <tr><td>เทคนิคผ่อนคลาย</td><td><span>ฝึกหายใจ 5 จังหวะกับนกฮูกของคุณ</span></td></tr>
+      <tr><td>บันทึกการนอน</td><td><span>ไมโครโฟน</span> · <span>รายงานตอนเช้า</span> · <span>สมุดสถิติ</span></td></tr>
+    </table>
   </div>
-  <div class="card" style="left:96px;top:760px;width:1080px;padding:22px 40px">
-    <div class="tx" style="font-size:24px;line-height:1.5">เครดิต: ภาพทั้งหมดเป็นภาพ 3 มิติจากเกม · เพลง “A Small Fire Will Do” โดย Trex0n (CC0) · เสียงประกอบจาก Kenney, Joseph Sardin (BigSoundBank) และอื่น ๆ (CC0) · ภาพโลกจาก NASA · ฟอนต์ Itim และ Fuzzy Bubbles (SIL OFL 1.1)</div>
+  <div class="a" style="left:1000px;top:370px;width:800px">
+    <div class="colhead"><span class="lat">Gamification</span><small>กลไก<i class="ar"></i>ฟังก์ชันในแอป</small></div>
+    <table class="map">
+      <tr><td>รางวัลทันที</td><td><span>ของขวัญทุกเช้า</span> · <span>ลูกโอ๊ก</span> · <span>อัญมณี</span></td></tr>
+      <tr><td>เป้าหมายที่ชัดเจน</td><td><span>ภารกิจรายวัน รายสัปดาห์ และเนื้อเรื่อง</span></td></tr>
+      <tr><td>ความต่อเนื่อง</td><td><span>สตรีคการนอน</span> · <span>เลเวล</span> · <span>ห้องใหม่</span></td></tr>
+      <tr><td>การปรับแต่ง</td><td><span>แต่งตัวนกฮูก</span> · <span>แต่งห้อง</span> · <span>ร้านค้า</span></td></tr>
+      <tr><td>การสำรวจ</td><td><span>ลูกโลกกับสถานที่จริง 20 แห่ง</span></td></tr>
+    </table>
   </div>
-  <div class="a lettered" style="left:1250px;top:170px;font-size:170px">ฝันดี</div>
-  <div class="a lettered" style="left:1270px;top:380px;font-size:66px;-webkit-text-stroke:10px var(--ink)">ขอบคุณครับ/ค่ะ</div>
-  <img class="cut" src="img/st_pip_wave.png" style="left:1300px;top:520px;height:300px">
-  <img class="cut" src="img/st_barn.png" style="left:1560px;top:600px;height:230px">
-  <img class="cut" src="img/st_snowy_sleep.png" style="left:1660px;top:820px;height:180px">
-  <img class="cut" src="img/st_sawwhet.png" style="left:1460px;top:820px;height:190px">
-  <img class="cut" src="img/st_burrowing.png" style="left:1250px;top:830px;height:190px">
-  <div class="folio">๒๐</div>
+  <div class="folio">19</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- ============================================================ 20 how it helps -->
+<section class="pg" id="p20">
+  <div class="a kick" style="left:120px;top:110px"><span class="n">04</span> แก้ปัญหาได้อย่างไร</div>
+  <h1 class="a" style="left:120px;top:160px;width:900px">นอนดีขึ้น<br><span class="g">สุขภาพจิตก็ดีขึ้น</span></h1>
+  <div class="a big" style="left:114px;top:380px;font-size:200px">65</div>
+  <div class="a tx" style="left:120px;top:600px;width:720px;color:var(--ivory)">งานวิจัยแบบทดลองแบบสุ่ม 65 ชิ้น พบว่า<br>การนอนที่ดีขึ้น ช่วยลด</div>
+  <div class="a" style="left:120px;top:715px;width:720px;display:flex;gap:0">
+    <div style="flex:1;border-left:2px solid var(--gold);padding:6px 0 6px 22px;font-size:32px;color:var(--gold-hi)">ความเครียด</div>
+    <div style="flex:1.25;border-left:2px solid var(--gold);padding:6px 0 6px 22px;font-size:32px;color:var(--gold-hi)">ความวิตกกังวล</div>
+    <div style="flex:1.2;border-left:2px solid var(--gold);padding:6px 0 6px 22px;font-size:32px;color:var(--gold-hi)">อาการซึมเศร้า</div>
+  </div>
+  <div class="a sm" style="left:120px;top:800px;width:760px"><span class="lat">Scott et al. (2021), Sleep Medicine Reviews</span> · ผู้เข้าร่วม 8,608 คน</div>
+  <div class="mini" style="left:1010px;top:120px"><div class="phone" style="--s:0.86"><div class="scr"><img src="shots/p_locksheet.jpg"></div></div></div>
+  <div class="mini" style="left:1420px;top:120px"><div class="phone" style="--s:0.86"><div class="scr"><img src="shots/p_report.jpg"></div></div></div>
+  <div class="cap" style="left:1000px;top:888px;width:384px">ล็อกมือถือ + กิจวัตรก่อนนอน<br><span style="color:var(--ivory3);font-size:20px">เข้านอนเป็นเวลา</span></div>
+  <div class="cap" style="left:1410px;top:888px;width:384px">นอนได้นานและลึกขึ้น<br><span style="color:var(--ivory3);font-size:20px">เห็นผลในรายงานทุกเช้า</span></div>
+  <div class="folio">20</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- ============================================================ 21 Prevention / Early Detection -->
+<section class="pg" id="p21">
+  <div class="a kick" style="left:120px;top:110px"><span class="n">04</span> เชื่อมโยงกับการดูแลสุขภาพจิต</div>
+  <h1 class="a" style="left:120px;top:160px"><span class="lat g">Prevention</span> และ <span class="lat g">Early Detection</span></h1>
+  <!-- the care continuum -->
+  <div class="a" style="left:120px;top:282px;width:1680px;display:flex;gap:14px">
+    <div style="flex:1;padding:14px 0;text-align:center;font-size:24px;color:#1b1608;background:linear-gradient(180deg,#ecd08e,#c79c4f)">ป้องกัน</div>
+    <div style="flex:1;padding:14px 0;text-align:center;font-size:24px;color:#1b1608;background:linear-gradient(180deg,#ecd08e,#c79c4f)">ตรวจพบเร็ว</div>
+    <div style="flex:1;padding:14px 0;text-align:center;font-size:24px;color:var(--ivory3);border:1px solid var(--gold-faint)">รักษา</div>
+    <div style="flex:1;padding:14px 0;text-align:center;font-size:24px;color:var(--ivory3);border:1px solid var(--gold-faint)">ฟื้นฟู</div>
+    <div style="flex:1;padding:14px 0;text-align:center;font-size:24px;color:var(--ivory3);border:1px solid var(--gold-faint)">ดูแลระยะยาว</div>
+  </div>
+  <div class="a sm" style="left:120px;top:350px">ฝันดีทำงานใน 2 ขั้นแรกของการดูแลสุขภาพจิต</div>
+  <div class="mini" style="left:120px;top:410px"><div class="phone" style="--s:0.6"><div class="scr"><img src="shots/p_sleep2.jpg"></div></div></div>
+  <div class="a" style="left:420px;top:440px;width:470px">
+    <div class="lat" style="font-size:40px;color:var(--gold-hi)">Prevention</div>
+    <div class="tx" style="margin-top:6px;color:var(--ivory)">สร้างนิสัยการนอนที่ดี ก่อนเกิดปัญหา</div>
+    <div class="tx" style="margin-top:14px;font-size:24px">ตารางนอนที่สม่ำเสมอ กิจวัตรก่อนนอน และการล็อกมือถือ ทำซ้ำทุกคืนจนเป็นนิสัย</div>
+  </div>
+  <div class="mini" style="left:1000px;top:410px"><div class="phone" style="--s:0.6"><div class="scr"><img src="shots/p_book2.jpg"></div></div></div>
+  <div class="a" style="left:1300px;top:440px;width:500px">
+    <div class="lat" style="font-size:40px;color:var(--gold-hi)">Early Detection</div>
+    <div class="tx" style="margin-top:6px;color:var(--ivory)">เห็นสัญญาณเตือนได้เร็ว</div>
+    <div class="tx" style="margin-top:14px;font-size:24px">คะแนนการนอนรายวันและสถิติรายสัปดาห์ ถ้าคะแนนลดลงหลายคืนติดกัน ก็เห็นได้ทันที และขอความช่วยเหลือได้ก่อนปัญหาจะใหญ่ขึ้น</div>
+  </div>
+  <div class="folio">21</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- ============================================================ 22 next steps -->
+<section class="pg" id="p22">
+  <div class="a kick" style="left:120px;top:110px"><span class="n">05</span> ก้าวต่อไป</div>
+  <h1 class="a" style="left:120px;top:160px">แผนพัฒนาต่อ</h1>
+  <div class="a" style="left:120px;top:520px;width:1680px;height:2px;background:linear-gradient(90deg,var(--gold-lo),var(--gold-hi),var(--gold-lo))"></div>
+  <div id="road"></div>
+  <div class="folio">22</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- ============================================================ 23 references -->
+<section class="pg" id="p23">
+  <div class="a kick" style="left:120px;top:110px"><span class="n">06</span> แหล่งอ้างอิง</div>
+  <h1 class="a" style="left:120px;top:160px">แหล่งอ้างอิง</h1>
+  <div class="a ref" style="left:120px;top:290px;width:1680px">
+    <p>Paruthi, S., Brooks, L. J., D'Ambrosio, C., et al. (2016). Recommended amount of sleep for pediatric populations: A consensus statement of the American Academy of Sleep Medicine. <i>Journal of Clinical Sleep Medicine, 12</i>(6), 785–786.</p>
+    <p>Scott, A. J., Webb, T. L., Martyn-St James, M., Rowse, G., &amp; Weich, S. (2021). Improving sleep quality leads to better mental health: A meta-analysis of randomised controlled trials. <i>Sleep Medicine Reviews, 60</i>, 101556.</p>
+    <p>Trauer, J. M., Qian, M. Y., Doyle, J. S., Rajaratnam, S. M. W., &amp; Cunnington, D. (2015). Cognitive behavioral therapy for chronic insomnia: A systematic review and meta-analysis. <i>Annals of Internal Medicine, 163</i>(3), 191–204.</p>
+    <p>Deterding, S., Dixon, D., Khaled, R., &amp; Nacke, L. (2011). From game design elements to gamefulness: Defining "gamification". <i>Proceedings of the 15th International Academic MindTrek Conference</i>, 9–15.</p>
+    <p>Wheaton, A. G., Jones, S. E., Cooper, A. C., &amp; Croft, J. B. (2018). Short sleep duration among middle school and high school students — United States, 2015. <i>MMWR, 67</i>(3), 85–90.</p>
+    <p>World Health Organization. (2022). <i>World mental health report: Transforming mental health for all.</i> Geneva: WHO.</p>
+  </div>
+  <div class="a sm" style="left:120px;top:900px;width:1680px;font-size:19px">ภาพหน้าจอทั้งหมดถ่ายจากแอปฝันดีจริง · ภาพโลกในแอปจาก <span class="lat">NASA</span> · ฟอนต์ <span class="lat">Itim</span> และ <span class="lat">Fuzzy Bubbles (SIL OFL 1.1)</span></div>
+  <div class="folio">23</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
+</section>
+
+<!-- ============================================================ 24 thank you -->
+<section class="pg" id="p24">
+  <div class="bleed" style="background-image:url(img/p_title.jpg);background-position:50% 40%"></div>
+  <div class="shade" style="background:radial-gradient(ellipse at 50% 50%, rgba(8,12,30,0.72) 0%, rgba(8,12,30,0.9) 60%, rgba(8,12,30,0.97) 100%)"></div>
+  <div class="a" style="left:0;width:1920px;top:300px;text-align:center;font-size:170px;line-height:1.2;color:var(--gold-hi);text-shadow:0 20px 50px rgba(0,0,0,0.5)">ฝันดี</div>
+  <div class="a rule" style="left:760px;top:540px;width:400px;background:linear-gradient(90deg,rgba(212,176,106,0),var(--gold-line),rgba(212,176,106,0))"></div>
+  <div class="a" style="left:0;width:1920px;top:575px;text-align:center;font-size:60px;color:var(--ivory)">ขอบคุณครับ</div>
+  <div class="a" style="left:0;width:1920px;top:700px;text-align:center;font-size:30px;line-height:1.7;color:var(--ivory2)">ด.ช. ดรากร (ปักกิ่ง) ม.3<span style="color:var(--gold);margin:0 22px">·</span>ด.ช. ปิยปราชญ์ (กังฟู) ม.3</div>
+  <div class="frame"><i></i><i></i><i></i><i></i></div>
 </section>
 
 <script>
-// watercolour paper for every page, made here: soft blooms of pigment with pooled edges, then the paper's tooth
-(function () {
-  const rnd = (i, s) => { const x = Math.sin(i * 127.1 + s * 311.7) * 43758.5453; return x - Math.floor(x); };
-  const P = {
-    cream: ['#f4e6c8', ['#efd8a8', '#f6e8cc', '#e9c98f', '#f3dcc0', '#dfe3c0']],
-    sage: ['#eaecd6', ['#cfdcb0', '#e6eccd', '#d8cfa0', '#c3d6b0', '#f0e2c0']],
-    rose: ['#f6e3d4', ['#f0c9b4', '#f7e6d6', '#e9b9a0', '#f3d7c0', '#e8d9b8']],
-    sky: ['#e6ecf2', ['#c5d6ec', '#e8eef4', '#d3dceb', '#f0e6d2', '#b9cde6']],
-    dusk: ['#f2dfc6', ['#e8bf94', '#f3e0c8', '#d9a7a0', '#f0cfa8', '#c9b9d6']],
-    night: ['#1f2955', ['#3a4c94', '#24306a', '#5a4f8f', '#14204a', '#2f5a8a']],
-  };
-  const made = {};
-  function wash(kind, seed) {
-    const [base, cols] = P[kind];
-    const c = document.createElement('canvas'); c.width = 1280; c.height = 720;
-    const g = c.getContext('2d'); g.fillStyle = base; g.fillRect(0, 0, 1280, 720);
-    for (let i = 0; i < 120; i++) {
-      const x = rnd(i, seed) * 1280, y = rnd(i, seed + 1) * 720, r = 60 + rnd(i, seed + 2) * 330, col = cols[i % cols.length];
-      const gr = g.createRadialGradient(x, y, 0, x, y, r);
-      gr.addColorStop(0, col + '24'); gr.addColorStop(0.74, col + '1a'); gr.addColorStop(0.92, col + '34'); gr.addColorStop(1, col + '00');
-      g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-    return c.toDataURL('image/jpeg', 0.88);
-  }
-  function grain() {
-    const c = document.createElement('canvas'); c.width = 960; c.height = 540; const g = c.getContext('2d');
-    g.fillStyle = '#fff'; g.fillRect(0, 0, 960, 540);
-    const im = g.getImageData(0, 0, 960, 540), d = im.data;
-    for (let i = 0; i < d.length; i += 4) { const n = 255 - rnd(i, 3) * 30 * rnd(i, 4); d[i] = n; d[i + 1] = n - 2; d[i + 2] = n - 6; }
-    g.putImageData(im, 0, 0);
-    g.strokeStyle = 'rgba(150,120,80,0.10)';
-    for (let i = 0; i < 900; i++) { const x = rnd(i, 5) * 960, y = rnd(i, 6) * 540, a = rnd(i, 7) * 6.28, l = 4 + rnd(i, 8) * 14; g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke(); }
-    return c.toDataURL('image/png');
-  }
-  // hand-lettered titles: each letter (with its vowels and tone marks) a little turned and lifted, like brush lettering
-  const seg = new Intl.Segmenter('th', { granularity: 'grapheme' });
-  document.querySelectorAll('.lettered').forEach((el, k) => {
-    const text = el.textContent; el.textContent = '';
-    [...seg.segment(text)].forEach((g, i) => { const s = document.createElement('span'); s.className = 'gl'; s.textContent = g.segment; el.appendChild(s); });
+// callouts per function page: [number, x, y, label, note, label y (optional)] with x, y in screen px (390 x 844)
+window.CALLOUTS = {
+  lock: [
+    [1, 286, 162, 'แอปโซเชียลถูกพักไว้', 'ไอคอนเปลี่ยนเป็นพระจันทร์ทีละแอป'],
+    [2, 336, 600, 'ล็อกจนถึงเวลาตื่น', 'โทรศัพท์และนาฬิกาปลุกยังใช้ได้'],
+    [3, 290, 738, 'กดยืนยันเพื่อล็อกทันที'],
+  ],
+  night: [
+    [1, 330, 614, 'นกฮูกฟังเสียงระหว่างที่คุณหลับ', 'เสียงกรน การละเมอ และการพลิกตัว<br>ประมวลผลบนเครื่องเท่านั้น'],
+    [2, 356, 781, 'เริ่มบันทึกเมื่อกดค้างเข้านอน', 'วิเคราะห์ทีละช่วง 30 วินาทีตลอดคืน'],
+  ],
+  alarm: [
+    [1, 196, 330, 'ปลุกในช่วงหลับตื้น', 'เร็วกว่าเวลาที่ตั้งได้สูงสุด 30 นาที'],
+    [2, 300, 420, 'นกฮูกบินกลับบ้านพร้อมของขวัญ'],
+    [3, 362, 790, 'เลื่อนปลุก 9 นาที หรือเลื่อนเพื่อตื่น', 'ต้องเลื่อน จึงไม่เผลอกดปิด'],
+  ],
+  block: [
+    [1, 315, 325, 'เปิดตัวบล็อกช่วงเข้านอน', 'วันนี้กันการเข้าเว็บไว้แล้ว 4 ครั้ง'],
+    [2, 205, 393, 'ช่วงเวลาบล็อก', 'ตั้งให้ตรงกับเวลานอนได้ในแตะเดียว'],
+    [3, 315, 510, 'โหมดเข้มงวด', 'พักการบล็อกไม่ได้จนถึงเช้า'],
+    [4, 354, 598, 'เลือกเว็บโซเชียลที่จะบล็อก', 'เพิ่มเว็บอื่นเองได้'],
+  ],
+  report: [
+    [1, 138, 382, 'คะแนนการนอน 0–100', 'พร้อมเวลาหลับและเวลาตื่น'],
+    [2, 200, 450, 'กราฟช่วงการนอนทั้งคืน', 'ตื่น หลับตื้น หลับลึก และช่วงฝัน'],
+    [3, 195, 600, 'สถิติสำคัญของคืนนั้น', 'เวลากว่าจะหลับ หลับลึก ตื่นกลางดึก'],
+    [4, 362, 708, 'ข้อสังเกตจากเสียงในคืนนั้น', 'อ่านง่าย ไม่ต้องตีความกราฟเอง'],
+  ],
+  shop: [
+    [1, 330, 64, 'ลูกโอ๊กที่สะสมจากการนอน'],
+    [2, 176, 232, 'สินค้าพิเศษหมุนเวียนทุกสัปดาห์'],
+    [3, 125, 592, 'ดีลลดราคาประจำวัน', 'แตะป้ายราคา แล้วประทับตราเพื่อซื้อ'],
+    [4, 194, 808, 'ดีล ถุงลูกโอ๊ก กรอบรูป และถังนำโชค'],
+  ],
+  globe: [
+    [1, 298, 62, 'สถานที่จริง 20 แห่งทั่วโลก', 'เปิดแล้ว 10 แห่ง ตามเลเวลและสตรีค'],
+    [2, 206, 372, 'แตะสถานที่เพื่อบินไปดู', 'ภาพ ข้อมูล และของที่ระลึก'],
+    [3, 292, 772, 'ที่หมายของคืนนี้', 'นกฮูกของคุณออกเดินทางเมื่อคุณหลับ'],
+  ],
+  breathe: [
+    [1, 371, 160, '5 จังหวะให้เลือก', 'ตามช่วงเวลาและอารมณ์'],
+    [2, 371, 268, 'จังหวะ 4-7-8 สำหรับก่อนนอน', 'เข้า 4 กลั้น 7 ผ่อนออก 8'],
+    [3, 371, 668, 'ฝึกครั้งละ 1–10 นาที'],
+    [4, 316, 734, 'หายใจตามจังหวะของตัวเอง', 'กดค้างเพื่อหายใจเข้า ปล่อยเพื่อผ่อนออก'],
+  ],
+  sleep: [
+    [1, 66, 100, 'รายการผ่อนคลายก่อนนอน', 'ติ๊กทีละข้อ ปรับตามคำตอบของผู้ใช้'],
+    [2, 52, 312, 'เคล็ดลับการนอน', 'เช่น เอามือถือออกจากเตียง'],
+    [3, 151, 474, 'เสียงช่วยหลับ 8 แบบ', 'ฝน คลื่น เตาผิง ลำธาร เพลงกล่อม'],
+    [4, 110, 701, 'ค่อย ๆ เบาลงเอง', 'ตั้งได้ 15 นาที ถึงทั้งคืน'],
+  ],
+};
+</script>
+<script>
+// ------------------------------------------------------------------ the function pages
+// phone at a fixed place on every function page; callouts: [n, x, y, label, note] in screen px (390 x 844)
+const PX = 830, PY = 104, SX = PX + 14, SY = PY + 14, CX = 1330;
+const FEATURES = [
+  { n: '01', id: 'clock', shot: 'p_sleep', shot2: 'p_home', cap1: 'แผนคืนนี้: นอน 23:00 ตื่น 7:00<br><small>แตะเพื่อปรับเวลาของแต่ละคืน</small>', cap2: 'หน้าหลักนับถอยหลังถึงเวลานอน<br><small>พร้อมเตือนเวลาผ่อนคลายและเวลาเข้านอน</small>', title: 'ตั้งเวลานอน<br><span class="g">และเวลาตื่น</span>', tag: ['CBT-I', 'ตารางการนอนที่สม่ำเสมอ'],
+    desc: 'ตั้งเวลาเข้านอนและเวลาตื่นของแต่ละคืนในสัปดาห์ แอปคำนวณชั่วโมงนอนและช่วงปลุกอัจฉริยะให้ทันที หน้าหลักนับถอยหลังถึงเวลานอน และเตือนเมื่อถึงเวลาผ่อนคลาย',
+    why: 'เข้านอนและตื่นเวลาเดิมทุกวัน ช่วยให้นาฬิกาชีวิตคงที่ ร่างกายจึงง่วงตรงเวลาและหลับได้เร็วขึ้น', co: [] },
+  { n: '02', id: 'sleep', shot: 'p_sleep2', title: 'กิจวัตรผ่อนคลาย<br><span class="g">และเสียงช่วยหลับ</span>', tag: ['CBT-I', 'สุขอนามัยการนอน'],
+    desc: 'หน้าก่อนนอนรวมทุกอย่างไว้บนโต๊ะข้างเตียง: แผนของคืนนี้ รายการผ่อนคลายที่ปรับตามคำตอบของผู้ใช้ เคล็ดลับ และเสียงช่วยหลับ เช่น เสียงฝน',
+    why: 'กิจวัตรเดิมก่อนนอนบอกสมองว่าถึงเวลาพัก แสงสลัว งดคาเฟอีน และวางมือถือ คือหลักสุขอนามัยการนอน', co: [] },
+  { n: '03', id: 'lock', shot: 'p_locksheet', title: '<span class="lat">Go to sleep</span><br><span class="g">และล็อกมือถือ</span>', tag: ['CBT-I', 'การควบคุมสิ่งเร้า'],
+    desc: 'กดค้างที่ปุ่มเข้านอน แล้ววางมือถือลง หน้าจอจะล็อกไว้จนถึงเวลาตื่น ถ้าจะปลดล็อกต้องกดค้างนาน ๆ และแอปจะบันทึกไว้ในรายงานตอนเช้า',
+    why: 'เตียงควรมีไว้สำหรับนอนเท่านั้น การเอามือถือออกจากมือ ช่วยตัดวงจรการเลื่อนฟีดก่อนนอน', co: [] },
+  { n: '04', id: 'night', shot: 'p_tray', title: 'ติดตามการนอน<br><span class="g">ด้วยไมโครโฟน</span>', tag: ['CBT-I', 'บันทึกการนอน'],
+    desc: 'ระหว่างคืน แอปฟังเสียงพลิกตัว เสียงกรน และการละเมอ วิเคราะห์ทุก 30 วินาทีบนเครื่อง ไม่ส่งเสียงออกไปไหน แล้วประเมินช่วงหลับตื้น หลับลึก และช่วงฝัน',
+    why: 'การบันทึกการนอนทุกคืนเป็นเครื่องมือหลักของ <span class="lat">CBT-I</span> ทำให้เห็นพฤติกรรมการนอนจริงของตัวเอง', co: [] },
+  { n: '05', id: 'alarm', shot: 'p_ring', title: 'นาฬิกาปลุก<br><span class="g">ช่วงหลับตื้น</span>', tag: ['ตื่นอย่างสดชื่น', 'ลดอาการงัวเงีย'],
+    desc: 'ตั้งช่วงปลุกอัจฉริยะได้สูงสุด 30 นาที ถ้าแอปพบว่ากำลังหลับตื้นก่อนเวลาที่ตั้งไว้ นาฬิกาจะปลุกตอนนั้น ด้วยเพลงที่ค่อย ๆ ดังขึ้น',
+    why: 'ตื่นตอนหลับตื้นจะไม่งัวเงียเท่าตื่นตอนหลับลึก จึงเริ่มวันได้สดชื่น และไม่อยากกดเลื่อนปลุก', co: [] },
+  { n: '06', id: 'breathe', shot: 'p_breathe', title: 'ฝึกหายใจ<br><span class="g">กับนกฮูกของคุณ</span>', tag: ['CBT-I', 'เทคนิคผ่อนคลาย'],
+    desc: 'เลือกจังหวะหายใจได้ 5 แบบ เช่น <span class="nw">4-7-8</span> และ<span class="nw">สี่เหลี่ยม 4-4-4-4</span> นกฮูกของคุณหายใจไปพร้อมกัน วงแสงขยายและหดตามจังหวะ',
+    why: 'การหายใจช้า ๆ ลดความตึงเครียดของร่างกายและจิตใจก่อนนอน ช่วยให้หลับได้ง่ายขึ้น', co: [] },
+  { n: '07', id: 'block', shot: 'p_settings', title: 'บล็อกโซเชียล<br><span class="g">ช่วงเข้านอน</span>', tag: ['CBT-I', 'การควบคุมสิ่งเร้า'],
+    desc: 'เลือกเว็บโซเชียลที่อยากพักไว้ ระบบจะบล็อกตั้งแต่เวลาเข้านอนจนถึงเวลาตื่น บนคอมพิวเตอร์ใช้ส่วนขยายเบราว์เซอร์ บนมือถือแอปช่วยตั้ง <span class="lat">Screen Time</span> และ <span class="lat">Digital Wellbeing</span>',
+    why: 'เมื่อเปิดแอปที่ดึงให้เล่นต่อไม่ได้ ก็ไม่ต้องใช้แรงใจต้านทานเอง การเข้านอนจึงง่ายขึ้น', co: [] },
+  { n: '08', id: 'report', shot: 'p_report', title: 'รายงานตอนเช้า<br><span class="g">และคะแนนการนอน</span>', tag: ['Early Detection', 'ข้อมูลรายวัน'],
+    desc: 'ทุกเช้าได้คะแนนการนอน 0–100 พร้อมกราฟช่วงการนอนทั้งคืน เวลาที่หลับจริง ประสิทธิภาพการนอน และข้อสังเกตสั้น ๆ ที่อ่านเข้าใจง่าย',
+    why: 'เห็นผลของเมื่อคืนทันที จึงรู้ว่าพฤติกรรมไหนช่วยให้นอนดี และพฤติกรรมไหนรบกวนการนอน', co: [] },
+  { n: '09', id: 'book', shot: 'p_book', shot2: 'p_book2', cap1: 'สรุปสัปดาห์นี้<br><small>คะแนน ชั่วโมงนอน และสตรีค</small>', cap2: 'คะแนนทีละคืน<br><small>คืนที่คะแนนตกเห็นได้ทันที</small>', title: 'สมุดสถิติ<br><span class="g">รายสัปดาห์</span>', tag: ['Early Detection', 'แนวโน้มรายสัปดาห์'],
+    desc: 'สมุดบันทึกปกหนังรวมคะแนน ชั่วโมงนอน และแนวโน้มรายสัปดาห์ไว้ในที่เดียว เปิดดูย้อนหลังได้ทุกคืน',
+    why: 'ถ้าคะแนนลดลงหลายคืนติดกัน ผู้ใช้จะเห็นสัญญาณเตือนตั้งแต่เนิ่น ๆ และปรับตัวหรือขอความช่วยเหลือได้ทัน', co: [] },
+  { n: '10', id: 'quests', shot: 'p_quests', shot2: 'p_haul', cap1: 'กระดานภารกิจ<br><small>วันนี้ · สัปดาห์นี้ · เนื้อเรื่อง</small>', cap2: 'ของที่นกฮูกนำกลับมาตอนเช้า<br><small>ของรางวัล ลูกโอ๊ก และสตรีค</small>', title: 'ภารกิจ<br><span class="g">และรางวัล</span>', tag: ['Gamification', 'เป้าหมายและรางวัล'],
+    desc: 'ภารกิจรายวัน รายสัปดาห์ และเนื้อเรื่อง ผูกกับการกระทำจริง เช่น เข้านอนตรงเวลาและฝึกหายใจ ทุกเช้านกฮูกกลับมาพร้อมของขวัญและลูกโอ๊ก',
+    why: 'รางวัลทันทีและสตรีคที่ต่อเนื่อง ทำให้การเข้านอนตรงเวลาเป็นเรื่องที่อยากทำ ไม่ใช่ถูกบังคับ', co: [] },
+  { n: '11', id: 'shop', shot: 'p_shop', title: 'ร้านค้า<br><span class="g">ของบีเวอร์</span>', tag: ['Gamification', 'ระบบแต้มสะสม'],
+    desc: 'นำลูกโอ๊กที่ได้จากการนอนดีไปแลกเฟอร์นิเจอร์ ชุด และกรอบรูป ที่ร้านไม้ของบีเวอร์ สินค้าลดราคาเปลี่ยนทุกวัน',
+    why: 'แต้มที่สะสมจากการนอนมีความหมาย จึงเป็นแรงจูงใจระยะยาวให้กลับมาเข้านอนตรงเวลา', co: [] },
+  { n: '12', id: 'dress', shot: 'p_wardrobe', shot2: 'p_build', cap1: 'ตู้เสื้อผ้า<br><small>หมวก ชุด และสีขน</small>', cap2: 'จัดห้องในต้นโอ๊ก<br><small>วางเฟอร์นิเจอร์ที่ได้มา</small>', title: 'แต่งตัวนกฮูก<br><span class="g">และแต่งห้อง</span>', tag: ['Gamification', 'การปรับแต่ง'],
+    desc: 'แต่งตัวนกฮูกของคุณด้วยหมวก ชุด และสีขน แล้วจัดห้องในต้นโอ๊กด้วยเฟอร์นิเจอร์ที่ได้มา ห้องใหม่เปิดเมื่อเลเวลสูงขึ้น',
+    why: 'ความเป็นเจ้าของและความผูกพันกับนกฮูกของตัวเอง ทำให้อยากกลับมาดูแลทุกวัน', co: [] },
+  { n: '13', id: 'globe', shot: 'p_map', title: 'ลูกโลก<br><span class="g">ที่นกฮูกออกเดินทาง</span>', tag: ['Gamification', 'การสำรวจ'],
+    desc: 'ทุกคืนที่คุณนอน นกฮูกของคุณบินไปเที่ยวสถานที่จริง 20 แห่งทั่วโลก บนลูกโลกจากภาพถ่ายของ <span class="lat">NASA</span> สถานที่ใหม่เปิดเมื่อเลเวลและสตรีคเพิ่มขึ้น',
+    why: 'การสำรวจและสะสมของที่ระลึก เป็นเหตุผลสนุก ๆ ให้เข้านอนตรงเวลาในทุกคืน', co: [] },
+];
+const CO = window.CALLOUTS || {};
+const host = document.getElementById('features');
+let folio = 5;
+for (const f of FEATURES) {
+  const co = CO[f.id] || f.co;
+  const sec = document.createElement('section');
+  sec.className = 'pg'; sec.id = 'f-' + f.id;
+  const tag = f.tag[1] ? `<span class="${/[A-Za-z]/.test(f.tag[0]) ? 'lat' : ''}">${f.tag[0]}</span> · ${f.tag[1]}` : f.tag[0];
+  // two screens: side by side at 0.9, each with a caption underneath; one screen: the phone and its callouts
+  const phones = f.shot2
+    ? [[f.shot, 890, f.cap1], [f.shot2, 1340, f.cap2]].map(([sh, x, cap], i) => `<div class="mini" style="left:${x}px;top:100px;z-index:2"><div class="phone" style="--s:0.86"><div class="scr"><img src="shots/${sh}.jpg"></div></div></div>
+        <div class="cap" style="left:${x - 30}px;top:874px;width:${360 + 60}px"><span class="n">${i + 1}</span>${cap}</div>`).join('')
+    : `<div class="phone" style="left:${PX}px;top:${PY}px;z-index:2"><div class="scr"><img src="shots/${f.shot}.jpg"></div></div>`;
+  sec.innerHTML = `
+    <div class="a kick" style="left:120px;top:110px"><span class="n">03</span> ฟังก์ชัน <span class="n">${f.n}</span></div>
+    <h1 class="a" style="left:120px;top:160px;width:640px">${f.title}</h1>
+    <div class="a tx" style="left:120px;top:342px;width:620px">${f.desc}</div>
+    <div class="why" style="left:120px;top:${f.whyTop || 676}px;width:620px"><div class="lab"><span>ทำไมช่วยให้นอนดีขึ้น</span><span>${tag}</span></div><div class="tx">${f.why}</div></div>
+    ${phones}
+    <svg class="lead"></svg>
+    <div class="folio">${String(folio).padStart(2, '0')}</div>
+    <div class="frame"><i></i><i></i><i></i><i></i></div>`;
+  host.before(sec);
+  // callouts
+  const svg = sec.querySelector('svg.lead');
+  let lastY = -1e9;
+  co.forEach(([n, x, y, label, note, ly0], i) => {
+    const tx = SX + x, ty = SY + y;
+    let ly = ly0 !== undefined ? ly0 : Math.max(ty, lastY + 120);
+    lastY = ly;
+    const mx = CX + 20;
+    const d = ty === ly ? `M${tx} ${ty} L${CX - 8} ${ly}` : `M${tx} ${ty} L${1252} ${ty} L${1300} ${ly} L${CX - 8} ${ly}`;
+    svg.insertAdjacentHTML('beforeend', `<path d="${d}" fill="none" stroke="rgba(10,12,24,0.55)" stroke-width="4" stroke-linejoin="round"/><path d="${d}" fill="none" stroke="#e2c27e" stroke-width="1.6" stroke-linejoin="round"/>
+      <circle cx="${tx}" cy="${ty}" r="9" fill="rgba(10,12,24,0.35)" stroke="#f1d79a" stroke-width="2.2"/><circle cx="${tx}" cy="${ty}" r="3" fill="#f1d79a"/>`);
+    sec.insertAdjacentHTML('beforeend', `<div class="co" style="left:${CX}px;top:${ly - 20}px"><span class="medal">${n}</span><div class="t">${label}${note ? `<small>${note}</small>` : ''}</div></div>`);
   });
-  const TINT = { cream: '#f1e3c4', sage: '#e7e9d3', rose: '#f2e1d2', sky: '#e5e9ec', dusk: '#f0dec6', night: '#1d2244' };
-  document.querySelectorAll('.pg').forEach((pg) => { const k = pg.dataset.wash || 'cream'; pg.style.background = k === 'night' ? '#1d2244' : `radial-gradient(130% 110% at 50% 45%, rgba(0,0,0,0) 55%, rgba(90,60,20,0.18) 100%), url(img/paper.webp) 0 0/560px, ${TINT[k]}`; });
-  Promise.all([document.fonts.ready, ...[...document.images].map((im) => im.decode().catch(() => 0))]).then(() => { window.__ready = true; });
-})();
+  folio++;
+}
+host.remove();
+
+// ------------------------------------------------------------------ the nightly loop (page 3)
+const LOOP = [['p_sleep', 'วางแผน', 'ตั้งเวลานอน–ตื่น'], ['p_sleep2', 'ผ่อนคลาย', 'กิจวัตรก่อนนอน'], ['p_locksheet', 'Go to sleep', 'ล็อกมือถือ'], ['p_nightb', 'ติดตามการนอน', 'ด้วยไมโครโฟน'], ['p_ring', 'ปลุกอัจฉริยะ', 'ช่วงหลับตื้น'], ['p_report', 'รายงานตอนเช้า', 'คะแนนการนอน'], ['p_haul', 'รับรางวัล', 'ของขวัญจากนกฮูก']];
+const loop = document.getElementById('loop');
+const s = 0.48, pw = 418 * s, gap = (1680 - 7 * pw) / 6;
+LOOP.forEach(([shot, a, b], i) => {
+  const x = 120 + i * (pw + gap);
+  loop.insertAdjacentHTML('beforeend', `<div class="mini" style="left:${x}px;top:370px"><div class="phone" style="--s:${s}"><div class="scr"><img src="shots/${shot}.jpg"></div></div></div>
+    <div class="cap" style="left:${x - 30}px;top:${370 + 872 * s + 28}px;width:${pw + 60}px"><span class="n">${i + 1}</span><span class="${/^[A-Za-z]/.test(a) ? 'lat' : ''}">${a}</span><br><span style="color:var(--ivory3);font-size:20px">${b}</span></div>`);
+  if (i < 6) loop.insertAdjacentHTML('beforeend', `<div class="arrow" style="left:${x + pw + 12}px;top:${370 + 872 * s / 2}px;width:${gap - 24}px"></div>`);
+});
+
+// ------------------------------------------------------------------ the road ahead (page 22)
+const ROAD = [['ทดลองใช้จริง', 'ให้เพื่อนในชั้นใช้ 4 สัปดาห์ เทียบเวลาเข้านอนและคะแนนการนอน <span class="nw">ก่อนและหลัง</span>'], ['ปรึกษาผู้เชี่ยวชาญ', 'ครูแนะแนวและผู้เชี่ยวชาญด้านการนอน ช่วยตรวจคำแนะนำในแอป'], ['นอนพร้อมเพื่อน', 'ตั้งเวลานอนเดียวกันกับเพื่อน นกฮูกของทุกคนออกเดินทางด้วยกัน'], ['แอปมือถือเต็มรูปแบบ', 'ล็อกแอปโซเชียลผ่านระบบของ iOS และ Android ได้โดยตรง']];
+const road = document.getElementById('road');
+ROAD.forEach(([t, d], i) => {
+  const x = 120 + i * 430;
+  road.insertAdjacentHTML('beforeend', `<div class="a medal" style="left:${x}px;top:448px;width:40px;height:40px;place-items:end start">${i + 1}</div>
+    <div class="a" style="left:${x}px;top:590px;width:380px"><div style="font-size:34px;color:var(--gold-hi);line-height:1.3">${t}</div><div class="tx" style="margin-top:12px;font-size:25px">${d.replace(/(iOS|Android)/g, '<span class="lat">$1</span>')}</div></div>`);
+});
+
+// ready when the fonts and every image are in
+for (const im of document.images) { const mark = () => { if (!im.naturalWidth && im.parentNode.classList.contains('scr')) { im.parentNode.classList.add('missing'); im.parentNode.dataset.s = im.getAttribute('src'); } }; if (im.complete) mark(); else im.addEventListener('error', mark); }
+Promise.all([document.fonts.ready, ...[...document.images].map((im) => im.complete ? 0 : new Promise((r) => { im.addEventListener('load', r); im.addEventListener('error', r); }))]).then(() => { window.__ready = 1; });
 </script>
 </body>
 </html>
