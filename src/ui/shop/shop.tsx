@@ -30,6 +30,7 @@ import { Gacha } from './gacha.tsx';
 import { TalkText } from '../talkview.tsx'; // [dialog10]
 import { holdMs, typeTime, VOICES } from '../talk.ts';
 import { AnimPx, rewardMoment, showPrize, Stamp } from './moment.tsx';
+import { buyMoment, showInRoom, tryOn } from '../cinemoments.ts'; // [cine18]
 import { bannerArt, prizeArt } from './paint.ts';
 import { fxMoment } from '../fx/moment.ts'; // [fx10]
 import './shop.css';
@@ -281,15 +282,27 @@ export function Shop() {
     stageRef.current?.celebrate('deal:' + i);
     fxMoment('bigbuy'); // [fx10] glints, acorns and shavings
     say(pick(LINES.bought));
-    const a = art(d);
-    setTimeout(() => showPrize({
-      title: 'Yours!', name: d.name, sub: `${d.kind === 'piece' ? 'Outfit' : d.kind === 'species' ? 'Plumage' : 'Furniture'} · you saved ${fmt(d.base - d.price)} ${d.cur === 'gems' ? 'moon gems' : 'acorns'}`,
-      art: a ? <img class="lg-prize-img" src={a} alt="" /> : <Px name="shop_mystery" size={128} />,
-      actions: [
-        { label: d.kind === 'item' ? 'Place it' : 'Try it on', tone: 'sage', run: () => { panel.value = d.kind === 'item' ? 'build' : 'wardrobe'; } },
-        { label: 'Lovely!', tone: 'gold', run: () => closeCard() },
-      ],
-    }), 1100);
+    const sub = `${d.kind === 'piece' ? 'Outfit' : d.kind === 'species' ? 'Plumage' : 'Furniture'} · you saved ${fmt(d.base - d.price)} ${d.cur === 'gems' ? 'moon gems' : 'acorns'}`;
+    // [cine18] Barnaby hands it over in his workshop (3D); then try it on or see it in the room
+    setTimeout(() => {
+      void buyMoment(d.kind, d.id, d.name, sub).then(async (act) => {
+        if (act === null) {
+          const a = art(d);
+          showPrize({
+            title: 'Yours!', name: d.name, sub,
+            art: a ? <img class="lg-prize-img" src={a} alt="" /> : <Px name="shop_mystery" size={128} />,
+            actions: [
+              { label: d.kind === 'item' ? 'Place it' : 'Try it on', tone: 'sage', run: () => { panel.value = d.kind === 'item' ? 'build' : 'wardrobe'; } },
+              { label: 'Lovely!', tone: 'gold', run: () => closeCard() },
+            ],
+          });
+          return;
+        }
+        if (act !== 'use') { closeCard(); return; }
+        if (d.kind === 'item') { if (await showInRoom(d.id, d.name)) panel.value = 'build'; }
+        else await tryOn(d.kind, d.id, d.name);
+      });
+    }, 900);
   };
 
   const gift = () => {

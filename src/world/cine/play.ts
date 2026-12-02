@@ -16,12 +16,13 @@ export function lightNow(): Light {
   return h < 6 || h >= 20 ? 'night' : h < 8.5 ? 'dawn' : 'day';
 }
 
-export async function playCine(sc: Scene | null, name: CineName, o: SceneOpts & { light?: Light } = {}): Promise<{ how: EndHow; action: string | null }> {
-  const dir = new Director(null);
+export async function playCine(sc: Scene | null, name: CineName, o: SceneOpts & { light?: Light; /** straight on from another cinematic: start dipped to black with the bars already in */ chain?: boolean } = {}): Promise<{ how: EndHow; action: string | null }> {
+  const dir = new Director(null, { dip: o.chain });
   if (!sc) { dir.cancel(); return dir.finished; }
   let set: CineSet | null = null, prev: Stage | null = null, swapped = false;
   const restore = () => {
-    if (swapped) { sc.stage = prev; prev?.resize?.(innerWidth, innerHeight); swapped = false; }
+    // give the screen back (unless something else took it meanwhile)
+    if (swapped) { if (sc.stage === set) { sc.stage = prev; prev?.resize?.(innerWidth, innerHeight); } swapped = false; }
     set?.dispose(); disposeProps();
   };
   try {

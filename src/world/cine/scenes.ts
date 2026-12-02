@@ -160,7 +160,7 @@ export async function giftScene(set: CineSet, dir: Director, o: SceneOpts): Prom
     { t: 0, dur: 1.75, a: () => frameAll([B, B.clone().add(Y(0.42)), P, P.clone().add(Y(PIP_H))], 0.18, 0.16, 0.32, { fill: 0.7 }), b: () => frameAll([B, B.clone().add(Y(0.42)), P, P.clone().add(Y(PIP_H))], 0.18, 0.1, 0.26, { fill: 0.82 }) },
     { t: 1.75, dur: 0.6, a: () => frameOn(boxC, 0.3, -0.28, 0.2, { fill: 0.74 }), b: () => frameOn(boxC, 0.3, -0.3, 0.19, { fill: 0.8 }) },
     { t: 2.35, dur: 2.1, a: () => frameOn(B.clone().add(Y(0.42)), 0.52, 0.2, 0.06, { fill: 0.76, fov: 36 }), b: () => frameOn(B.clone().add(Y(0.4)), 0.5, 0.48, 0.14, { fill: 0.8, fov: 36 }), ease: EASE.inOut },
-    { t: 4.45, dur: 3.0, a: () => frameAll([B, B.clone().add(Y(rise + 0.04)), P, P.clone().add(Y(PIP_H))], 0.1, 0.3, 0.2, { fill: 0.84, dy: 0.12 }), b: () => frameAll([B, B.clone().add(Y(rise + 0.04)), P, P.clone().add(Y(PIP_H))], 0.1, 0.18, 0.18, { fill: 0.9, dy: 0.12 }) },
+    { t: 4.45, dur: 3.0, a: () => frameAll([B, B.clone().add(Y(rise + 0.04)), P, P.clone().add(Y(PIP_H))], 0.1, 0.3, 0.2, { fill: 0.84, card: true }), b: () => frameAll([B, B.clone().add(Y(rise + 0.04)), P, P.clone().add(Y(PIP_H))], 0.1, 0.18, 0.18, { fill: 0.9, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.35, () => { wob.kick(9); dir.sfx('wood_knock', { volume: 0.4, rate: 1.4 }); }],
@@ -291,7 +291,7 @@ export async function wakeScene(set: CineSet, dir: Director, o: SceneOpts): Prom
   const S: Shot[] = [
     { t: 0, dur: 2.5, a: () => frameOn(P.clone().add(Y(0.4)), 0.95, -0.42, 0.2, { fill: 0.74 }), b: () => frameOn(P.clone().add(Y(0.36)), 0.8, -0.32, 0.16, { fill: 0.8 }) },
     { t: 2.5, dur: 1.9, a: () => frameOn(pipC(), 0.4, 0.28, 0.1, { fill: 0.76 }), b: () => frameOn(pipC(), 0.4, 0.22, 0.12, { fill: 0.8 }) },
-    { t: 4.4, dur: 3.0, a: () => frameAll([PL, top, PE, PE.clone().add(Y(PIP_H))], 0.14, 0.12, 0.2, { fill: 0.8, dy: 0.12 }), b: () => frameAll([PL, top, PE, PE.clone().add(Y(PIP_H))], 0.14, 0.04, 0.18, { fill: 0.84, dy: 0.12 }) },
+    { t: 4.4, dur: 3.0, a: () => frameAll([PL, top, PE, PE.clone().add(Y(PIP_H))], 0.14, 0.12, 0.2, { fill: 0.8, card: true }), b: () => frameAll([PL, top, PE, PE.clone().add(Y(PIP_H))], 0.14, 0.04, 0.18, { fill: 0.84, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.3, () => { dir.sfx('bird_song', { volume: 0.35 }); const h = pip.headWorld; set.fx.burst('zzz', h.x + 0.05, h.y, h.z, 3); }],
@@ -375,7 +375,7 @@ export async function levelScene(set: CineSet, dir: Director, o: SceneOpts): Pro
   const S: Shot[] = [
     { t: 0, dur: 1.6, a: () => frameOn(P.clone().add(Y(0.2)), 0.72, 0.05, 0.62, { fill: 0.78 }), b: () => frameOn(P.clone().add(Y(0.22)), 0.7, -0.05, 0.5, { fill: 0.82 }) },
     { t: 1.6, dur: 1.1, a: () => frameOn(P.clone().add(Y(0.3 + lift(now))), 0.46, 0.38, 0.0, { fill: 0.72, fov: 36 }), b: () => frameOn(P.clone().add(Y(0.3 + lift(now))), 0.46, 0.02, 0.06, { fill: 0.74, fov: 36 }) },
-    { t: 2.7, dur: 2.9, a: () => frameAll([P, M0.clone().add(Y(0.28))], 0.18, 0, 0.12, { fill: 0.76, dy: 0.1 }), b: () => frameAll([P, M0.clone().add(Y(0.28))], 0.18, 0, 0.1, { fill: 0.82, dy: 0.1 }) },
+    { t: 2.7, dur: 2.9, a: () => frameAll([P, M0.clone().add(Y(0.28))], 0.18, 0, 0.12, { fill: 0.76, card: true }), b: () => frameAll([P, M0.clone().add(Y(0.28))], 0.18, 0, 0.1, { fill: 0.82, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.1, () => { dir.sfx('tp_shimmer', { volume: 0.5 }); }],
@@ -472,8 +472,8 @@ export async function questScene(set: CineSet, dir: Director, o: SceneOpts): Pro
   const pts = () => [...rewards.map((r) => r.at), ...rewards.map((r) => r.at.clone().add(Y(r.m.height))), P, P.clone().add(Y(PIP_H))];
   const S: Shot[] = [
     { t: 0, dur: 1.5, a: () => frameOn(SC.clone().add(Y(-0.38)), 0.48, -0.02, 0.04, { fill: 0.76 }), b: () => frameOn(SC.clone().add(Y(-0.38)), 0.48, -0.1, 0.04, { fill: 0.82 }) },
-    { t: 1.5, dur: 0.95, a: () => frameOn(SC.clone().add(Y(-0.5)), 0.3, -0.2, 0.08, { fill: 0.8 }), b: () => frameOn(SC.clone().add(Y(-0.52)), 0.3, -0.26, 0.08, { fill: 0.84 }) },
-    { t: 2.45, dur: 3.2, a: () => frameAll(pts(), 0.18, 0.14, 0.3, { fill: 0.78, dy: 0.12 }), b: () => frameAll(pts(), 0.18, 0.06, 0.26, { fill: 0.82, dy: 0.12 }) },
+    { t: 1.5, dur: 0.95, a: () => frameOn(SC.clone().add(Y(-0.5)), 0.3, 0.3, 0.08, { fill: 0.8 }), b: () => frameOn(SC.clone().add(Y(-0.52)), 0.3, 0.24, 0.08, { fill: 0.84 }) },
+    { t: 2.45, dur: 3.2, a: () => frameAll(pts(), 0.18, 0.14, 0.3, { fill: 0.78, card: true }), b: () => frameAll(pts(), 0.18, 0.06, 0.26, { fill: 0.82, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.2, () => { dir.sfx('paper_rustle', { volume: 0.55 }); }],
@@ -574,7 +574,7 @@ export async function buyScene(set: CineSet, dir: Director, o: SceneOpts): Promi
     { t: 0, dur: 1.5, a: () => frameAll([head(), B, P, P.clone().add(Y(PIP_H)), benchAt(-0.6, 0.3)], 0.2, 0.14, 0.14, { fill: 0.74 }), b: () => frameAll([head(), B, P, P.clone().add(Y(PIP_H)), benchAt(-0.6, 0.3)], 0.2, 0.08, 0.12, { fill: 0.8 }) },
     { t: 1.5, dur: 1.5, a: () => frameOn(B.clone().add(Y(0.26)), 0.34, -0.18, 0.16, { fill: 0.78 }), b: () => frameOn(B.clone().add(Y(0.3)), 0.36, -0.1, 0.14, { fill: 0.78 }) },
     { t: 3.0, dur: 1.3, a: () => frameAll([D, D.clone().add(Y(rise)), P, P.clone().add(Y(PIP_H))], 0.18, 0.32, 0.14, { fill: 0.78 }), b: () => frameAll([D, D.clone().add(Y(rise)), P, P.clone().add(Y(PIP_H))], 0.18, 0.24, 0.14, { fill: 0.8 }) },
-    { t: 4.3, dur: 2.0, a: () => frameAll([head(), B, D.clone().add(Y(rise)), P, P.clone().add(Y(PIP_H))], 0.18, 0.1, 0.12, { fill: 0.78, dy: 0.12 }), b: () => frameAll([head(), B, D.clone().add(Y(rise)), P, P.clone().add(Y(PIP_H))], 0.18, 0.04, 0.12, { fill: 0.82, dy: 0.12 }) },
+    { t: 4.3, dur: 2.0, a: () => frameAll([head(), B, D.clone().add(Y(rise)), P, P.clone().add(Y(PIP_H))], 0.18, 0.1, 0.12, { fill: 0.78, card: true }), b: () => frameAll([head(), B, D.clone().add(Y(rise)), P, P.clone().add(Y(PIP_H))], 0.18, 0.04, 0.12, { fill: 0.82, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.1, () => { bv.play('wave'); dir.sfx('shop_bell', { volume: 0.45 }); }],
@@ -669,11 +669,11 @@ export async function unlockScene(set: CineSet, dir: Director, o: SceneOpts): Pr
   const pipBox = () => [P, P.clone().add(Y(top))];
   const S: Shot[] = wear ? [
     { t: 0, dur: 1.7, a: () => frameAll(pipBox(), 0.22, 0.32, 0.14, { fill: 0.72 }), b: () => frameAll(pipBox(), 0.22, 0.14, 0.12, { fill: 0.78 }) },
-    { t: 1.7, dur: 3.6, a: () => frameAll(pipBox(), 0.2, -0.12, 0.1, { fill: 0.78, dy: 0.1 }), b: () => frameAll(pipBox(), 0.2, -0.42, 0.12, { fill: 0.8, dy: 0.1 }) },
+    { t: 1.7, dur: 3.6, a: () => frameAll(pipBox(), 0.2, -0.12, 0.1, { fill: 0.78, card: true }), b: () => frameAll(pipBox(), 0.2, -0.42, 0.12, { fill: 0.8, card: true }) },
   ] : [
     { t: 0, dur: 1.4, a: () => frameAll([F, F.clone().add(Y(fh)), P, P.clone().add(Y(PIP_H))], 0.22, 0.1, 0.34, { fill: 0.74 }), b: () => frameAll([F, F.clone().add(Y(fh)), P, P.clone().add(Y(PIP_H))], 0.22, 0.06, 0.3, { fill: 0.8 }) },
     { t: 1.4, dur: 1.0, a: () => frameOn(F.clone().add(Y(fh * 0.5)), fh * 0.6 + 0.1, -0.12, 0.08, { fill: 0.76 }), b: () => frameOn(F.clone().add(Y(fh * 0.5)), fh * 0.6 + 0.1, -0.06, 0.08, { fill: 0.78 }) },
-    { t: 2.4, dur: 2.9, a: () => frameAll([F, F.clone().add(Y(fh)), P, P.clone().add(Y(PIP_H))], 0.18, 0.14, 0.2, { fill: 0.8, dy: 0.12 }), b: () => frameAll([F, F.clone().add(Y(fh)), P, P.clone().add(Y(PIP_H))], 0.18, 0.06, 0.18, { fill: 0.84, dy: 0.12 }) },
+    { t: 2.4, dur: 2.9, a: () => frameAll([F, F.clone().add(Y(fh)), P, P.clone().add(Y(PIP_H))], 0.18, 0.14, 0.2, { fill: 0.8, card: true }), b: () => frameAll([F, F.clone().add(Y(fh)), P, P.clone().add(Y(PIP_H))], 0.18, 0.06, 0.18, { fill: 0.84, card: true }) },
   ];
   const evs: [number, () => void][] = wear ? [
     [0.2, () => { dir.sfx('tp_shimmer', { volume: 0.5 }); pip.setMood('curious', 2); }],

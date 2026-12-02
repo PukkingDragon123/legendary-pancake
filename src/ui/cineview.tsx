@@ -3,7 +3,7 @@
 // the end card (a rarity ribbon, the name, the buttons) in the lower bar. State comes from the director (cineUI).
 import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { chooseCine, cineUI, skipCine } from '../world/cine/director.ts';
+import { cardPx, chooseCine, cineUI, skipCine } from '../world/cine/director.ts';
 import { TalkText } from './talkview.tsx';
 import { Px } from './icons.tsx';
 import { tap } from './kit.tsx';
@@ -16,6 +16,9 @@ export function CineView() {
   const [inK, setIn] = useState(false);
   const [flash, setFlash] = useState<{ color: string; k: number; id: number } | null>(null);
   useEffect(() => { if (!u) { setIn(false); return; } const id = requestAnimationFrame(() => setIn(true)); return () => cancelAnimationFrame(id); }, [u?.id]);
+  // the rest of the interface steps out of the way while a cinematic has the screen
+  const on = !!u;
+  useEffect(() => { try { document.documentElement.classList.toggle('hh-cine', on); } catch { /* no DOM */ } }, [on]);
   useEffect(() => {
     if (!u?.flash) return;
     setFlash(u.flash);
@@ -25,11 +28,11 @@ export function CineView() {
   if (!u) return null;
   const small = innerWidth < 600;
   return (
-    <div class={'cv' + (inK ? ' in' : '') + (u.card ? ' carded' : '')} onPointerDown={(e) => { if ((e.target as HTMLElement).closest('.cv-card button')) return; if (!u.card) { tap('ui_tap', 0.25); skipCine(); } }}>
+    <div class={'cv' + (inK || u.dip ? ' in' : '') + (u.card ? ' carded' : '')} onPointerDown={(e) => { if ((e.target as HTMLElement).closest('.cv-card button')) return; if (!u.card) { tap('ui_tap', 0.25); skipCine(); } }}>
       <div class={'cv-flash' + (flash ? ' on' : '')} style={{ '--fc': flash?.color ?? '#fff', '--fk': String(flash?.k ?? 0) } as JSX.CSSProperties} />
       <div class={'cv-dip' + (u.dip ? ' on' : '')} />
       {u.bars && <div class="cv-bar top" />}
-      {u.bars && <div class="cv-bar bot" />}
+      {u.bars && <div class="cv-bar bot" style={u.card ? { height: `${cardPx()}px` } : undefined} />}
       {u.big && <div class="cv-big" key={u.big.id}><b>{u.big.text}</b>{u.big.sub && <small>{u.big.sub}</small>}</div>}
       {u.caption && !u.card && <div class="cv-cap hh-cap"><TalkText text={u.caption} id={u.capId} opts={{ size: small ? 22 : 26, maxWidth: Math.min(innerWidth - 24, 620), anchor: 'bottom', voice: 'narrator', scrim: 0.3, tag: false }} /></div>}
       {u.skip && !u.card && <span class="cv-skip">Tap to skip <Px name="arrow_right" size={22} /></span>}

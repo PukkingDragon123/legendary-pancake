@@ -58,6 +58,14 @@ export function shotAt(list: Shot[], t: number): Pose {
 export const barPx = () => Math.min(innerHeight * 0.12, 96);
 /** The share of the screen's height left between the bars. */
 export const visFrac = () => 1 - (2 * barPx()) / Math.max(1, innerHeight);
+/** The height the end card takes at the bottom (cineview.tsx sets the bottom bar to this while the card is up). */
+export const cardPx = () => Math.min(innerHeight * 0.36, innerHeight < 640 ? 178 : 192);
+/** The picture left for the scene: its height in screen fractions and how far its centre sits above the screen's
+ * centre (in NDC, -1..1), between the top bar and the bottom bar or the end card. */
+function region(card: boolean): { frac: number; lift: number } {
+  const H = Math.max(1, innerHeight), top = barPx(), bot = card ? Math.max(barPx(), cardPx()) : barPx();
+  return { frac: (H - top - bot) / H, lift: (bot - top) / H };
+}
 
 /**
  * A pose that frames a subject (a sphere: centre `c`, radius `r`) seen from a direction (`yaw` round y, 0 = from +z;
@@ -65,26 +73,27 @@ export const visFrac = () => 1 - (2 * barPx()) / Math.max(1, innerHeight);
  * portrait or landscape. `dx`/`dy` move the subject off centre (fractions of the half-width / half-height between the
  * bars: dx > 0 puts it right of centre, dy > 0 above).
  */
-export function frameOn(c: THREE.Vector3, r: number, yaw: number, pitch: number, o: { fov?: number; fill?: number; dx?: number; dy?: number; roll?: number; aspect?: number } = {}): Pose {
+export function frameOn(c: THREE.Vector3, r: number, yaw: number, pitch: number, o: FrameOpts = {}): Pose {
   const fov = o.fov ?? 34, fill = o.fill ?? 0.8, aspect = o.aspect ?? innerWidth / Math.max(1, innerHeight);
-  const fv = fitFov(fov, aspect), tv = Math.tan((fv * Math.PI) / 360);
-  const th = tv * aspect, tvis = tv * visFrac();
+  const fv = fitFov(fov, aspect), tv = Math.tan((fv * Math.PI) / 360), R = region(!!o.card);
+  const th = tv * aspect, tvis = tv * R.frac;
   const dist = r / (Math.min(th, tvis) * fill);
   const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   const pos = c.clone().addScaledVector(dir, dist);
   const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, _up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
-  const at = c.clone().addScaledVector(right, -(o.dx ?? 0) * th * dist).addScaledVector(up, -(o.dy ?? 0) * tvis * dist);
+  const at = c.clone().addScaledVector(right, -(o.dx ?? 0) * th * dist).addScaledVector(up, -(o.dy ?? 0) * tvis * dist - R.lift * tv * dist);
   return { pos, at, fov, roll: o.roll ?? 0 };
 }
+export interface FrameOpts { fov?: number; fill?: number; dx?: number; dy?: number; roll?: number; aspect?: number; /** compose for the end card: the subject sits in the picture above it */ card?: boolean }
 /**
  * Frame a group of points (each with `pad` of room to its sides and half that above and below) seen from yaw/pitch: the camera backs off until every
  * point fits the picture between the bars, width and height each on their own (a tall group fills a tall screen, a
  * wide one a wide screen), nearer points counted bigger. `fill`, `dx`, `dy` as in frameOn.
  */
-export function frameAll(pts: THREE.Vector3[], pad: number, yaw: number, pitch: number, o: Parameters<typeof frameOn>[4] = {}): Pose {
+export function frameAll(pts: THREE.Vector3[], pad: number, yaw: number, pitch: number, o: FrameOpts = {}): Pose {
   const fov = o.fov ?? 34, fill = o.fill ?? 0.8, aspect = o.aspect ?? innerWidth / Math.max(1, innerHeight);
-  const fv = fitFov(fov, aspect), tv = Math.tan((fv * Math.PI) / 360);
-  const th = tv * aspect * fill, tvis = tv * visFrac() * fill;
+  const fv = fitFov(fov, aspect), tv = Math.tan((fv * Math.PI) / 360), R = region(!!o.card);
+  const th = tv * aspect * fill, tvis = tv * R.frac * fill;
   const dir = new THREE.Vector3(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
   const fwd = dir.clone().negate(), right = new THREE.Vector3().crossVectors(fwd, _up).normalize(), up = new THREE.Vector3().crossVectors(right, fwd);
   const c0 = new THREE.Box3().setFromPoints(pts).getCenter(new THREE.Vector3());
@@ -100,7 +109,7 @@ export function frameAll(pts: THREE.Vector3[], pad: number, yaw: number, pitch: 
     dist = Math.max(dist, x / th + z, y / tvis + z);
   }
   const pos = c.clone().addScaledVector(dir, dist);
-  const at = c.clone().addScaledVector(right, -(o.dx ?? 0) * (th / fill) * dist).addScaledVector(up, -(o.dy ?? 0) * (tvis / fill) * dist);
+  const at = c.clone().addScaledVector(right, -(o.dx ?? 0) * (th / fill) * dist).addScaledVector(up, -(o.dy ?? 0) * (tvis / fill) * dist - R.lift * tv * dist);
   return { pos, at, fov, roll: o.roll ?? 0 };
 }
 /** Which shot is on at t (for cut detection). */
