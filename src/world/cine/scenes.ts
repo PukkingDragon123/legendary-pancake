@@ -43,11 +43,27 @@ export interface SceneOpts {
 }
 
 /** Camera with a soft handheld breath and the director's shake. */
-function film(set: CineSet, dir: Director, p: Pose, clock: number) {
+function film(set: CineSet, dir: Director, p0: Pose, clock: number) {
+  const p = keepInside(set, p0);
   const d = p.pos.distanceTo(p.at);
   const b = Math.sin(clock * 0.7) * 0.004 * d, c = Math.sin(clock * 0.53 + 1) * 0.003 * d;
   const q: Pose = { ...p, pos: p.pos.clone().add(V(b, c, 0)) };
   applyPose(set.camera, q, dir.shakeK, clock);
+}
+/** Whether a camera position is inside the set's walls (a wide shot on a tall screen may want to back out of them). */
+function inRoom(set: CineSet, v: THREE.Vector3): boolean {
+  if (set.kind === 'room') return Math.hypot(v.x, v.z - 0.15) < 2.0 && v.y < 2.55;
+  return Math.abs(v.x) < 2.8 && v.z < 3.2 && v.z > -1.9 && v.y < 2.85;
+}
+/** Keep the camera inside the set: dolly in toward the subject and widen the lens to match (the subject keeps its size). */
+function keepInside(set: CineSet, p: Pose): Pose {
+  if (inRoom(set, p.pos) || !inRoom(set, p.at)) return p;
+  let lo = 0, hi = 1;
+  const v = new THREE.Vector3();
+  for (let i = 0; i < 14; i++) { const m = (lo + hi) / 2; if (inRoom(set, v.lerpVectors(p.at, p.pos, m))) lo = m; else hi = m; }
+  const k = Math.max(0.15, lo);
+  const fov = Math.min(80, (2 * Math.atan(Math.tan((p.fov * Math.PI) / 360) / k) * 180) / Math.PI);
+  return { ...p, pos: v.lerpVectors(p.at, p.pos, k).clone(), fov };
 }
 /** Depth of field on a point: focus at its distance, a sharp band round it that grows with the distance. */
 function focusOn(set: CineSet, at: THREE.Vector3, range = 0.5, blur = 0.42) {
@@ -110,8 +126,10 @@ function haloBehind(set: CineSet, card: THREE.Sprite, at: THREE.Vector3, back = 
 }
 /** The top of an owl (hat and all), in world units above its feet. */
 function owlTop(pip: OwlActor): number {
-  const b = new THREE.Box3().setFromObject(pip.model.rig.root);
-  return b.isEmpty() ? PIP_H : Math.max(PIP_H * 0.8, b.max.y - pip.node.position.y);
+  const b = new THREE.Box3();
+  pip.node.updateMatrixWorld(true);
+  pip.model.rig.root.traverseVisible((n) => { const m = n as THREE.Mesh; if (m.isMesh && !(m.material as THREE.Material).transparent) b.expandByObject(m); });
+  return b.isEmpty() ? PIP_H : THREE.MathUtils.clamp(b.max.y - pip.node.position.y, PIP_H * 0.8, PIP_H * 1.6);
 }
 
 const REVEAL_SFX: Record<string, string> = { common: 'reveal_common', uncommon: 'reveal_common', rare: 'reveal_rare', legendary: 'reveal_epic', kraft: 'reveal_common' };
@@ -121,6 +139,7 @@ const REVEAL_SFX: Record<string, string> = { common: 'reveal_common', uncommon: 
 export async function giftScene(set: CineSet, dir: Director, o: SceneOpts): Promise<CineScript> {
   const tone = o.tone ?? 'common', col = giftGlow(tone);
   const pip = set.pip!;
+  const ph = owlTop(pip); // the owl's height, hat and all
   const B = V(-0.06, 0, 0.34);
   const P = V(0.34, 0, -0.1);
   pip.node.position.copy(P);
@@ -161,10 +180,10 @@ export async function giftScene(set: CineSet, dir: Director, o: SceneOpts): Prom
   // the subjects of the shots
   const boxC = B.clone().add(Y(0.2)), pipC = P.clone().add(Y(PIP_H * 0.5));
   const S: Shot[] = [
-    { t: 0, dur: 1.75, a: () => frameAll([...body(B, 0.42, 0.2), ...body(P, PIP_H, OWL_R)], 0.08, 0.16, 0.32, { fill: 0.7 }), b: () => frameAll([...body(B, 0.42, 0.2), ...body(P, PIP_H, OWL_R)], 0.08, 0.1, 0.26, { fill: 0.82 }) },
+    { t: 0, dur: 1.75, a: () => frameAll([...body(B, 0.42, 0.2), ...body(P, ph, OWL_R)], 0.08, 0.16, 0.32, { fill: 0.7 }), b: () => frameAll([...body(B, 0.42, 0.2), ...body(P, ph, OWL_R)], 0.08, 0.1, 0.26, { fill: 0.82 }) },
     { t: 1.75, dur: 0.6, a: () => frameOn(boxC, 0.3, -0.28, 0.2, { fill: 0.74 }), b: () => frameOn(boxC, 0.3, -0.3, 0.19, { fill: 0.8 }) },
     { t: 2.35, dur: 2.1, a: () => frameOn(B.clone().add(Y(0.42)), 0.52, 0.2, 0.06, { fill: 0.76, fov: 36 }), b: () => frameOn(B.clone().add(Y(0.4)), 0.5, 0.48, 0.14, { fill: 0.8, fov: 36 }), ease: EASE.inOut },
-    { t: 4.45, dur: 3.0, a: () => frameAll([...body(B, rise + 0.04, Math.max(r.radius, 0.2)), ...body(P, PIP_H, OWL_R)], 0.06, 0.3, 0.2, { fill: 0.84, card: true }), b: () => frameAll([...body(B, rise + 0.04, Math.max(r.radius, 0.2)), ...body(P, PIP_H, OWL_R)], 0.06, 0.18, 0.18, { fill: 0.9, card: true }) },
+    { t: 4.45, dur: 3.0, a: () => frameAll([...body(B, rise + 0.04, Math.max(r.radius, 0.2)), ...body(P, ph, OWL_R)], 0.06, 0.3, 0.2, { fill: 0.84, card: true }), b: () => frameAll([...body(B, rise + 0.04, Math.max(r.radius, 0.2)), ...body(P, ph, OWL_R)], 0.06, 0.18, 0.18, { fill: 0.9, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.35, () => { wob.kick(9); dir.sfx('wood_knock', { volume: 0.4, rate: 1.4 }); }],
@@ -254,6 +273,7 @@ export async function giftScene(set: CineSet, dir: Director, o: SceneOpts): Prom
 
 export async function wakeScene(set: CineSet, dir: Director, o: SceneOpts): Promise<CineScript> {
   const pip = set.pip!;
+  const ph = owlTop(pip); // the owl's height, hat and all
   const P = V(0.32, 0, -0.12);
   // the twig nest the owl sleeps in
   const nest = await set.prop({ id: 'nestbed', h: 0.24, at: [P.x, 0, P.z], ry: 0.3 });
@@ -295,7 +315,7 @@ export async function wakeScene(set: CineSet, dir: Director, o: SceneOpts): Prom
   const S: Shot[] = [
     { t: 0, dur: 2.5, a: () => frameOn(P.clone().add(Y(0.4)), 0.95, -0.42, 0.2, { fill: 0.74 }), b: () => frameOn(P.clone().add(Y(0.36)), 0.8, -0.32, 0.16, { fill: 0.8 }) },
     { t: 2.5, dur: 1.9, a: () => frameOn(pipC(), 0.4, 0.28, 0.1, { fill: 0.76 }), b: () => frameOn(pipC(), 0.4, 0.22, 0.12, { fill: 0.8 }) },
-    { t: 4.4, dur: 3.0, a: () => frameAll([...body(PL, 0.7, 0.26), top, ...body(PE, PIP_H, OWL_R)], 0.06, 0.12, 0.2, { fill: 0.8, card: true }), b: () => frameAll([...body(PL, 0.7, 0.26), top, ...body(PE, PIP_H, OWL_R)], 0.06, 0.04, 0.18, { fill: 0.84, card: true }) },
+    { t: 4.4, dur: 3.0, a: () => frameAll([...body(PL, 0.7, 0.4), top, ...body(PE, ph, OWL_R)], 0.06, 0.12, 0.2, { fill: 0.8, card: true }), b: () => frameAll([...body(PL, 0.7, 0.4), top, ...body(PE, ph, OWL_R)], 0.06, 0.04, 0.18, { fill: 0.84, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.3, () => { dir.sfx('bird_song', { volume: 0.35 }); const h = pip.headWorld; set.fx.burst('zzz', h.x + 0.05, h.y, h.z, 3); }],
@@ -303,7 +323,7 @@ export async function wakeScene(set: CineSet, dir: Director, o: SceneOpts): Prom
     [2.3, () => { pip.pose = 'stand'; pip.setMood('sleepy', 1.5); pipS.kick(-5); }],
     [2.6, () => { pip.play('yawn'); dir.sfx('yawn', { volume: 0.5 }); }],
     [3.5, () => { pip.play('ruffle'); pipS.kick(9); dir.sfx('feather_ruffle', { volume: 0.45 }); const h = pip.headWorld; set.fx.burst('feathers', h.x, h.y - 0.1, h.z, 3, 0xd9bf93); }],
-    [4.4, () => { pip.lookAt = PL.clone().add(Y(0.4)); pip.setMood('happy', 4); dir.sfx('pop_sparkle', { volume: 0.55 }); const p = PL.clone().add(Y(0.36)); sparkRing(set, p, 0xffe2a0, 20, 0.7); set.fx.burst('puffs', p.x, 0.08, p.z, 5); }],
+    [4.4, () => { pip.lookAt = PL.clone().add(Y(0.4)); pip.setMood('happy', 4); dir.sfx('pop_sparkle', { volume: 0.55 }); const p = PL.clone().add(Y(0.36)); sparkRing(set, p, 0xffe2a0, 20, 0.7); }],
     ...stars.slice(0, nStars).map((s, i): [number, () => void] => [5.1 + i * 0.35, () => { s.visible = true; s.userData.t = 0; dir.sfx('star_shimmer', { volume: 0.4 + i * 0.1 }); const p = s.position; set.fx.burst('stars', p.x, p.y, p.z, 4); }]),
     [6.3, () => { pip.play('hop'); pip.lookAt = set.camera.position.clone(); dir.sfx('pet_happy', { volume: 0.5 }); }],
   ];
@@ -343,6 +363,7 @@ export async function wakeScene(set: CineSet, dir: Director, o: SceneOpts): Prom
 
 export async function levelScene(set: CineSet, dir: Director, o: SceneOpts): Promise<CineScript> {
   const pip = set.pip!;
+  const ph = owlTop(pip); // the owl's height, hat and all
   const P = V(0, 0, 0.1);
   pip.node.position.copy(P);
   pip.node.rotation.y = 0;
@@ -379,7 +400,7 @@ export async function levelScene(set: CineSet, dir: Director, o: SceneOpts): Pro
   const S: Shot[] = [
     { t: 0, dur: 1.6, a: () => frameOn(P.clone().add(Y(0.2)), 0.72, 0.05, 0.62, { fill: 0.78 }), b: () => frameOn(P.clone().add(Y(0.22)), 0.7, -0.05, 0.5, { fill: 0.82 }) },
     { t: 1.6, dur: 1.1, a: () => frameOn(P.clone().add(Y(0.3 + lift(now))), 0.46, 0.38, 0.0, { fill: 0.72, fov: 36 }), b: () => frameOn(P.clone().add(Y(0.3 + lift(now))), 0.46, 0.02, 0.06, { fill: 0.74, fov: 36 }) },
-    { t: 2.7, dur: 2.9, a: () => frameAll([...body(P, PIP_H, OWL_R), M0.clone().add(Y(0.28)), M0.clone().add(V(0.28, 0, 0)), M0.clone().add(V(-0.28, 0, 0))], 0.06, 0, 0.12, { fill: 0.76, card: true }), b: () => frameAll([...body(P, PIP_H, OWL_R), M0.clone().add(Y(0.28)), M0.clone().add(V(0.28, 0, 0)), M0.clone().add(V(-0.28, 0, 0))], 0.06, 0, 0.1, { fill: 0.82, card: true }) },
+    { t: 2.7, dur: 2.9, a: () => frameAll([...body(P, ph, OWL_R), M0.clone().add(Y(0.28)), M0.clone().add(V(0.28, 0, 0)), M0.clone().add(V(-0.28, 0, 0))], 0.06, 0, 0.12, { fill: 0.76, card: true }), b: () => frameAll([...body(P, ph, OWL_R), M0.clone().add(Y(0.28)), M0.clone().add(V(0.28, 0, 0)), M0.clone().add(V(-0.28, 0, 0))], 0.06, 0, 0.1, { fill: 0.82, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.1, () => { dir.sfx('tp_shimmer', { volume: 0.5 }); }],
@@ -441,6 +462,7 @@ export async function levelScene(set: CineSet, dir: Director, o: SceneOpts): Pro
 
 export async function questScene(set: CineSet, dir: Director, o: SceneOpts): Promise<CineScript> {
   const pip = set.pip!;
+  const ph = owlTop(pip); // the owl's height, hat and all
   const P = V(0.4, 0, -0.04);
   pip.node.position.copy(P);
   pip.node.rotation.y = yawTo(P, V(-0.2, 0, 1.2));
@@ -473,7 +495,7 @@ export async function questScene(set: CineSet, dir: Director, o: SceneOpts): Pro
   set.scene.add(ring.mesh);
   let clock = 0;
   const seal = () => sc.group.localToWorld(sc.sealAt.clone());
-  const pts = () => [...rewards.flatMap((r) => body(r.at, r.m.height, r.m.radius)), ...body(P, PIP_H, OWL_R)];
+  const pts = () => [...rewards.flatMap((r) => body(r.at, r.m.height, r.m.radius)), ...body(P, ph, OWL_R)];
   const S: Shot[] = [
     { t: 0, dur: 1.5, a: () => frameOn(SC.clone().add(Y(-0.38)), 0.48, -0.02, 0.04, { fill: 0.76 }), b: () => frameOn(SC.clone().add(Y(-0.38)), 0.48, -0.1, 0.04, { fill: 0.82 }) },
     { t: 1.5, dur: 0.95, a: () => frameOn(SC.clone().add(Y(-0.5)), 0.3, 0.3, 0.08, { fill: 0.8 }), b: () => frameOn(SC.clone().add(Y(-0.52)), 0.3, 0.24, 0.08, { fill: 0.84 }) },
@@ -483,7 +505,7 @@ export async function questScene(set: CineSet, dir: Director, o: SceneOpts): Pro
     [0.2, () => { dir.sfx('paper_rustle', { volume: 0.55 }); }],
     [0.45, () => { dir.sfx('page_turn', { volume: 0.45 }); }],
     [1.4, () => { sc.seal.visible = true; dir.sfx('whoosh_soft', { volume: 0.4 }); }],
-    [1.75, () => { dir.sfx('stamp', { volume: 0.75 }); dir.shake(0.4); const p = seal(); set.fx.burst('dust', p.x, p.y, p.z + 0.03, 4, 0xf0e0c0); sparkRing(set, p, 0xffd0a0, 10, 0.4); pip.react('surprised', undefined, 0.8); }],
+    [1.75, () => { dir.sfx('stamp', { volume: 0.75 }); dir.shake(0.4); const p = seal(); sparkRing(set, p.clone().add(V(0, 0, 0.04)), 0xffd0a0, 10, 0.35); pip.react('surprised', undefined, 0.8); }],
     [2.45, () => {
       dir.sfx('reward_quest', { volume: 0.7 }); dir.sfx('pop_sparkle', { volume: 0.5 }); dir.flash('#ffe6b0', 0.5);
       ring.k(0.001);
@@ -536,6 +558,7 @@ export async function questScene(set: CineSet, dir: Director, o: SceneOpts): Pro
 
 export async function buyScene(set: CineSet, dir: Director, o: SceneOpts): Promise<CineScript> {
   const pip = set.pip!, bv = set.beaver!;
+  const ph = owlTop(pip); // the owl's height, hat and all
   const bn = bv.node;
   bn.updateMatrixWorld(true);
   const benchAt = (x: number, z: number) => bn.localToWorld(V(x, 0.5, z));
@@ -550,7 +573,7 @@ export async function buyScene(set: CineSet, dir: Director, o: SceneOpts): Promi
   box.group.position.copy(B);
   box.group.rotation.y = 0.1;
   set.scene.add(box.group);
-  const r = await revealModel(o.reward ?? { kind: 'sack', id: 'acorns' }, 0.5);
+  const r = await revealModel(o.reward ?? { kind: 'sack', id: 'acorns' }, 0.66);
   const rise = r.height;
   const item = addReward(set, r, B.clone());
   item.visible = false;
@@ -570,15 +593,15 @@ export async function buyScene(set: CineSet, dir: Director, o: SceneOpts): Promi
   const pipS = new Ring();
   let clock = 0, lidT = -1, openK = 0, spin = 0, glT = 0, landed = false;
   const hover = B.clone().add(Y(0.34));
-  const D = benchAt(0.05, 0.95).setY(0.01); // where the thing ends up: on the floor in front of the bench, big and clear
+  const D = benchAt(0.05, 0.86).setY(0.01); // where the thing ends up: on the floor in front of the bench, big and clear
   const head = () => bv.headWorld();
   const lv = V(-0.5, 1.1, 0.15), g = 4.6;
   const lidLand = (lv.y + Math.sqrt(lv.y * lv.y + 2 * g * (lid0.y - LH / 2))) / g;
   const S: Shot[] = [
-    { t: 0, dur: 1.5, a: () => frameAll([head(), B, P, P.clone().add(Y(PIP_H)), benchAt(-0.6, 0.3)], 0.2, 0.14, 0.14, { fill: 0.74 }), b: () => frameAll([head(), B, P, P.clone().add(Y(PIP_H)), benchAt(-0.6, 0.3)], 0.2, 0.08, 0.12, { fill: 0.8 }) },
+    { t: 0, dur: 1.5, a: () => frameAll([head(), B, P, P.clone().add(Y(ph)), benchAt(-0.6, 0.3)], 0.2, 0.14, 0.14, { fill: 0.74 }), b: () => frameAll([head(), B, P, P.clone().add(Y(ph)), benchAt(-0.6, 0.3)], 0.2, 0.08, 0.12, { fill: 0.8 }) },
     { t: 1.5, dur: 1.5, a: () => frameOn(B.clone().add(Y(0.26)), 0.34, -0.18, 0.16, { fill: 0.78 }), b: () => frameOn(B.clone().add(Y(0.3)), 0.36, -0.1, 0.14, { fill: 0.78 }) },
-    { t: 3.0, dur: 1.3, a: () => frameAll([...body(D, rise, r.radius), ...body(P, PIP_H, OWL_R)], 0.08, 0.32, 0.14, { fill: 0.78 }), b: () => frameAll([...body(D, rise, r.radius), ...body(P, PIP_H, OWL_R)], 0.08, 0.24, 0.14, { fill: 0.8 }) },
-    { t: 4.3, dur: 2.0, a: () => frameAll([head(), B, ...body(D, rise, r.radius), ...body(P, PIP_H, OWL_R)], 0.08, 0.1, 0.12, { fill: 0.78, card: true }), b: () => frameAll([head(), B, ...body(D, rise, r.radius), ...body(P, PIP_H, OWL_R)], 0.08, 0.04, 0.12, { fill: 0.82, card: true }) },
+    { t: 3.0, dur: 1.3, a: () => frameAll([...body(D, rise, r.radius), ...body(P, ph, OWL_R)], 0.08, 0.32, 0.14, { fill: 0.78 }), b: () => frameAll([...body(D, rise, r.radius), ...body(P, ph, OWL_R)], 0.08, 0.24, 0.14, { fill: 0.8 }) },
+    { t: 4.3, dur: 2.0, a: () => frameAll([head(), B, ...body(D, rise, r.radius), ...body(P, ph, OWL_R)], 0.08, 0.1, 0.12, { fill: 0.78, card: true }), b: () => frameAll([head(), B, ...body(D, rise, r.radius), ...body(P, ph, OWL_R)], 0.08, 0.04, 0.12, { fill: 0.82, card: true }) },
   ];
   const evs: [number, () => void][] = [
     [0.1, () => { bv.play('wave'); dir.sfx('shop_bell', { volume: 0.45 }); }],
@@ -618,7 +641,7 @@ export async function buyScene(set: CineSet, dir: Director, o: SceneOpts): Promi
         const pos = a.lerp(D, over).add(Y(Math.sin(over * Math.PI) * 0.18 + Math.sin(clock * 1.8) * 0.008 * (1 - over)));
         item.position.copy(pos);
         const sq = landed ? Math.exp(-(t - 3.75) * 7) * Math.sin((t - 3.75) * 24) * 0.1 : 0;
-        const sc = Math.max(0.001, EASE.spring(span(t, 1.95, 2.8)) * lerp(0.6, 1, over));
+        const sc = Math.max(0.001, EASE.spring(span(t, 1.95, 2.8)) * lerp(0.5, 1, over));
         item.scale.set(sc * (1 - sq * 0.45), sc * (1 + sq), sc * (1 - sq * 0.45));
         spin += (t < 3 ? 8 * (1 - up) + 1 : landed ? 0.3 : 1) * dt;
         item.rotation.y = spin;
@@ -644,6 +667,7 @@ export async function buyScene(set: CineSet, dir: Director, o: SceneOpts): Promi
 
 export async function unlockScene(set: CineSet, dir: Director, o: SceneOpts): Promise<CineScript> {
   const pip = set.pip!;
+  const ph = owlTop(pip); // the owl's height, hat and all
   const wear = !!o.newLook;
   const P = wear ? V(0, 0, 0.12) : V(0.44, 0, 0.1);
   pip.node.position.copy(P);
@@ -675,9 +699,9 @@ export async function unlockScene(set: CineSet, dir: Director, o: SceneOpts): Pr
     { t: 0, dur: 1.7, a: () => frameAll(pipBox(), 0.08, 0.32, 0.14, { fill: 0.72 }), b: () => frameAll(pipBox(), 0.08, 0.14, 0.12, { fill: 0.78 }) },
     { t: 1.7, dur: 3.6, a: () => frameAll(pipBox(), 0.2, -0.12, 0.1, { fill: 0.78, card: true }), b: () => frameAll(pipBox(), 0.2, -0.42, 0.12, { fill: 0.8, card: true }) },
   ] : [
-    { t: 0, dur: 1.4, a: () => frameAll([...body(F, fh, fr), ...body(P, PIP_H, OWL_R)], 0.08, 0.1, 0.34, { fill: 0.74 }), b: () => frameAll([...body(F, fh, fr), ...body(P, PIP_H, OWL_R)], 0.08, 0.06, 0.3, { fill: 0.8 }) },
+    { t: 0, dur: 1.4, a: () => frameAll([...body(F, fh, fr), ...body(P, ph, OWL_R)], 0.08, 0.1, 0.34, { fill: 0.74 }), b: () => frameAll([...body(F, fh, fr), ...body(P, ph, OWL_R)], 0.08, 0.06, 0.3, { fill: 0.8 }) },
     { t: 1.4, dur: 1.0, a: () => frameOn(F.clone().add(Y(fh * 0.5)), fh * 0.6 + 0.1, -0.12, 0.08, { fill: 0.76 }), b: () => frameOn(F.clone().add(Y(fh * 0.5)), fh * 0.6 + 0.1, -0.06, 0.08, { fill: 0.78 }) },
-    { t: 2.4, dur: 2.9, a: () => frameAll([...body(F, fh, fr), ...body(P, PIP_H, OWL_R)], 0.08, 0.14, 0.2, { fill: 0.8, card: true }), b: () => frameAll([...body(F, fh, fr), ...body(P, PIP_H, OWL_R)], 0.08, 0.06, 0.18, { fill: 0.84, card: true }) },
+    { t: 2.4, dur: 2.9, a: () => frameAll([...body(F, fh, fr), ...body(P, ph, OWL_R)], 0.08, 0.14, 0.2, { fill: 0.8, card: true }), b: () => frameAll([...body(F, fh, fr), ...body(P, ph, OWL_R)], 0.08, 0.06, 0.18, { fill: 0.84, card: true }) },
   ];
   const evs: [number, () => void][] = wear ? [
     [0.2, () => { dir.sfx('tp_shimmer', { volume: 0.5 }); pip.setMood('curious', 2); }],

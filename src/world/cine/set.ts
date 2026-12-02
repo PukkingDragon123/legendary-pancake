@@ -177,6 +177,7 @@ export class CineSet implements Stage {
       }));
       pip.node.scale.setScalar(PIP_H / Math.max(0.05, pip.height));
       pip.still = false;
+      pip.wingMax = 0.45; // close-ups: wings stay near the body
       s.add(pip.node);
       const shadow = contactShadow(PIP_H * 0.95, PIP_H * 0.8, 0.55);
       pip.node.add(shadow);

@@ -3,7 +3,7 @@
 // the end card (a rarity ribbon, the name, the buttons) in the lower bar. State comes from the director (cineUI).
 import { useEffect, useState } from 'preact/hooks';
 import type { JSX } from 'preact';
-import { cardPx, chooseCine, cineUI, skipCine } from '../world/cine/director.ts';
+import { cardPx, cardWide, chooseCine, cineUI, skipCine } from '../world/cine/director.ts';
 import { TalkText } from './talkview.tsx';
 import { Px } from './icons.tsx';
 import { tap } from './kit.tsx';
@@ -37,10 +37,12 @@ export function CineView() {
       {u.caption && !u.card && <div class="cv-cap hh-cap"><TalkText text={u.caption} id={u.capId} opts={{ size: small ? 22 : 26, maxWidth: Math.min(innerWidth - 24, 620), anchor: 'bottom', voice: 'narrator', scrim: 0.3, tag: false }} /></div>}
       {u.skip && !u.card && <span class="cv-skip">Tap to skip <Px name="arrow_right" size={22} /></span>}
       {u.card && (
-        <div class="cv-card">
-          {u.card.kicker && <span class="cv-kicker" style={{ '--rc': u.card.tone ?? '#f1d39a' } as JSX.CSSProperties}>{u.card.kicker}</span>}
-          <h2 class="cv-title">{u.card.title}</h2>
-          {u.card.sub && <p class="cv-sub">{u.card.sub}</p>}
+        <div class={'cv-card' + (cardWide() ? ' wide' : '')} style={{ height: `${cardPx()}px` }}>
+          <div class="cv-text">
+            {u.card.kicker && <span class="cv-kicker" style={{ '--rc': u.card.tone ?? '#f1d39a' } as JSX.CSSProperties}>{u.card.kicker}</span>}
+            <h2 class="cv-title">{u.card.title}</h2>
+            {u.card.sub && <p class="cv-sub">{u.card.sub}</p>}
+          </div>
           <div class="cv-actions">
             {u.card.actions.map((a) => (
               <button class={'hh-btn-' + (a.tone ?? 'gold')} onClick={(e) => { e.stopPropagation(); tap('ui_confirm', 0.5); chooseCine(a.id ?? a.label); }}>

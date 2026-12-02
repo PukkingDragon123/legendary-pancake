@@ -81,6 +81,8 @@ export class OwlActor {
   dark = 0;
   /** hold still: no idle glances or fidgets (used in menus and screenshots) */
   still = false;
+  /** [cine18] how far the wings may open (close-up cinematics keep them near the body) */
+  wingMax = Infinity;
   hooks: ActorHooks = {};
 
   private moodUntil = 0;
@@ -338,7 +340,7 @@ export class OwlActor {
 
     // ---------------- springs
     s.sy.target = sy; s.sxz.target = sxz; s.lean.target = lean; s.yaw.target = yaw; s.pitch.target = pitch; s.roll.target = roll;
-    s.wingL.target = wingL; s.wingR.target = wingR; s.wingFold.target = fold; s.tuftL.target = tuftL; s.tuftR.target = tuftR;
+    s.wingL.target = Math.min(wingL, this.wingMax); s.wingR.target = Math.min(wingR, this.wingMax); s.wingFold.target = fold; s.tuftL.target = tuftL; s.tuftR.target = tuftR;
     s.brow.target = brow; s.browTilt.target = browTilt; s.jaw.target = jaw; s.tail.target = tail + Math.sin(t * 2.2) * 0.04;
     s.lid.target = lid; s.low.target = low; s.tilt.target = tilt; s.pupil.target = pupil; s.lx.target = lx; s.ly.target = ly;
     s.blush.target = blush; s.eb.target = eb;

@@ -418,19 +418,22 @@ export async function revealModel(r: Reveal, size: number): Promise<RevealModel>
   };
   if (r.kind === 'coins' || r.kind === 'sack') {
     const g = new THREE.Group();
-    if (r.kind === 'sack' || (r.n ?? 0) >= 400) { const s = sack(size * 0.9, size * 0.42, 3, 46); g.add(s); }
+    if (r.kind === 'sack' || (r.n ?? 0) >= 40) { const s = sack(size * 0.9, size * 0.42, 3, 46); g.add(s); }
     else g.add(acornHeap(Math.min(60, 14 + Math.round((r.n ?? 30) / 6)), size * 0.42, size * 0.55, size * 0.11, 4));
     return wrap(g);
   }
   if (r.kind === 'gems') {
     const g = new THREE.Group();
-    const cols = [0xb9a6ff, 0x9fd8ff, 0xf4e7ff, 0xc8b4ff, 0xa3f0e4];
+    const cols = [0x8a63ff, 0x4f9cf0, 0xb07cff, 0x6a7dff, 0x3fc7c0]; // deep enough to stay coloured in the light
     const n = Math.min(7, 2 + Math.round((r.n ?? 10) / 15));
     for (let i = 0; i < n; i++) {
       const gm = gem(size * (i === 0 ? 0.42 : 0.24), cols[i % cols.length]);
       const a = (i / Math.max(1, n - 1)) * Math.PI * 2;
       gm.position.set(i === 0 ? 0 : Math.cos(a) * size * 0.3, i === 0 ? size * 0.3 : size * 0.1, i === 0 ? 0 : Math.sin(a) * size * 0.3);
-      gm.rotation.set(Math.random(), Math.random() * 6, Math.random());
+      gm.rotation.set(i === 0 ? 0.15 : Math.random(), Math.random() * 6, i === 0 ? 0.1 : Math.random());
+      // every gem rests on the floor (none floats)
+      gm.updateMatrixWorld(true);
+      gm.position.y -= new THREE.Box3().setFromObject(gm).min.y;
       g.add(gm);
     }
     return wrap(g);

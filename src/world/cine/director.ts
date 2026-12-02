@@ -59,7 +59,9 @@ export const barPx = () => Math.min(innerHeight * 0.12, 96);
 /** The share of the screen's height left between the bars. */
 export const visFrac = () => 1 - (2 * barPx()) / Math.max(1, innerHeight);
 /** The height the end card takes at the bottom (cineview.tsx sets the bottom bar to this while the card is up). */
-export const cardPx = () => Math.min(innerHeight * 0.36, innerHeight < 640 ? 178 : 192);
+export const cardPx = () => (cardWide() ? Math.min(innerHeight * 0.26, 136) : Math.min(innerHeight * 0.36, innerHeight < 640 ? 178 : 192));
+/** On a wide screen the end card lays its words and buttons side by side (a shorter bar, more picture). */
+export const cardWide = () => innerWidth >= 760 && innerWidth / Math.max(1, innerHeight) >= 1.25;
 /** The picture left for the scene: its height in screen fractions and how far its centre sits above the screen's
  * centre (in NDC, -1..1), between the top bar and the bottom bar or the end card. */
 function region(card: boolean): { frac: number; lift: number } {
