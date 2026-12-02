@@ -34,3 +34,15 @@ v2 (HootHollow_1min_v2.mp4, ฝันดี_1min_v2.mp4, HootHollow_Presentation
 - Fonts: Itim (Thai) and Fuzzy Bubbles (Latin), both SIL Open Font License 1.1 (@fontsource/itim, @fontsource/fuzzy-bubbles).
 - Music "A Small Fire Will Do (Calming Loop)" by Trex0n (CC0); night crickets by Wolfgang_ (CC0); cues from the game's CC0 sound library.
 - Earth imagery: NASA (public domain).
+
+HootHollow_Presentation.pdf, deck22 (the app's functions and its real UI)
+- 24 pages, 16:9. Source: presentation/index.html, printed by presentation/build-pdf.cjs (Chromium via Playwright);
+  presentation/contact_sheet.jpg shows every page.
+- Every phone screen is a real capture of the current game build (presentation/shots/), 390x844 CSS px at 1.5x-3x,
+  from a seeded two-week save (dev-deck.html, src/dev/deckseed.ts) and the video builder's capture session.
+- The phone around them is a plain generic phone drawn in CSS (no brand, no logo).
+- Materials are the game's own tiles (Poly Haven CC0 photo sets and procedural tiles, see docs/credits/ui7.md):
+  night-navy bookcloth from the linen tile and navy pebble leather; rules, frames and number medals in brass.
+- Full-bleed 3D scenes (cover, problem, dividers, thank-you page): the game's own world, rendered for the video (img/).
+- Fonts: Itim (Thai) and Fuzzy Bubbles (Latin), both SIL Open Font License 1.1 (@fontsource/itim, @fontsource/fuzzy-bubbles).
+- Earth imagery inside the app's globe: NASA (public domain).
