@@ -500,7 +500,7 @@ body .hh-tab.on { color: #24160a; text-shadow: 0 1px 0 rgba(255, 246, 214, 0.8);
 .bp .bp-len .hh-tab { flex: 1 1 0; min-width: 0; color: #f8ecd4; text-shadow: 0 1px 1px rgba(24, 10, 4, 0.85), 0 0 2px rgba(24, 10, 4, 0.5); }
 .bp .bp-len .hh-tab.on { color: #24160a; text-shadow: 0 1px 0 rgba(255, 246, 214, 0.8); }
 /* the studio's section labels: dark ink on a bright brass plate, big enough to read */
-.pf .pf-label { font-size: 13px; line-height: 20px; padding: 1px 10px; color: #2a1804; }
+.pf .pf-label { font-size: 13px; line-height: 20px; padding: 1px 10px; color: #140a01; -webkit-text-fill-color: #140a01; text-shadow: 0 1px 0 rgba(255, 236, 170, 0.75), 0 0 1px rgba(255, 236, 170, 0.5); letter-spacing: 0.06em; }
 /* square-cut, not rounded: the night screen's plates and rails, the calm options, the bedtime journey's planks */
 .overlay .n-plate, .overlay .n-rail, .overlay .n-chip, .overlay .journey.painted, .calm-opt, .bd .bd-back, .bd .bd-route-in, .bd .bd-skip, .bd .bd-place { border-radius: 0; }
 .bd .bd-pin span { border-radius: 0; clip-path: polygon(0 0, 100% 0, calc(100% - 5px) 50%, 100% 100%, 0 100%); padding-right: 12px; }
