@@ -110,7 +110,12 @@ export function detailedPen(): THREE.Group {
   return g;
 }
 
-interface Stroke { pts: { x: number; y: number; down: boolean }[]; dur: number; t: number; resolve: () => void }
+/**
+ * [fix25] A stroke: the pen first travels to its start lifted (a spring), touches down, then the nib runs along the
+ * path at an even, gently eased pace, exactly on it (no spring lag), so the ink revealed by `onInk` (0..1 of the path's
+ * length) is always right under the nib.
+ */
+interface Stroke { pts: { x: number; y: number }[]; cum: number[]; dur: number; t: number; phase: 'go' | 'draw'; goT: number; resolve: () => void; onInk?: (f: number, at: { x: number; y: number }) => void }
 
 /**
  * The pen's behaviour over the form (all coordinates CSS px, y down). It follows the pointer while one is about,
@@ -154,8 +159,30 @@ export class FloatingPen {
   release() { this.ptr = null; }
 
   /** Run the nib along a path (CSS px): segments with down=false are travelled lifted. Resolves when done. */
-  trace(pts: { x: number; y: number; down?: boolean }[], dur: number): Promise<void> {
-    return new Promise((resolve) => this.queue.push({ pts: pts.map((p) => ({ x: p.x, y: p.y, down: p.down !== false })), dur, t: 0, resolve }));
+  trace(pts: { x: number; y: number; down?: boolean }[], dur: number, onInk?: (f: number, at: { x: number; y: number }) => void): Promise<void> {
+    // leading lifted points only say where to go first; the stroke is the rest
+    const path = pts.filter((p, i) => p.down !== false || i === pts.length - 1).map((p) => ({ x: p.x, y: p.y }));
+    if (!path.length) return Promise.resolve();
+    const cum = [0];
+    for (let i = 1; i < path.length; i++) cum.push(cum[i - 1] + Math.hypot(path[i].x - path[i - 1].x, path[i].y - path[i - 1].y));
+    return new Promise((resolve) => this.queue.push({ pts: path, cum, dur, t: 0, phase: 'go', goT: 0, resolve, onInk }));
+  }
+  /**
+   * [fix25] Write an SVG path that is on the page (stroke-dasharray 1 2 with pathLength 1): the nib runs along it and
+   * the ink appears behind the nib as it goes, then dries from a wet blue to the dark of the rest of the form.
+   */
+  ink(path: SVGGeometryElement, dur: number): Promise<void> {
+    const svg = path.ownerSVGElement, ctm = path.getScreenCTM();
+    const show = () => { svg?.classList.add('done'); window.setTimeout(() => svg?.classList.add('dry'), 30); };
+    if (!svg || !ctm || !this.visible) { show(); return Promise.resolve(); }
+    const L = path.getTotalLength(), n = Math.max(8, Math.min(90, Math.ceil(L * 2.5)));
+    const pts: { x: number; y: number }[] = [];
+    for (let i = 0; i <= n; i++) { const q = path.getPointAtLength((L * i) / n), d = new DOMPoint(q.x, q.y).matrixTransform(ctm); pts.push({ x: d.x, y: d.y }); }
+    let started = false;
+    return this.trace(pts, dur, (f) => {
+      if (!started) { started = true; svg.classList.add('pen'); }
+      path.style.strokeDashoffset = String(1 - f);
+    }).then(show);
   }
   /** an ink tick at (x, y), size s */
   tick(x: number, y: number, s = 14) {
@@ -168,12 +195,14 @@ export class FloatingPen {
     return this.trace(pts, dur);
   }
   /** a flowing signature along a line from x0 to x1 at baseline y */
-  sign(x0: number, x1: number, y: number, dur = 0.9) {
-    const pts: { x: number; y: number; down?: boolean }[] = [{ x: x0, y: y - 6, down: false }];
-    const n = 34;
-    for (let i = 0; i <= n; i++) { const k = i / n, x = x0 + (x1 - x0) * k; pts.push({ x: x + Math.sin(k * 26) * 5, y: y - 6 - Math.abs(Math.sin(k * 13)) * 12 + Math.sin(k * 3) * 3 }); }
-    pts.push({ x: x1 + 8, y: y - 2 });
-    return this.trace(pts, dur);
+  sign(x0: number, x1: number, y: number, dur = 0.9, h = 18, onX?: (x: number) => void) {
+    // [fix25] the nib runs through the letters as they appear (onX: how far along the name the ink has reached)
+    const pts: { x: number; y: number; down?: boolean }[] = [];
+    const n = Math.max(24, Math.round((x1 - x0) / 3));
+    for (let i = 0; i <= n; i++) { const k = i / n, x = x0 + (x1 - x0) * k; pts.push({ x: x + Math.sin(k * n * 0.75) * h * 0.12, y: y - h * 0.25 - Math.abs(Math.sin(k * n * 0.38)) * h * 0.45 }); }
+    pts.push({ x: x1 + h * 0.4, y: y + h * 0.05 });
+    let far = x0;
+    return this.trace(pts, dur, (_f, at) => { far = Math.max(far, at.x); onX?.(far); }).then(() => onX?.(Infinity));
   }
   /** a quick little scribble where a letter is being written */
   letter(x: number, y: number, h = 16) {
@@ -196,13 +225,28 @@ export class FloatingPen {
     const r = this.restAt?.() ?? this.rest;
     let tx = r.x, ty = r.y, tz = this.hover + Math.sin(t * 1.7) * 5, k = 5;
     const st = this.queue[0];
-    if (st) {
+    let onPath: { x: number; y: number } | null = null;
+    if (st && st.phase === 'go') {
+      // travel to the start, lifted, then touch down
+      st.goT += dt;
+      const s0 = st.pts[0], dist = Math.hypot(s0.x - this.p.x, s0.y - this.p.y);
+      tx = s0.x; ty = s0.y; tz = dist > 24 ? 12 : 3; k = 34;
+      if ((dist < 2.5 && this.p.z < 4) || st.goT > 0.45) { st.phase = 'draw'; st.t = 0; }
+    }
+    if (st && st.phase === 'draw') {
       st.t += dt;
-      const f = Math.min(1, st.t / st.dur), n = st.pts.length - 1, fi = f * n, i = Math.min(n - 1, Math.floor(fi)), u = fi - i;
+      const lin = Math.min(1, st.t / st.dur), f = lin * lin * (3 - 2 * lin) * 0.35 + lin * 0.65; // a hand: eases in and out a little
+      const tot = st.cum[st.cum.length - 1], at = f * tot;
+      let i = 0;
+      while (i < st.cum.length - 2 && st.cum[i + 1] < at) i++;
+      const seg = Math.max(1e-6, st.cum[i + 1] - st.cum[i]), u = st.cum.length > 1 ? Math.min(1, (at - st.cum[i]) / seg) : 0;
       const a = st.pts[i], b = st.pts[i + 1] ?? a;
-      tx = a.x + (b.x - a.x) * u; ty = a.y + (b.y - a.y) * u; tz = b.down ? 0 : 10;
-      k = 40;
-      if (f >= 1) { this.queue.shift(); st.resolve(); }
+      onPath = { x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+      tx = onPath.x; ty = onPath.y; tz = 0; k = 40;
+      st.onInk?.(tot > 0 ? f : 1, onPath);
+      if (lin >= 1) { this.queue.shift(); st.resolve(); }
+    } else if (st) {
+      // (travelling: handled above)
     } else if (this.ptr && t - this.ptr.t < 3.5) {
       tx = this.ptr.x; ty = this.ptr.y; tz = 14 + Math.sin(t * 2.3) * 3; k = 22;
     }
@@ -214,6 +258,11 @@ export class FloatingPen {
       p.x += this.v.x * h; p.y += this.v.y * h;
     }
     if (!Number.isFinite(p.x)) { p.x = tx; p.y = ty; this.v.x = this.v.y = 0; }
+    if (onPath) {
+      // writing: the nib is on the ink, exactly (its velocity still leans the pen)
+      if (dt > 0) { this.v.x = (onPath.x - p.x) / dt * 0.5 + this.v.x * 0.5; this.v.y = (onPath.y - p.y) / dt * 0.5 + this.v.y * 0.5; }
+      p.x = onPath.x; p.y = onPath.y; p.z = 0;
+    }
     p.z += (tz - p.z) * Math.min(1, dt * (st ? 30 : 8));
     const down = p.z < 2;
     if (down && !this.wasDown) this.onScratch?.();

@@ -269,7 +269,7 @@ export class PhoneScreen {
         const pop = ease(step(t, T.home, 0.35));
         g.globalAlpha = pop;
         g.drawImage(icon(a, locked), cx + 1, cy, 15, 15);
-        this.text(a.name.split(' ')[a.id === 'hollow' ? 1 : 0], cx + 8.5, cy + 20, LABEL, locked ? '#8a8aa0' : '#f0f0ff', 'center');
+        this.text(a.name.split(' ')[0], cx + 8.5, cy + 20, LABEL, locked ? '#8a8aa0' : '#f0f0ff', 'center');
         if (locked) {
           const k = step(t, lt, 0.22), drop = (1 - ease(k)) * -8;
           g.globalAlpha = Math.min(1, k * 2);

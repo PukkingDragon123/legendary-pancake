@@ -138,7 +138,10 @@ vec3 aces(vec3 c) {
 }
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 vec2 uvAt(vec2 o) { return vUv * uUse + o * uTex; }
-float cov(vec2 o) { return texture2D(tN, uvAt(o)).a; }
+// [fix25] only the texels this region drew count: past its edge the buffers hold stale pixels of an earlier, larger
+// region (an MSAA resolve copies only the scissored box), which inked stray black lines and corners on the paper
+bool inUse(vec2 p) { return p.x >= 0.0 && p.y >= 0.0 && p.x <= uUse.x && p.y <= uUse.y; }
+float cov(vec2 o) { vec2 p = uvAt(o); return inUse(p) ? texture2D(tN, p).a : 0.0; }
 void main() {
   vec4 c = texture2D(tC, uvAt(vec2(0.0)));
   vec4 n0 = texture2D(tN, uvAt(vec2(0.0)));
@@ -162,7 +165,9 @@ void main() {
     float z0 = n0.b / n0.a, e = 0.0;
     for (int i = 0; i < 4; i++) {
       vec2 d = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
-      vec4 m = texture2D(tN, uvAt(d * uLine));
+      vec2 mp = uvAt(d * uLine);
+      if (!inUse(mp)) continue;
+      vec4 m = texture2D(tN, mp);
       if (m.a < 0.5) continue;
       float z1 = m.b / m.a;
       vec3 N1 = vec3(m.xy / m.a * 2.0 - 1.0, 0.0); N1.z = sqrt(max(0.0, 1.0 - dot(N1.xy, N1.xy)));
@@ -189,6 +194,7 @@ function ndOf(src: THREE.Material): THREE.ShaderMaterial {
 const kindOf = (o: THREE.Mesh): number => {
   const mat = (Array.isArray(o.material) ? o.material[0] : o.material) as THREE.MeshBasicMaterial | undefined;
   if (!mat || mat.visible === false) return L_NONE; // framing helpers
+  if (o.userData.glass) return L_OVER; // [fix25] clear glass lies over the inked object (its dial keeps its lines)
   if (!mat.transparent || mat.depthWrite) return L_SOLID;
   if (o.renderOrder < 0) return L_UNDER;
   return mat.isMeshBasicMaterial ? L_OVER : L_SOLID;

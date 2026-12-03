@@ -212,8 +212,13 @@ export function Intro() {
     // ---- the pen's ink: ticks and rings round the words of the chosen answers, the name being written
     const panelQ = (sel: string) => panelEl.current?.querySelector(sel) ?? null;
     const labelOf = (v: string) => panelQ(`[data-v="${v}"] .qp-lab`) as HTMLElement | null;
-    const inkTick = (v: string) => window.requestAnimationFrame(() => { const el = labelOf(v); if (!el) return; const b = el.getBoundingClientRect(); void pen.tick(b.left - 7 * U.k, b.top + b.height * 0.4, 7 * U.k); });
-    const inkLoop = (v: string) => window.requestAnimationFrame(() => { const el = labelOf(v); if (!el) return; const b = el.getBoundingClientRect(); void pen.loop(b.left + b.width / 2, b.top + b.height / 2, b.width / 2 + 6 * U.k, b.height / 2 + 3 * U.k); });
+    // [fix25] the nib writes the very path that is inked on the form (panel.tsx draws it as the pen goes)
+    const inkPath = (v: string, dur: number) => window.requestAnimationFrame(() => {
+      const path = panelQ(`[data-v="${v}"] .qp-ink path`) as SVGGeometryElement | null;
+      if (path) void pen.ink(path, dur);
+    });
+    const inkTick = (v: string) => inkPath(v, 0.4);
+    const inkLoop = (v: string) => inkPath(v, 0.62);
     let measureC: CanvasRenderingContext2D | null = null;
     const inkLetter = () => {
       const inp = panelQ('.qp-line input') as HTMLInputElement | null;
@@ -443,7 +448,18 @@ export function Intro() {
       sign: () => {
         if (U.signed) return;
         U.signed = true; bump(); play('scribble', 0.5); office.pip.play('nod');
-        window.requestAnimationFrame(() => { const el = panelQ('.qp-sign button .s') as HTMLElement | null; if (!el) return; const b = el.getBoundingClientRect(); void pen.sign(b.left + 2 * U.k, b.left + b.width * 0.85, b.bottom - 2 * U.k); });
+        window.requestAnimationFrame(() => {
+          const el = panelQ('.qp-sign button .s') as HTMLElement | null;
+          if (!el) return;
+          // [fix25] the name is revealed exactly as far as the nib has written it
+          const b = el.getBoundingClientRect(), r = document.createRange();
+          r.selectNodeContents(el);
+          const tb = r.getBoundingClientRect(), x0 = tb.width ? tb.left : b.left, x1 = tb.width ? tb.right : b.left + b.width * 0.6;
+          el.classList.add('pen');
+          void pen.sign(x0, x1, tb.height ? tb.bottom - tb.height * 0.22 : b.bottom - 4 * U.k, 1.0, tb.height || 18, (x) => {
+            el.style.clipPath = x === Infinity ? 'none' : `inset(0 ${Math.max(0, b.right - x - 2).toFixed(1)}px 0 0)`;
+          });
+        });
       },
       remind: () => { U.remind = !U.remind; bump(); play(U.remind ? 'ui_toggle' : 'ui_back', 0.35); },
       stamp: () => void file(),

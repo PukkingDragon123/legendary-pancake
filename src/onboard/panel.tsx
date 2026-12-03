@@ -11,7 +11,7 @@ import type * as THREE from 'three';
 import { speciesOf } from '../owl/species.ts';
 import { Px } from '../ui/icons.tsx';
 import { crispCss, VIS } from '../ui/font.ts'; // [text15] form text sizes
-import { clipURL, cornerCapURL, folioURL, knobURL, loopStripURL, numberPlateURL, railURL, railW, ruleURL, sheetURL, stepRailURL, stickyURL, tapeURL, tickStripURL } from './panelart.ts';
+import { clipURL, cornerCapURL, folioURL, knobURL, loopStripURL, numberPlateURL, railURL, railW, ruleURL, sheetURL, stepRailURL, stickyURL, tapeURL } from './panelart.ts';
 import { sealArt } from '../ui/real/kit.ts';
 import { inkStamp, prepareInk } from './ink.ts';
 import { DRINKS, TAPES } from './props.ts';
@@ -95,11 +95,16 @@ function css() {
 .qp-lab{position:relative;display:inline-block;max-width:100%;font:600 var(--a1) var(--font-body);line-height:var(--a1);padding:0 calc(1 * var(--u));color:#17204a;white-space:normal;text-align:center}
 .qp-obj.on .qp-lab{color:#a8321a}
 .qp-obj.dim .qp-lab{color:#4c4a66}
-.qp-tick{position:absolute;left:calc(-14 * var(--u));top:calc(-4 * var(--u));width:calc(16 * var(--u));height:calc(14 * var(--u));background-size:600% 100%;animation:qp-tick .3s steps(5) forwards;pointer-events:none}
-@keyframes qp-tick{from{background-position:0 0}to{background-position:100% 0}}
-.qp-loop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background-size:100% 600%;animation:qp-loop .45s steps(5) forwards;pointer-events:none}
-@keyframes qp-loop{from{background-position:0 0}to{background-position:0 100%}}
-.qp-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:calc(4 * var(--u));margin-top:calc(1 * var(--u))}
+.qp-tick{position:absolute;left:calc(-14 * var(--u));top:calc(-4 * var(--u));width:calc(16 * var(--u));height:calc(14 * var(--u));pointer-events:none;overflow:visible}
+.qp-loop{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);pointer-events:none;overflow:visible}
+.qp-ink{visibility:hidden}
+.qp-ink path{fill:none;stroke:#2b3f9e;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2;stroke-dashoffset:1;transition:stroke 1.8s ease-out .25s;animation:qp-ink-safe 0s 1.6s forwards}
+.qp-ink.pen,.qp-ink.done{visibility:visible}
+.qp-ink.pen path{animation:none}
+.qp-ink.done path{stroke-dashoffset:0;animation:none}
+.qp-ink.dry path{stroke:#1b2560}
+@keyframes qp-ink-safe{to{visibility:visible;stroke-dashoffset:0;stroke:#1b2560}}
+.qp-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:calc(4 * var(--u));margin-top:calc(7 * var(--u))}
 .qp-fine{font:600 var(--a1) var(--font-body);line-height:var(--a1);color:#6a6f8a;max-width:calc(96 * var(--u))}
 .qp-box{position:relative;width:calc(78 * var(--u));height:calc(26 * var(--u));border:0;background:transparent;cursor:pointer;padding:0;flex:none;margin-left:auto}
 .qp-box::before{content:'';position:absolute;inset:0;border:calc(2.4 * var(--u)) double rgba(140,64,44,.5)}
@@ -144,8 +149,9 @@ function css() {
 .qp-sign{display:flex;gap:calc(12 * var(--u));margin-top:calc(2 * var(--u))}
 .qp-sign button{flex:1;border:0;background:transparent;cursor:pointer;text-align:left;padding:0;font:600 var(--a1) var(--font-body);color:#6a6f8a}
 .qp-sign .s{display:block;height:calc(20 * var(--u));font:600 var(--a2) var(--font-body);color:#1d2552;overflow:hidden;white-space:nowrap}
-.qp-sign .s.go{animation:qp-write .9s ease-in-out both}
-@keyframes qp-write{from{clip-path:inset(0 100% 0 0)}to{clip-path:inset(0 0 0 0)}}
+.qp-sign .s.go{clip-path:inset(0 100% 0 0);animation:qp-write 0s 1.8s forwards}
+.qp-sign .s.go.pen{animation:none}
+@keyframes qp-write{to{clip-path:inset(0 0 0 0)}}
 .qp-sign .hint{color:#b33a1a}
 .qp-remind{display:flex;align-items:center;gap:calc(2 * var(--u));border:0;background:transparent;cursor:pointer;padding:0;font:600 var(--a1) var(--font-body);color:#17130f}
 .qp-remind .qp-win{width:calc(30 * var(--u))}
@@ -194,6 +200,22 @@ function useSize(ref: { current: HTMLElement | null }, k: number, dep: unknown) 
  * An answer: a live 3D object standing on the paper with a word or two under it. When chosen it slides forward
  * (the others step back on single-choice pages) and its word is ticked or ringed in ink.
  */
+/** [fix25] a fountain-pen tick in a 16 x 14 box: a short down-stroke, then a long flick up (the pen draws it, ink.ts-free) */
+function tickPath(seed: number) {
+  const j = (i: number) => Math.sin(seed * 12.9898 + i * 78.233) * 0.5;
+  const a = { x: 2 + j(1) * 0.6, y: 7 + j(2) * 0.6 }, b = { x: 5.2 + j(3) * 0.5, y: 11.2 + j(4) * 0.3 }, c = { x: 14.2 + j(5) * 0.6, y: 1.2 + j(6) * 0.6 };
+  return `M${a.x.toFixed(2)} ${a.y.toFixed(2)}Q${(a.x + 1.2).toFixed(2)} ${(a.y + 2.6).toFixed(2)} ${b.x.toFixed(2)} ${b.y.toFixed(2)}Q${(b.x + 3.2).toFixed(2)} ${(b.y - 5.4).toFixed(2)} ${c.x.toFixed(2)} ${c.y.toFixed(2)}`;
+}
+/** [fix25] a loop drawn round a word, w x h: a little more than once round, its tail overshooting the start */
+function loopPath(w: number, h: number, seed: number) {
+  const n = 56, pts: string[] = [];
+  for (let i = 0; i <= n; i++) {
+    const u = i / n, a = -Math.PI * 0.62 + u * Math.PI * 2.18, r = 1 + Math.sin(a * 3 + seed) * 0.025 + u * 0.05;
+    pts.push(`${(w / 2 + Math.cos(a) * (w / 2 - 1.5) * r).toFixed(2)} ${(h / 2 + Math.sin(a) * (h / 2 - 1.5) * r).toFixed(2)}`);
+  }
+  return 'M' + pts.join('L');
+}
+
 function Obj(p: { id: string; label: string; aria?: string; on: boolean; state: SlotState; h: number; overlay: Overlay3D | null; model: ModelFor; mkey: string; onPick: () => void; mark: 'tick' | 'loop'; seed: number; hide?: boolean; extra?: ComponentChildren }) {
   const win = useRef<HTMLElement>(null), lab = useRef<HTMLSpanElement>(null);
   const [lsz, setLsz] = useState({ w: 0, h: 0 });
@@ -203,13 +225,17 @@ function Obj(p: { id: string; label: string; aria?: string; on: boolean; state: 
   useEffect(() => { p.overlay?.hide(p.id, !!p.hide); }, [p.hide, p.overlay, p.mkey]);
   useEffect(() => { if (p.on) p.overlay?.pick(p.id); }, [p.on]);
   const lw = Math.max(22, (lsz.w || p.label.length * 5) + 10), lh = Math.max(14, (lsz.h || 9) + 6);
+  // [fix25] an answer already chosen when the page opens is already inked; a new choice is written by the pen
+  const born = useRef(p.on);
+  if (!p.on) born.current = false;
+  const inkCls = born.current ? ' qp-ink done dry' : ' qp-ink';
   return (
     <button type="button" data-v={p.id} class={'qp-obj' + (p.on ? ' on' : '') + (p.state === 'back' ? ' dim' : '')} aria-pressed={p.on} aria-label={p.aria ?? p.label} onClick={p.onPick} onPointerEnter={() => p.overlay?.pick(p.id)}>
       <i ref={win} class="qp-win" style={`height:calc(${p.h} * var(--u))`} />
       <span ref={lab} class="qp-lab">
-        {p.on && p.mark === 'tick' && <i class="qp-tick" style={`background-image:url(${tickStripURL(6, p.seed)})`} />}
+        {p.on && p.mark === 'tick' && <svg class={'qp-tick' + inkCls} viewBox="0 0 16 14" aria-hidden="true"><path pathLength={1} stroke-width={1.25} d={tickPath(p.seed)} /></svg>}
         {p.label}
-        {p.on && p.mark === 'loop' && <i class="qp-loop" style={`width:calc(${lw} * var(--u));height:calc(${lh} * var(--u));background-image:url(${loopStripURL(lw, lh, 6, p.seed)})`} />}
+        {p.on && p.mark === 'loop' && <svg class={'qp-loop' + inkCls} viewBox={`0 0 ${lw} ${lh}`} style={`width:calc(${lw} * var(--u));height:calc(${lh} * var(--u))`} aria-hidden="true"><path pathLength={1} stroke-width={1.05} d={loopPath(lw, lh, p.seed)} /></svg>}
       </span>
       {p.extra}
     </button>
