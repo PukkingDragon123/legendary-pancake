@@ -439,7 +439,7 @@ export function Panel(p: { step: Step; index: number; total: number; s: PanelSta
       <i class="qp-folio" style={rsz.w ? `background-image:url(${folioURL(rsz.w, rsz.h)})` : ''} />
       {['tl', 'tr', 'bl', 'br'].map((c) => <i key={c} class={'qp-cap ' + c} style={`background-image:url(${cornerCapURL()})`} />)}
       <i class="qp-clip" style={`background-image:url(${clipURL()})`} />
-      <div ref={sheet} class="qp-sheet" style={ssz.w ? `background-image:url(${sheetURL(ssz.w, ssz.h, p.index + 1, { dog: !isPlan, stain: p.index % 4 === 2 })})` : ''}>
+      <div ref={sheet} class="qp-sheet" style={ssz.w ? `background-image:url(${sheetURL(ssz.w, ssz.h, p.index + 1, { dog: !isPlan })})` : ''}>
         <div class="qp-head">
           <span class="qp-lh"><i class="qp-crest" style={`background-image:url(${sealArt(24, undefined, 5)})`} />HOLLOW &amp; CO.</span>
           <i class="qp-rail2" role="img" aria-label={isPlan ? 'All forms filed: the agreement' : `Form ${at + 1} of ${forms}`} style={`width:calc(${railW(forms) + 2} * var(--u));background-image:url(${stepRailURL(forms, at)})`} />
