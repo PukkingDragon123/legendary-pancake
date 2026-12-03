@@ -235,3 +235,7 @@
 .sf.flat .sf-panel { animation: none; }
 @keyframes sf-up { from { transform: translateY(40px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes sf-side { from { transform: translateX(40px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* [ui26] the tip cards stack by inline z-index: keep that stack inside its own context so it never rides over the Hold-to-sleep footer */
+.sf-tips .tip-stack { isolation: isolate; }
+.sf-panel .sf-foot { z-index: 30; }
