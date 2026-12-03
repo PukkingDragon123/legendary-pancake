@@ -272,12 +272,13 @@ export const owlIconCached = (look: OwlLook, part: OwlShot = 'face') => cache.ge
 /** Preact hook: the portrait URL once rendered ('' until then). */
 export function useOwlIcon(look: OwlLook, part: OwlShot = 'face'): string {
   const key = (part === 'face' ? 'p:' : part === 'full' ? 'f:' : 'b:') + lookKey(look);
-  const [url, setUrl] = useState(() => cache.get(key) ?? '');
+  // [fix25] the shipped still of the species shows at once (not a spinner) until the rendered portrait is in
+  const [url, setUrl] = useState(() => cache.get(key) ?? still(look, part));
   useEffect(() => {
     let live = true;
     const hit = cache.get(key);
     if (hit) { setUrl(hit); return; }
-    setUrl('');
+    setUrl(still(look, part));
     void owlIconAsync(look, part).then((u) => { if (live) setUrl(u); });
     return () => { live = false; };
   }, [key]);
