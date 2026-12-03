@@ -68,7 +68,6 @@
   background: var(--paper); border: 0; box-shadow: 0 0 0 1px color-mix(in srgb, var(--bp-dd) 50%, transparent), 0 4px 6.4px var(--bp-dd), inset 0 -3px 3px var(--chalk-d), inset 3px 0 3px #fffaf0;
   transition: transform 0.08s ease;
 }
-.bm-vbtn:first-child img { transform: scaleX(-1); }
 .bm-vbtn:active { transform: translateY(3px); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bp-dd) 50%, transparent), 0 1px 2px var(--bp-dd), inset 0 -2px 2px var(--chalk-d); }
 .bm-vbtn.on { background: var(--lamp); box-shadow: 0 0 0 1px color-mix(in srgb, var(--bp-dd) 50%, transparent), 0 4px 6.4px var(--bp-dd), inset 0 -3px 3px var(--honey); }
 

@@ -159,7 +159,12 @@ export async function giftScene(set: CineSet, dir: Director, o: SceneOpts): Prom
   set.scene.add(box.group);
   pip.lookAt = B.clone().add(Y(0.25));
   pip.setMood('curious', 3);
-  const r = await revealModel(o.reward ?? { kind: 'coins', id: 'acorns', n: 30 }, 0.5);
+  // [fix25] something to wear is not modelled by a second display owl: a star of light rises from the box and flies
+  // to your own owl, who is wearing it when the light clears
+  const wear = o.newLook ?? null;
+  let r: RevealModel;
+  if (wear) { const g0 = new THREE.Group(), st = goldStar(0.17); st.position.y = 0.2; g0.add(st); r = { obj: g0, owl: null, height: 0.4, radius: 0.18 }; }
+  else r = await revealModel(o.reward ?? { kind: 'coins', id: 'acorns', n: 30 }, 0.5);
   const rise = r.height;
   const floorY = 0.02; // the opened box's base
   const apex = B.clone().add(Y(0.4));
@@ -211,8 +216,19 @@ export async function giftScene(set: CineSet, dir: Director, o: SceneOpts): Prom
     [2.75, () => { dir.sfx(REVEAL_SFX[tone], { volume: 0.65 }); dir.sfx('chime_sweep', { volume: 0.35 }); pip.play('hop'); pip.setMood('joy', 3); }],
     [3.2, () => { dir.sfx('place_wood', { volume: 0.35, rate: 1.3 }); set.fx.burst('dust', B.x - 0.45, 0.02, B.z - 0.75, 4); }],
     [3.5, () => { const p = apex.clone().add(Y(rise * 0.5)); set.fx.burst('stars', p.x, p.y, p.z, 6, col); dir.sfx('star_shimmer', { volume: 0.4 }); }],
-    [4.95, () => { landed = true; dir.sfx('place_land', { volume: 0.45 }); set.fx.burst('dust', B.x, 0.03, B.z, 5); }],
-    [5.3, () => { pip.lookAt = B.clone().add(Y(rise * 0.6)); pip.play('ruffle'); pip.setMood('joy', 3); dir.sfx('pet_happy', { volume: 0.55 }); const h = pip.headWorld; set.fx.burst('hearts', h.x, h.y + 0.05, h.z, 3); }],
+    ...(wear ? [
+      [4.95, () => {
+        landed = true; item.visible = false;
+        dir.flash('#fff2d0', 0.7); dir.sfx('reward_unlock', { volume: 0.65 }); dir.sfx('pop_sparkle', { volume: 0.5 }); dir.shake(0.25);
+        pip.rebuild(wear);
+        void pip.ready.then(() => { pip.node.traverse((n) => { const mm = n as THREE.Mesh; if (mm.isMesh) mm.castShadow = true; }); });
+        sparkRing(set, P.clone().add(Y(0.3)), col, 30, 0.9); confetti(set, P.clone().add(Y(0.4)), 20);
+      }],
+      [5.3, () => { pip.lookAt = set.camera.position.clone(); pip.play('ruffle'); pip.setMood('proud', 3); dir.sfx('pet_happy', { volume: 0.55 }); }],
+    ] as [number, () => void][] : [
+      [4.95, () => { landed = true; dir.sfx('place_land', { volume: 0.45 }); set.fx.burst('dust', B.x, 0.03, B.z, 5); }],
+      [5.3, () => { pip.lookAt = B.clone().add(Y(rise * 0.6)); pip.play('ruffle'); pip.setMood('joy', 3); dir.sfx('pet_happy', { volume: 0.55 }); const h = pip.headWorld; set.fx.burst('hearts', h.x, h.y + 0.05, h.z, 3); }],
+    ] as [number, () => void][]),
   ];
   if (o.caption) evs.push([0.2, () => dir.caption(o.caption!)]);
   return {
@@ -251,8 +267,13 @@ export async function giftScene(set: CineSet, dir: Director, o: SceneOpts): Prom
         const up = EASE.out(span(t, 2.35, 3.4)), down = EASE.inOut(span(t, 4.3, 4.95));
         const y = lerp(lerp(0.08, apex.y, up), floorY, down) + Math.sin(clock * 1.8) * 0.012 * up * (1 - down);
         item.position.set(B.x, y, B.z);
+        if (wear) {
+          // the light flies from the box to the owl, shrinking into it
+          const fly = EASE.inOut(span(t, 4.3, 4.95)), to = P.clone().add(Y(ph * 0.6));
+          item.position.set(lerp(B.x, to.x, fly), lerp(lerp(0.08, apex.y, up), to.y, fly) + Math.sin(fly * Math.PI) * 0.18, lerp(B.z, to.z, fly));
+        }
         const sq = landed ? Math.exp(-(t - 4.95) * 7) * Math.sin((t - 4.95) * 24) * 0.1 : 0;
-        const sc = Math.max(0.001, EASE.spring(span(t, 2.4, 3.3)));
+        const sc = Math.max(0.001, EASE.spring(span(t, 2.4, 3.3)) * (wear ? 1 - 0.8 * span(t, 4.3, 4.95) : 1));
         item.scale.set(sc * (1 - sq * 0.45), sc * (1 + sq), sc * (1 - sq * 0.45));
         const spinV = t < 3.4 ? 12 * (1 - up) + 1 : landed ? 0.35 : 0.9;
         spin += spinV * dt;
