@@ -397,8 +397,8 @@ export const STONE_PACKS: Product[] = [
   { id: 'stones_l', name: 'Chest of Moonstones', blurb: '1,000 moonstones + 200 bonus', price: '$9.99', gems: 1200, badge: 'Best value' },
 ];
 export const PLUS_PLANS: Product[] = [
-  { id: 'plus_monthly', name: 'Hollow Plus', blurb: 'Monthly', price: '$4.99 / month', plan: 'monthly' },
-  { id: 'plus_yearly', name: 'Hollow Plus', blurb: 'Yearly: 2 months free', price: '$39.99 / year', plan: 'yearly', badge: 'Save 33%' },
+  { id: 'plus_monthly', name: 'ฝันดี Plus', blurb: 'Monthly', price: '$4.99 / month', plan: 'monthly' },
+  { id: 'plus_yearly', name: 'ฝันดี Plus', blurb: 'Yearly: 2 months free', price: '$39.99 / year', plan: 'yearly', badge: 'Save 33%' },
 ];
 export const PLUS_PERKS = [
   'Your owl brings back one extra treasure every night',

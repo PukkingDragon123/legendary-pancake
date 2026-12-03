@@ -422,7 +422,7 @@ export function Panel(p: { step: Step; index: number; total: number; s: PanelSta
           <div style="flex:1">
             <span class="s" style="display:block;height:calc(20 * var(--u));font:600 var(--a2) var(--font-body);color:#1d2552">Your owl</span>
             <i style={`display:block;height:calc(3 * var(--u));background-image:url(${ruleURL(80, 11)});background-size:100% 100%`} />
-            <span style="font:600 var(--a1) var(--font-body);color:#6a6f8a">Hollow &amp; Co.</span>
+            <span style="font:600 var(--a1) var(--font-body);color:#6a6f8a">ฝันดี &amp; Co.</span>
           </div>
         </div>
       </>);

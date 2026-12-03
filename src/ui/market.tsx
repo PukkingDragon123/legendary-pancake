@@ -132,13 +132,13 @@ function Stones() {
     if (await demoStore.buy(p)) {
       edit((x) => { x.plus = { active: true, plan: p.plan, since: Date.now(), lastStipend: Date.now() }; x.gems += 50; });
       sound.play('reward_levelup', { volume: 0.6 });
-      toast('Welcome to Hollow Plus!', IcoSparkle);
+      toast('Welcome to ฝันดี Plus!', IcoSparkle);
     }
   };
   return (
     <>
       <div class="plus-card col">
-        <div class="row" style="gap:10px"><IcoSparkle size={40} /><div><h2 style="color:#fff4d6">Hollow Plus</h2><p class="small" style="opacity:.85">{s.plus.active ? `Active · ${s.plus.plan === 'yearly' ? 'yearly' : 'monthly'} plan` : 'Optional. Everything important stays free.'}</p></div></div>
+        <div class="row" style="gap:10px"><IcoSparkle size={40} /><div><h2 style="color:#fff4d6">ฝันดี Plus</h2><p class="small" style="opacity:.85">{s.plus.active ? `Active · ${s.plus.plan === 'yearly' ? 'yearly' : 'monthly'} plan` : 'Optional. Everything important stays free.'}</p></div></div>
         <ul>{PLUS_PERKS.map((p) => <li>{p}</li>)}</ul>
         {!s.plus.active ? <div class="col" style="gap:8px">{PLUS_PLANS.map((p) => <button class="btn pillow honey block" onClick={() => void plus(p)}>{p.blurb} · {p.price}{p.badge && <span class="small" style="opacity:.8"> ({p.badge})</span>}</button>)}</div>
           : <button class="btn soft block" onClick={async () => { tap(); if (await ask({ title: 'Cancel Plus?', body: 'You keep everything already collected. (Demo store, nothing is charged.)', ok: 'Cancel Plus', cancel: 'Keep it', tone: 'berry' })) edit((x) => { x.plus = { active: false }; }); }}>Manage subscription</button>}

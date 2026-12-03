@@ -330,7 +330,7 @@ function frameSlide(g: CanvasRenderingContext2D, W: number, H: number, title: st
   text(g, title, 126, 132, 62, SL.ink, { weight: 800 });
   text(g, sub, 126, 186, 32, SL.sub, { weight: 600 });
   g.fillStyle = SL.grid; g.fillRect(90, 926, W - 180, 3);
-  text(g, 'Hollow & Co.  ·  Sleep briefing', 90, 968, 26, SL.faint, { weight: 700 });
+  text(g, 'ฝันดี & Co.  ·  Sleep briefing', 90, 968, 26, SL.faint, { weight: 700 });
   text(g, `${idx + 1} / ${SLIDES.length}`, W - 90, 968, 26, SL.faint, { align: 'right', weight: 700 });
   if (b.sample || b.demo) {
     g.save();
