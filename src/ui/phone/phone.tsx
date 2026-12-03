@@ -67,7 +67,7 @@ export const APPS: App[] = [
   { id: 'camera', name: 'Camera', col: '#4a4a58', lock: true, glyph: glyphs.cam },
   { id: 'clock', name: 'Clock', col: '#2a2a3c', lock: false, glyph: glyphs.clock },
   { id: 'phone', name: 'Phone', col: '#2aa86a', lock: false, glyph: glyphs.call },
-  { id: 'hollow', name: 'Hoot Hollow', col: '#1d2c62', lock: false, glyph: glyphs.moon },
+  { id: 'hollow', name: 'ฝันดี', col: '#1d2c62', lock: false, glyph: glyphs.moon },
 ];
 const NOTIFS: { app: string; text: string }[] = [
   { app: 'natter', text: 'Sam: you up??' },
@@ -292,7 +292,7 @@ export class PhoneScreen {
         g.fillStyle = sf; g.fill();
         g.strokeStyle = '#d8aa48'; g.lineWidth = 1.1; g.stroke();
         g.drawImage(padlock(), sx - 3.5, sy + 3.6, 7, 9);
-        this.text('Hoot Hollow', SW / 2, y + 30, APP, '#ffe8a0', 'center');
+        this.text('ฝันดี', SW / 2, y + 30, APP, '#ffe8a0', 'center');
         this.text('is keeping', SW / 2, y + 38, APP, '#f0f0ff', 'center');
         this.text('you asleep', SW / 2, y + 46, APP, '#f0f0ff', 'center');
         this.text(`until ${this.wakeTxt()}`, SW / 2, y + 57, SMALL, '#a8b4f0', 'center');

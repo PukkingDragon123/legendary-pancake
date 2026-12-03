@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { Ceremony, Dialogs, Flyers } from './fx.tsx';
 import { CineView } from './cineview.tsx'; // [cine18]
 import { QuestBoard } from './questboard.tsx';
-import { Tutorial } from './tutorial.tsx';
 import { bedtimeOf, phase } from '../game/night.ts';
 import { save } from '../game/store.ts';
 import { AREA } from '../game/catalog.ts';
@@ -24,8 +23,10 @@ import { ClockScreen } from './clockscreen.tsx';
 import { Book } from './book/book.tsx';
 import { BuildMode } from './build.tsx';
 import { Shop } from './shop/shop.tsx';
+import { Profile } from './profile/profile.tsx'; // [profile]
 import { Intro } from './intro.tsx';
 import { TalkText } from './talkview.tsx'; // [dialog10]
+import { Tutorial } from './tutorial/tutorial.tsx'; // [tutor] the guided tour after the interview
 import type { TalkView } from './talk.ts';
 import { Box3, Vector3 } from 'three';
 
@@ -142,6 +143,7 @@ export function App() {
           : panel.value === 'wardrobe' ? <Wardrobe />
           : panel.value === 'map' ? <MapPanel />
           : panel.value === 'quests' ? <QuestBoard />
+          : panel.value === 'profile' ? <Profile />
           : null
       )}
       {panel.value === 'settings' && <Settings />}
@@ -152,7 +154,7 @@ export function App() {
       {ph === 'ringing' && <AlarmOverlay />}
       {ph === 'morning' && <Morning />}
       {!s.onboarded && ph === 'day' && <Intro />}
-      {s.onboarded && <Tutorial />}
+      <Tutorial />
       <Flyers />
       <Ceremony />
       <CineView />

@@ -152,7 +152,12 @@ function NameSign() {
     <div class="hh-hang hh-namehang" ref={ref}>
       <Ropes xs={[52, 142]} top={-32} len={40} />
       <button class="hh-board hh-nameboard" style={{ '--art': bg(board(192, 72, k, 1, { seed: 4, hooks: [52, 142], brackets: true })) } as Record<string, string>} onClick={tapSign} aria-label={`${name}, level ${lv.level}, ${lv.into} of ${lv.need} experience`}>
-        <span class="hh-portrait"><OwlPortrait size={78} frame={s.frame} pokeKey={poke} /></span>
+        {/* [profile] the portrait itself opens the profile (studio, frames, friends, ranks); the rest of the sign pokes the owl */}
+        <span class="hh-portrait" role="button" tabIndex={0} aria-label="Your profile: photo studio, frames, friends and ranks"
+          onClick={(e) => { e.stopPropagation(); kick(sw, 40); sound.play('ui_open', { volume: 0.45, gap: 80 }); haptic(8); uiBurstAt(e.currentTarget as Element, 'sparkle', 8); openPanel('profile'); }}
+          onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openPanel('profile'); } }}>
+          <OwlPortrait size={78} frame={s.frame} pokeKey={poke} photo={s.photo?.on ? s.photo.url : undefined} />
+        </span>
         <span class={'hh-name' + (long ? ' long' : '')}>{name}</span>
         {fits && <span class="hh-rank">{rank}</span>}
         <span class="hh-lvl">
@@ -213,6 +218,7 @@ function CurrencySign(p: { kind: 'coin' | 'gem'; value: number; swing: [(el: HTM
 
 export function Hud() {
   const s = save.value;
+  const k = useK(DESK_HUD);
   const ov = hudOverride.value;
   const base = hidden(), pnl = panel.value;
   const nameAway = ov === 'none' || (ov !== 'all' && (base || pnl !== null));
@@ -235,10 +241,12 @@ export function Hud() {
     if (c > p.claimed) { const lp = lastPointer(); uiBurst('confetti', lp.x, lp.y, 26); uiBurst('stars', lp.x, lp.y, 8); }
     prev.current = { coins: v.coins, gems: v.gems, claimed: c };
   }), []);
-  // fireflies drift over the signs at night
+  // fireflies drift over the signs at night (and [artpass] two moths flutter round them)
+  const [night, setNight] = useState(false);
   useEffect(() => {
     const id = setInterval(() => {
       const night = (sceneRef.current?.sky.night ?? 0) > 0.55;
+      setNight(night);
       uiAmbient(night && !hidden() && !panel.value ? { x: 0, y: 10, w: innerWidth, h: 200 } : null);
     }, 1200);
     return () => { clearInterval(id); uiAmbient(null); };

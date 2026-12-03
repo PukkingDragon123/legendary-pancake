@@ -36,7 +36,7 @@ function seed() {
   const s = {
     ...f,
     onboarded: true,
-    tutorial: { step: 0, stage: 'point' as const, done: true, ticks: [] },
+    tutorial: { done: true, step: 99, gift: true },
     profile: { you: '', goals: ['Fall asleep faster', 'Less stress'], sleepHours: 6, latency: 'slow' as const, phone: 'nightly' as const, chronotype: 'owl' as const, caffeine: 'late' as const, relax: ['reading'], interviewed: true },
     // school nights: bed 22:00, up at 06:00; Friday and Saturday a little later
     routine: [0, 1, 2, 3, 4, 5, 6].map((d) => ({ on: true, bed: d === 5 || d === 6 ? '23:00' : '22:00', wake: d === 0 || d === 6 ? '08:00' : '06:00' })),

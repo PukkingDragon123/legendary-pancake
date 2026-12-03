@@ -53,7 +53,6 @@ export function SoundTiles(p: { options: { v: string; label: string }[]; value: 
             if (ms) timer.current = window.setTimeout(() => setHearing(null), ms);
           }}>
             <span class="sky" style={{ '--a': a.sky[0], '--b': a.sky[1] } as any}>
-              <i class="star s1" /><i class="star s2" /><i class="star s3" />
               <Px name={a.sprite} size={40} />
               {live_ && <span class="eq"><i /><i /><i /><i /></span>}
             </span>
@@ -101,21 +100,6 @@ export async function goToSleep() {
 
 // ------------------------------------------------------------------ the night screen
 
-/** [polish] Tonight's trip on a brass rail: home on the left, tonight's area on the right, the owl's locket travelling. */
-function Trip(p: { frac: number; area: string; away: string }) {
-  const pc = Math.round(p.frac * 100);
-  return (
-    <div class="n-trip">
-      <div class="trip-rail lvbar" role="img" aria-label={`Your owl's trip tonight: ${pc}% of the way`}>
-        <i class="trip-done" style={{ width: `${pc}%` }} />
-        <b class="trip-stud l" /><b class="trip-stud r" />
-        <span class="trip-owl" style={{ left: `clamp(24px, ${pc}%, calc(100% - 24px))` }}><OwlLocket size={46} /></span>
-      </div>
-      <div class="n-trip-l"><span>Home</span><span class="mid">{p.away} away</span><span class="far">{p.area}</span></div>
-    </div>
-  );
-}
-
 /** What the microphone is doing tonight, in plain words. */
 function micInfo(): { title: string; sub: string; on: boolean } {
   const st = micState.value, n = eventsTonight.value;
@@ -144,20 +128,25 @@ export function NightOverlay() {
   const span = (wake ?? a.session.start + 8 * 3600_000) - a.session.start;
   const frac = Math.max(0, Math.min(1, (Date.now() - a.session.start) / Math.max(1, span)));
   const st = blockStatus.value;
-  const wide = innerWidth >= 900;
   const mi = micInfo();
   return (
     <div class={'overlay night2' + (dim ? ' dimmed' : '') + (phoneLocked.value ? ' locked' : '')} onClick={() => setDim((d) => !d)}>
       <div class="n-top">
-        <span class="n-chip hh-wood-dark-sm"><Px name="map" size={30} /><span>Your owl is exploring <b>{area?.name ?? 'the woods'}</b></span></span>
+        <span class="n-sign hh-wood-sm"><small>Your owl is exploring</small><b>{area?.title ?? 'The woods'}</b></span>
       </div>
       <div class="n-mid">
-        <NightMoon size={wide ? 150 : 118} />
-        <div class="n-time">{clock}{ampm && <small>{ampm}</small>}</div>
+        <div class="n-plate"><span class="n-time">{clock}{ampm && <small>{ampm}</small>}</span></div>
         <div class="n-alarm"><Px name="alarm" size={30} />{wake ? <>Alarm {fmtTime(wake, h12)}{s.sleep.smartMin ? <span class="soft"> · smart from {fmtTime(wake - s.sleep.smartMin * 60000, h12)}</span> : null}</> : 'No alarm tonight'}</div>
       </div>
-      <Trip frac={frac} area={area?.name ?? 'the woods'} away={fmtDur(Date.now() - a.session.start)} />
-      <div class="n-bottom" onClick={(e) => e.stopPropagation()}>
+      <div class="n-spacer" />
+      {/* the trip as a brass rail: home to tonight's place, the owl's lantern travelling along it */}
+      <div class="n-rail" style={{ '--p': frac.toFixed(3) } as Record<string, string>}>
+        <span class="end">Home</span>
+        <span class="bar"><i class="fill" /><i class="pip" /></span>
+        <span class="end">{area?.title ?? 'The woods'}</span>
+        <small>{fmtDur(Date.now() - a.session.start)} away</small>
+      </div>
+      <div class="n-bottom hh-wood-dark" onClick={(e) => e.stopPropagation()}>
         <div class="n-row">
           <span class={'n-chip hh-wood-dark-sm mic ' + micState.value + (mi.on ? ' on' : '')}>
             <Px name="mic" size={40} />
@@ -241,7 +230,7 @@ function CantSleep(p: { onClose: () => void }) {
     <div class="calm" onClick={(e) => { e.stopPropagation(); if (e.target === e.currentTarget) p.onClose(); }}>
       <div class="calm-board hh-wood-dark">
         <header class="calm-head">
-          {view !== 'menu' ? <button class="calm-x" aria-label="Back" onClick={() => { tap('ui_back', 0.3); setView('menu'); }}><Px name="arrow_left" size={30} /></button> : <span class="calm-moon"><Px name="owl" size={40} /></span>}
+          {view !== 'menu' ? <button class="calm-x" aria-label="Back" onClick={() => { tap('ui_back', 0.3); setView('menu'); }}><Px name="arrow_left" size={30} /></button> : <span class="calm-moon"><Px name="nights" size={44} /></span>}
           <div class="grow"><h2>{view === 'sounds' ? 'Something to listen to' : view === 'story' ? 'Shh… a story' : "Can't sleep? That's okay."}</h2>{view === 'menu' && <p>Lying awake happens to everyone. Let's make it softer.</p>}</div>
           <button class="calm-x" aria-label="Close" onClick={() => { tap('ui_close', 0.3); p.onClose(); }}><Px name="cross" size={30} /></button>
         </header>

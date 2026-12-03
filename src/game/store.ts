@@ -11,7 +11,7 @@ import { DEFAULT_FRAME, FRAME_BY_ID, FRAME_V, STARTER_FRAMES } from '../assets/f
 import { AREAS, ITEM_BY_ID, levelOf, TRINKET, ZONE_LEVEL, type LootEntry } from './catalog.ts';
 import type { AdventureResult } from './adventure.ts';
 import type { QuestSave } from './quests.ts';
-import type { TutState } from './tutorial.ts';
+import { cleanFriend, type FriendSnap } from './social.ts';
 
 export interface SleepPrefs {
   goalMin: number;
@@ -60,6 +60,8 @@ export interface Profile {
   relax: string[];
   interviewed: boolean;
 }
+/** One day's page in the Book's diary. */
+export interface DiaryEntry { note: string; at: number }
 /** The weekly routine: one plan per weekday, 0 = Sunday. */
 export interface DayPlan { on: boolean; bed: string; wake: string }
 export interface ShopState {
@@ -69,6 +71,17 @@ export interface ShopState {
   free: boolean;
   /** gacha pity per series: pulls since the last 5-star / 4-star */
   pity: Record<string, { five: number; four: number; total: number; guaranteed?: boolean }>;
+}
+
+/** [profile] A portrait taken in the photo studio (src/world/stages/studio.ts): a small WebP/PNG data URL. */
+export interface Photo {
+  url: string;
+  at: number;
+  pose: string;
+  mood: string;
+  backdrop: string;
+  /** shown in the portrait frame (false: the live owl, the photo kept for later) */
+  on: boolean;
 }
 
 export interface Save {
@@ -93,6 +106,12 @@ export interface Save {
   frame: string;
   /** [ui12] frame defaults version: 2 = the carved wooden frame is the default (older saves on the porthole move to it) */
   frameV?: number;
+  /** [profile] the studio portrait in the frame (null / missing: the live owl) */
+  photo?: Photo | null;
+  /** [profile] friends added from their friend codes: local snapshots (src/game/social.ts) */
+  friends?: FriendSnap[];
+  /** [profile] this owl's id in friend codes (random, made once) */
+  pid?: string;
   /** extra copies of furniture the player owns beyond those placed (inventory counts) */
   furniture: Record<string, string>;
   collection: Record<string, number>;
@@ -112,9 +131,15 @@ export interface Save {
   seen: { zones: string[]; areas: string[] };
   /** daily, weekly and story quest progress (quests.ts); older saves may hold the old daily-only shape */
   quests?: QuestSave | { day: string; list: unknown[] };
-  /** Pip's tour (tutorial.ts); undefined until the first visit home after the interview */
-  tutorial?: TutState;
+  /** the Book's diary: a free note per calendar day (dayKey), written in the briefing room */
+  diary?: Record<string, DiaryEntry>;
+  /** [tutor] the guided tour of the hollow after the interview: finished, or the step to resume at (missing: not taken yet) */
+  tutorial?: Tutorial;
+  /** [postcard] postcards your owl mailed home: place id -> when (the first night spent there; src/game/postcards.ts) */
+  postcards?: Record<string, number>;
 }
+/** [tutor] the tour's progress; `gift` says its acorns were already given (a replay does not pay twice) */
+export interface Tutorial { done: boolean; step: number; gift?: boolean }
 
 const KEY = 'hoot-hollow:save:v1';
 
@@ -131,6 +156,7 @@ export function freshSave(): Save {
     owned: { items: ['nestbed', 'moonlamp', 'roundrug', 'fernpot', 'candles', 'stool'], pieces: ['nightcap', 'sprout', 'satchel'], palettes: ['tawny'], skins: ['owl'], species: ['tawny'], finishes: ['wall_heartwood', 'floor_planks'], frames: [...STARTER_FRAMES] },
     frame: DEFAULT_FRAME,
     frameV: FRAME_V,
+    photo: null, friends: [], pid: newPid(),
     furniture: { g_back: 'nestbed', g_left: 'moonlamp', g_mid: 'roundrug', g_frontL: 'fernpot' },
     collection: {}, area: 'woods',
     sleep: { goalMin: 480, wake: '07:00', days: [1, 2, 3, 4, 5], smartMin: 20, alarmSound: 'alarm_musicbox', alarmOn: true, reminders: true, windDownMin: 30, mic: true, clips: false, sensitivity: 0.5, soundscape: 'amb_rain', soundscapeMin: 30, soundscapeVol: 0.6 },
@@ -158,12 +184,49 @@ function load(): Save {
       s.name = ''; // the owl has no name (older saves called it Pip); the field stays for old saves
       migrateSpecies(s); // [owl3] the owl line is eight species: retired ones move to their nearest relative
       // players from before the tour don't get it pushed on them (Settings can replay it)
-      if (s.onboarded && !s.tutorial) s.tutorial = { step: 0, stage: 'point', done: true, ticks: [] };
+      if (s.onboarded && !s.tutorial) s.tutorial = { done: true, step: 99, gift: true };
       // shallow-merge new fields into older saves
-      return migrateFrames({ ...f, ...s, frameV: s.frameV, home: { ...f.home, ...s.home }, profile: { ...f.profile, ...s.profile }, shop: { ...f.shop, ...s.shop }, look: { ...f.look, ...s.look }, sleep: { ...f.sleep, ...s.sleep }, breath: { ...f.breath, ...s.breath }, settings: { ...f.settings, ...s.settings }, plus: { ...f.plus, ...s.plus }, owned: { ...f.owned, ...s.owned }, daily: { ...f.daily, ...s.daily }, seen: { ...f.seen, ...s.seen }, blocker: { ...f.blocker, ...s.blocker } });
+      return migrateProfile(migrateFrames({ ...f, ...s, frameV: s.frameV, home: { ...f.home, ...s.home }, profile: { ...f.profile, ...s.profile }, shop: { ...f.shop, ...s.shop }, look: { ...f.look, ...s.look }, sleep: { ...f.sleep, ...s.sleep }, breath: { ...f.breath, ...s.breath }, settings: { ...f.settings, ...s.settings }, plus: { ...f.plus, ...s.plus }, owned: { ...f.owned, ...s.owned }, daily: { ...f.daily, ...s.daily }, seen: { ...f.seen, ...s.seen }, blocker: { ...f.blocker, ...s.blocker }, diary: cleanDiary(s.diary), tutorial: cleanTutorial(s.tutorial), postcards: cleanPostcards(s.postcards, (s as { travel?: unknown }).travel) }));
     }
   } catch { /* ignore */ }
   return freshSave();
+}
+
+/** [tutor] The tour's progress from a stored save: anything malformed reads as "not taken yet". */
+export function cleanTutorial(t: unknown): Tutorial | undefined {
+  if (!t || typeof t !== 'object') return undefined;
+  const o = t as Partial<Tutorial>;
+  const step = typeof o.step === 'number' && Number.isFinite(o.step) ? Math.max(0, Math.min(99, Math.floor(o.step))) : 0;
+  return { done: o.done === true, step, ...(o.gift === true ? { gift: true } : {}) };
+}
+
+/** [postcard] The postcards from a stored save: only place-shaped ids with a sane time survive; places already in
+ * the travel log (slept there before postcards existed) get theirs, dated their first night. (No catalog lookups
+ * here: the save loads while catalog.ts may still be loading; the UI only ever reads the ids of real places.) */
+export function cleanPostcards(p: unknown, travel?: unknown): Record<string, number> {
+  const out: Record<string, number> = {};
+  const ok = (id: string, t: unknown): t is number => /^[a-z]{2,24}$/.test(id) && typeof t === 'number' && Number.isFinite(t) && t > 0;
+  const nights = travel && typeof travel === 'object' ? (travel as { nights?: unknown }).nights : undefined;
+  if (nights && typeof nights === 'object') {
+    for (const [id, e] of Object.entries(nights as Record<string, unknown>)) {
+      const first = e && typeof e === 'object' ? (e as { first?: unknown }).first : undefined;
+      if (ok(id, first)) out[id] = first;
+    }
+  }
+  if (p && typeof p === 'object') for (const [id, t] of Object.entries(p as Record<string, unknown>)) if (ok(id, t)) out[id] = t;
+  return out;
+}
+
+/** The diary from a stored save: only well-formed day pages survive (a bad entry never breaks loading). */
+export function cleanDiary(d: unknown): Record<string, DiaryEntry> {
+  const out: Record<string, DiaryEntry> = {};
+  if (!d || typeof d !== 'object') return out;
+  for (const [k, v] of Object.entries(d as Record<string, unknown>)) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') continue;
+    const e = v as Partial<DiaryEntry>;
+    if (typeof e.note === 'string') out[k] = { note: e.note.slice(0, 4000), at: typeof e.at === 'number' ? e.at : 0 };
+  }
+  return out;
 }
 
 /** [ui5] Saves from before portrait frames: the starter frames are always owned, and the chosen frame must exist and be owned. */
@@ -174,6 +237,23 @@ export function migrateFrames(s: Save): Save {
   for (const id of STARTER_FRAMES) if (!have.includes(id)) have.push(id);
   s.owned = { ...s.owned, frames: have };
   if (typeof s.frame !== 'string' || !FRAME_BY_ID[s.frame] || !have.includes(s.frame)) s.frame = DEFAULT_FRAME;
+  return s;
+}
+
+/** [profile] a fresh random id for friend codes */
+export function newPid(): string {
+  const a = new Uint8Array(6);
+  try { crypto.getRandomValues(a); } catch { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); }
+  return Array.from(a, (b) => b.toString(36).padStart(2, '0')).join('').slice(0, 10);
+}
+/** [profile] The studio photo, the friends list and the friend-code id, checked: anything malformed is dropped. */
+export function migrateProfile(s: Save): Save {
+  const p = s.photo;
+  const okPhoto = !!p && typeof p === 'object' && typeof p.url === 'string' && /^data:image\/(png|webp|jpeg);base64,/.test(p.url) && p.url.length < 600_000;
+  s.photo = okPhoto ? { url: p!.url, at: Number(p!.at) || 0, pose: String(p!.pose ?? ''), mood: String(p!.mood ?? ''), backdrop: String(p!.backdrop ?? ''), on: p!.on !== false } : null;
+  const seen = new Set<string>();
+  s.friends = (Array.isArray(s.friends) ? s.friends : []).map(cleanFriend).filter((f): f is FriendSnap => !!f && !seen.has(f.id) && !!seen.add(f.id)).slice(0, 200);
+  if (typeof s.pid !== 'string' || !/^[a-z0-9]{6,16}$/.test(s.pid)) s.pid = newPid();
   return s;
 }
 
@@ -258,6 +338,15 @@ export function setFrame(id: string): boolean {
   if (!FRAME_BY_ID[id] || !ownsEntry(save.value, { kind: 'frame', id })) return false;
   if (save.value.frame !== id) { edit((s) => { s.frame = id; }); void import('./quests.ts').then((q) => { q.track('dress'); q.track('frame'); }); }
   return true;
+}
+/** [profile] Keep a studio photo as the portrait (and put it in the frame). */
+export function setPhoto(p: Omit<Photo, 'on'> | null, on = true) {
+  edit((s) => { s.photo = p ? { ...p, on } : null; });
+}
+/** [profile] Show the studio photo in the frame, or the live owl. */
+export function usePhoto(on: boolean) {
+  if (!save.value.photo) return;
+  edit((s) => { if (s.photo) s.photo.on = on; });
 }
 export function setCoat(id: string) { edit((s) => { s.look.palette = id; }); void import('./quests.ts').then((q) => { q.track('dress'); q.track('coat'); }); }
 

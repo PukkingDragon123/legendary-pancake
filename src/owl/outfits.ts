@@ -394,7 +394,7 @@ def('cardigan', 'body', 'Grandma Cardigan', 280, 'Has a pocket. The pocket has a
     return null;
   }));
 });
-def('royalcape', 'body', 'Royal Cape', 180, 'Velvet and ermine, for the ruler of Hoot Hollow.', (P) => {
+def('royalcape', 'body', 'Royal Cape', 180, 'Velvet and ermine, for the ruler of the hollow.', (P) => {
   const m = cloth('#8a1f3c', { trim: '#fbf6ee', hem: 1.4 }), y = neckY();
   P.add('body', band(y - 3.0, 3.0, 1.6, m, { skip: 'd' }), box(0, G.bodyY - 0.6, at(G.bodyY + 4).back - 1.4, G.bodyW + 4.6, y - G.bodyY - 2.4, 1.2, m));
   P.add('body', band(y - 0.4, 1.8, 1.4, motif('#fbf6ee', '#1b1b22', 1.6)));

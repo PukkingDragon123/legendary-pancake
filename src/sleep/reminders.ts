@@ -46,7 +46,7 @@ export const DEFAULT_REMINDERS: ReminderConfig = { bedtime: '22:30', windDownMin
 
 const DEFAULT_MESSAGES: Record<ReminderKind, { title: string; body: string }> = {
   winddown: { title: 'Time to wind down', body: 'Hoot is dimming the lanterns. Put the screens away and get cozy.' },
-  bedtime: { title: 'Bedtime in Hoot Hollow', body: 'The owl is ready for tonight\'s adventure. Tap to start tracking your sleep.' },
+  bedtime: { title: 'Time for bed', body: 'The owl is ready for tonight\'s adventure. Tap to start tracking your sleep.' },
 };
 
 const TAG_PREFIX = 'hoot-reminder-';

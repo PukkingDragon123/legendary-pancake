@@ -42,6 +42,50 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Lighter frames**: moving boxes draw in 13 calls instead of 32 (and cast from their body only), phones render the
   scene at 85% on 2x screens with one bloom level fewer, nothing draws while the page is hidden, the Lodge store loads
   when the shop first opens, and phones load the globe's Earth maps at 2k.
+## What's new in the bedtime journey update (v16)
+
+- **Bedtime is a journey in 3D** (`src/ui/sleepflow.tsx`): Your owl's lamplit bedroom high in the oak
+  (`src/world/stages/bedroom.ts`) with the real forest in its arched window and moonlight falling through the glazing
+  bars. The things in the room are the controls: a microphone on the sill (sleep tracking), a record player that spins
+  while a sleep sound is on, the brass alarm clock, the moon lamp. Brass tags float over them and a smoked-glass panel
+  (a sheet on phones) holds the settings.
+- **"I'm going to bed"**: Your owl tucks the phone into its little wooden bed, padlocks it and turns the key with his beak;
+  then it packs (its trail backpack goes on), spins the floor globe, and the real Earth comes up to choose tonight's place.
+- **The breathing flight** (`src/world/nightflight.ts`): five minutes circling high over the real Hollow at night (the
+  great oak, the clearing and the game's own forest belts rolling away to the hills, under a big moon). Your owl rises with
+  full wingbeats on each in-breath and glides on each out-breath; a halo breathes round it, quiet questions to think
+  about drift in, and the time to arrival counts down. When it lands, the night begins.
+- **Every transition is a little 3D set** (`src/ui/chrome/trans3d.ts`, the sets in `src/ui/chrome/t3d/`): autumn leaves
+  tumbling with light through them, a leafy branch swept across, acorns, wing feathers and down, a page that curls over,
+  a blueprint unrolling from its roll, velvet curtains on a brass rail, wooden blinds, flipping carved tiles, a walnut and
+  brass camera iris, a brass hand painting a clock face, cumulus banks, a dream haze, the night with a cratered moon,
+  dawn over painted hills, snow with frost creeping over the glass, fireflies, and a painted dusk. One renderer, instanced
+  things, small painted textures, no shadow maps or post passes; built in idle time after loading, and the resolution
+  drops on a device that cannot keep up. *Calm motion* gets a plain fade. Dev page: `/dev-trans.html`
+  (`?kind=page&T=0.6`, `?sheet=1&T=1`, `?play=curtain`; `hhTrans.bench(kind)` / `hhTrans.benchAll()` time the frames).
+- **The Clock** is now set in Barnaby's workshop: drag the moon and sun hands on the cuckoo clock's dial to set bedtime
+  and wake time; settings live in a walnut panel beside it (`src/world/stages/clockshop.ts`).
+
+### Profile, photo studio and friends
+
+- **Tap your owl's portrait** on the name sign to open the profile: a walnut cabinet over a little 3D photo studio, with
+  Studio, Frames, Friends and Ranks tabs (`src/ui/profile/`).
+- **Photo studio** (`src/world/stages/studio.ts`): a chroma-green muslin on backdrop stands, softboxes, a fresnel on
+  the screen and a walnut bellows camera on a wooden tripod whose ground glass shows the shot live. Pick a pose (wave,
+  proud, wing up, thinking, dancing, flying, hug, ta-da, sleepy, stretch), an expression, a framing and a backdrop.
+  It is a real key: the studio is rendered from the lens, the green is keyed out in a shader (matte, choke, despill,
+  light wrap) and the owl is laid over a painted plate (`backdrops.ts`: moonlit wood, full moon, Milky Way, meadow, the old
+  oak, golden hour, six paper rolls). The shutter fires the strobes and saves a 256 px WebP into the save; the frame
+  on the name sign then shows the photo (or the live owl again, at a tap).
+- **Fourteen portrait frames**, each a modelled object with its own silhouette (carved walnut, a cast brass porthole
+  with glass, twisted willow and moss, knitted wool, silver filigree, a fairy ring, gilt laurel, frost, an orrery,
+  gingerbread, a starry night, and new: honeycomb, driftwood and hemp, a rose window).
+- **Friends and ranks, honestly local**: there is no server, so your friend code (`hoot1.…`, versioned and checksummed,
+  or a `#friend=` link) is a snapshot of your name, owl, level, streaks and sleep averages. Paste a friend's code to add
+  them, a newer one to refresh them. The board ranks you, your friends and the Hollow's neighbours (Barnaby, Hazel,
+  Fennimore, Mabel, Juniper: characters, shown as cut-paper silhouettes) by streak, sleep or level; ties share a place.
+  Dev page: `/dev-profile.html` (`?tab=ranks&friends=1`, `?frames=1`).
+
 
 ## What's new in the golden diorama update (v4)
 
@@ -63,8 +107,11 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **A visual interview**: one-line questions answered by tapping hand-painted 3D objects (drinks, cassette tapes that
   slide into a recorder and play, a pillow tower, sheep over a stile), a floating fountain pen that writes, ticks and
   signs, and a pretend phone that shows the bedtime phone lock (also in the Sleep panel).
-- **Barnaby's Lodge Store**: a beaver shopkeeper in a log-cabin general store; price tags, packs, banners and
-  the Lucky Barrel wishes are all physical objects.
+- **Barnaby's Lodge Store**: a beaver shopkeeper in a log-cabin general store; price tags, packs, the handmade
+  shelf and the Lucky Barrel wishes are all physical objects. Besides three daily deals, frames and the stash, a
+  handmade shelf over the barrel holds the week's porch pieces sold only at the lodge (bench, picnic blanket, lantern
+  post, stone lantern, campfire, mailbox, wishing well, birdhouse), two bench-made pieces a little under catalogue
+  price, and two wrapped bundles (three pieces of furniture and an outfit piece, 25% off the set); one of each a day.
 - **The Earth**: NASA imagery with city lights, clouds, relief and a real-time terminator; fly down to 20 real
   places with photos, facts and their souvenirs.
 - **UI as objects**: a walnut, brass and leather HUD; a glass moon lamp, a carved cuckoo clock (real time, an owl that
@@ -136,7 +183,7 @@ furniture and outfits. The better you sleep, the fuller the satchel.
 - **Transitions**: 15 of them.
 - **Interview**: in the owl's office, with a desk, a real view out of the window, office props and hands-on
   widgets.
-- **The lodge store**: Barnaby Birchbark, a hand-painted beaver, keeps a general store in his log lodge: deals on gnawed stumps, acorn sacks and gem chests, a gift parcel, series banners over the Lucky Barrel, and a
+- **The lodge store**: Barnaby Birchbark, a hand-painted beaver, keeps a general store in his log lodge: deals on gnawed stumps, acorn sacks and gem chests, a gift parcel, the Lucky Barrel for wishes, and a
   window onto the real forest.
 - **Book**: a simpler diary of your stats.
 - **Explore the world**: a hand-painted globe with 20 real places, each with a real photo, a souvenir

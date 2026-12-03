@@ -79,7 +79,7 @@ export function consumeLaunchAction(): { tag: string; action: string } | null {
  */
 export async function showAlarmNotification(opts: { title?: string; body?: string; icon?: string; snoozeMin?: number } = {}): Promise<boolean> {
   if (typeof Notification === 'undefined' || Notification.permission !== 'granted') return false;
-  const title = opts.title ?? 'Good morning from Hoot Hollow';
+  const title = opts.title ?? 'Good morning from your owl';
   const options: ActionNotificationOptions = {
     body: opts.body ?? 'Time to wake up! The owl is back from its night adventure.',
     tag: ALARM_TAG,

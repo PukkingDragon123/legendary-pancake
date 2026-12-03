@@ -11,7 +11,7 @@ const now = +(q.get('now') ?? Date.now());
 const DAY = 864e5;
 const s: Save = freshSave();
 s.onboarded = true;
-s.tutorial = { step: 0, stage: 'point', done: true, ticks: [] };
+s.tutorial = { done: true, step: 99, gift: true };
 s.profile = { ...s.profile, interviewed: true, sleepHours: 8, phone: 'nightly', relax: ['reading', 'breathing', 'rain'], goals: ['sleep_better', 'steady_routine', 'wake_refreshed'] } as Save['profile'];
 s.coins = 1840; s.gems = 64; s.xp = 2650; s.streak = 12; s.bestStreak = 12;
 s.settings.hour12 = false;

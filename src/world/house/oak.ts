@@ -233,7 +233,7 @@ function signsMaterial(): THREE.MeshStandardMaterial {
     });
     // the hollow's name in cream 3D small capitals
     const sign3d = (text: string, capTop: number) => { g.save(); g.setTransform(1, 0, 0, 1, 0, 0); drawText3D(g, text, 2 * (SIGNS.sign[0] + 48), 2 * (SIGNS.sign[1] + capTop) + stepPx(1) * CAP, { n: 1, palette: 'cream', depth: 1, align: 'center', caps: true }); g.restore(); };
-    sign3d('HOOT HOLLOW', 3);
+    sign3d('ฝันดี', 3);
     sign3d('WELCOME', 14.5);
     at(SIGNS.mail, () => {
       g.fillStyle = '#9c3a2a'; g.fillRect(0, 0, 32, 16);
