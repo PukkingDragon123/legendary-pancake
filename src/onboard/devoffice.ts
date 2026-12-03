@@ -1,4 +1,4 @@
-// Dev preview of Hollow & Co.'s office without the forest (dev-office.html; the window shows its painted view).
+// Dev preview of ฝันดี & Co.'s office without the forest (dev-office.html; the window shows its painted view).
 //   ?shot=establish|pip|form|...   just the office, a camera shot     ?hour=9.5   time of day     ?species=barn
 //   ?intro=1&ob=<step>&obsel=...    the real interview on a light stand-in scene (same dev params as the app)
 //   ?intro=1&boot=1                 the whole opening: the loading clock, the dive, the pull-back
@@ -66,7 +66,7 @@ if (q.has('talk')) {
     for (const dry of [1e9, 2200, 1]) {
       const cell = document.createElement('div');
       cell.style.cssText = `position:relative;width:${w}px;height:${h}px;margin:20px;transform:rotate(-4deg)`;
-      cell.appendChild(inkStamp(word, 'HOLLOW & CO.', { w, h, seed: wi * 3 + 1 + (dry === 1 ? 1 : 0), dryMs: dry }));
+      cell.appendChild(inkStamp(word, 'ฝันดี & CO.', { w, h, seed: wi * 3 + 1 + (dry === 1 ? 1 : 0), dryMs: dry }));
       grid.appendChild(cell);
     }
   });

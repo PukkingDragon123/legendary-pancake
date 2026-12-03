@@ -589,7 +589,7 @@ export function deck(): Deck {
   for (let x = sx0 + 6; x < sx1 - 6; x += 4) for (let y = sy1 - 8; y < sy1 - (x % 20 === 2 ? 2 : 5); y++) t.set(x, y, rgb(0xe8d8a0));
   letter(t, 'FM 88 96 104', (sx0 + sx1) / 2, sy0 + 12, F.small(16), rgb(0xe8d8a0), { spacing: 0 });
   for (let y = sy0 + 2; y < sy1 - 2; y++) t.set(118, y, rgb(0xe83a2a));
-  letter(t, 'HOLLOW TONE', (sx0 + sx1) / 2, 42, F.small(16), rgb(0x6a4a2a), { spacing: 1 });
+  letter(t, 'ฝันดี TONE', (sx0 + sx1) / 2, 42, F.small(16), rgb(0x6a4a2a), { spacing: 1 });
   // the VU meter (a real needle swings over it)
   for (let y = 12; y < 36; y++) for (let x = 206; x < 244; x++) t.set(x, y, mix3(rgb(0xf4e8b0), rgb(0xe8c870), (y - 12) / 24));
   for (let a = -0.9; a <= 0.9; a += 0.15) { const cx = 225, cy = 38; for (let r = 16; r < 19; r++) t.set(cx + Math.sin(a) * r, cy - Math.cos(a) * r, a > 0.45 ? rgb(0xc8281e) : rgb(0x2a2420)); }
@@ -1037,7 +1037,7 @@ export function pocketWatch(): Prop {
   // the case (a rounded drum lying flat), its bezel and the dial
   const cas = mesh(turn([[0, 0], [R - 0.006, 0], [R - 0.001, 0.002], [R + 0.001, T * 0.45], [R - 0.001, T - 0.002], [R - 0.004, T], [0, T]], 64).g, gold);
   const bez = mesh(new THREE.TorusGeometry(R - 0.004, 0.0024, 12, 64), goldD); bez.rotation.x = -Math.PI / 2; bez.position.y = T;
-  const dial = mesh(new THREE.CircleGeometry(R - 0.006, 64), std({ map: dialTex({ face: '#fbf6ea', ink: '#1b1712', accent: '#7a5a2a', numerals: 'roman', maker: 'HOLLOW', sub: true }), roughness: 0.4 }));
+  const dial = mesh(new THREE.CircleGeometry(R - 0.006, 64), std({ map: dialTex({ face: '#fbf6ea', ink: '#1b1712', accent: '#7a5a2a', numerals: 'roman', maker: 'ฝันดี', sub: true }), roughness: 0.4 }));
   dial.rotation.x = -Math.PI / 2; dial.position.y = T + 0.0004;
   const hands = new THREE.Group();
   hands.rotation.x = -Math.PI / 2; hands.position.y = T + 0.0008;

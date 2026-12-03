@@ -1,4 +1,4 @@
-// The interview's form: a sheet of Hollow & Co. paper on a stitched leather folio, clipped with brass, in front of
+// The interview's form: a sheet of ฝันดี & Co. paper on a stitched leather folio, clipped with brass, in front of
 // the 3D office (Pip stays in view beside or above it). Each page is mostly pictures: a one-line question in big
 // type, then the answers as live 3D objects standing on the paper (drawn by overlay3d.ts) with a word or two
 // inked under each. Tap one: it slides forward, the floating fountain pen ticks or rings it, Pip reacts. The
@@ -73,12 +73,12 @@ function css() {
 .qp-folio{position:absolute;inset:0;background-size:100% 100%}
 .qp-sheet{position:relative;margin:calc(5 * var(--u)) calc(4 * var(--u)) calc(5 * var(--u));padding:calc(10 * var(--u)) calc(7 * var(--u)) calc(5 * var(--u));background-size:100% 100%}
 .qp-clip{position:absolute;left:50%;top:calc(-2 * var(--u));width:calc(46 * var(--u));height:calc(22 * var(--u));transform:translateX(-50%);background-size:100% 100%;z-index:3}
-.qp-head{display:flex;align-items:center;justify-content:space-between;border-bottom:var(--u) solid #2b376a;padding-bottom:calc(2 * var(--u));margin-bottom:calc(3 * var(--u));white-space:nowrap;font:600 var(--a1) var(--font-body);line-height:var(--a1);color:#5a5f80;letter-spacing:0}
+.qp-head{display:flex;align-items:center;justify-content:space-between;border-bottom:var(--u) solid #2b376a;padding-bottom:calc(2 * var(--u));margin-bottom:calc(3 * var(--u));white-space:nowrap;font:600 var(--a1) var(--font-body);line-height:var(--a1);color:#454a68;letter-spacing:0}
 .qp-lh{display:flex;align-items:center;gap:calc(1 * var(--u));letter-spacing:.06em;color:#5a3a1a}
 .qp-crest{width:calc(11 * var(--u));height:calc(11 * var(--u));margin:calc(-3 * var(--u)) 0 calc(-2 * var(--u)) calc(-2 * var(--u));background-size:100% 100%;flex:none}
 .qp-rail2{display:block;height:calc(14 * var(--u));margin:calc(-3 * var(--u)) calc(-2 * var(--u)) calc(-2 * var(--u)) 0;background-size:100% 100%;flex:none}
-.qp-no{display:flex;align-items:center;justify-content:center;gap:calc(1.5 * var(--u));width:calc(46 * var(--u));height:calc(15 * var(--u));margin-bottom:calc(5 * var(--u));background-size:100% 100%;flex:none;font:700 calc(8 * var(--u))/1 var(--font-display);color:#3a2208;letter-spacing:.04em;text-shadow:0 1px 0 rgba(255,236,170,.75),0 -1px 0 rgba(70,40,6,.35);padding-bottom:calc(.5 * var(--u))}
-.qp-no small{font:700 calc(5 * var(--u))/1 var(--font-body);color:#5a3a10;text-transform:uppercase;letter-spacing:.08em}
+.qp-no{display:flex;align-items:center;justify-content:center;gap:calc(1.5 * var(--u));width:calc(46 * var(--u));height:calc(15 * var(--u));margin-bottom:calc(5 * var(--u));background-size:100% 100%;flex:none;font:700 calc(8 * var(--u))/1 var(--font-display);color:#fff3cf;letter-spacing:.04em;text-shadow:0 1px 0 #2a1604,0 0 3px rgba(20,10,0,.9);padding-bottom:calc(.5 * var(--u))}
+.qp-no small{font:700 calc(5 * var(--u))/1 var(--font-body);color:#f3dca0;text-transform:uppercase;letter-spacing:.08em}
 .qp-cap{position:absolute;width:calc(16 * var(--u));height:calc(16 * var(--u));background-size:100% 100%;z-index:1;pointer-events:none}
 .qp-cap.tl{left:calc(-1 * var(--u));top:calc(-1 * var(--u))}
 .qp-cap.tr{right:calc(-1 * var(--u));top:calc(-1 * var(--u));transform:scaleX(-1)}
@@ -105,7 +105,7 @@ function css() {
 .qp-ink.dry path{stroke:#1b2560}
 @keyframes qp-ink-safe{to{visibility:visible;stroke-dashoffset:0;stroke:#1b2560}}
 .qp-foot{display:flex;align-items:flex-end;justify-content:space-between;gap:calc(4 * var(--u));margin-top:calc(7 * var(--u))}
-.qp-fine{font:600 var(--a1) var(--font-body);line-height:var(--a1);color:#6a6f8a;max-width:calc(96 * var(--u))}
+.qp-fine{font:600 var(--a1) var(--font-body);line-height:var(--a1);color:#4b4f6c;max-width:calc(96 * var(--u))}
 .qp-box{position:relative;width:calc(78 * var(--u));height:calc(26 * var(--u));border:0;background:transparent;cursor:pointer;padding:0;flex:none;margin-left:auto}
 .qp-box::before{content:'';position:absolute;inset:0;border:calc(2.4 * var(--u)) double rgba(140,64,44,.5)}
 .qp-box::after{content:'FOR OFFICE USE';position:absolute;left:0;right:0;top:calc(-6 * var(--u));font:700 var(--a1)/1 var(--font-body);font-size:max(9px,calc(var(--a1) * .62));letter-spacing:.16em;color:rgba(140,64,44,.72);text-align:center;white-space:nowrap}
@@ -125,7 +125,7 @@ function css() {
 .qp-sticky .qp-yes span{color:#8a2a1a;text-decoration:underline}
 .qp-line{position:relative;display:block;margin:calc(6 * var(--u)) 0 calc(4 * var(--u))}
 .qp-line input{width:100%;border:0;outline:0;background:transparent;font:600 var(--a2) var(--font-body);color:#1d2552;caret-color:#1d2552;padding:0 calc(2 * var(--u));height:calc(20 * var(--u));line-height:calc(20 * var(--u))}
-.qp-line input::placeholder{color:#c4b898}
+.qp-line input::placeholder{color:#a39470}
 .qp-line i{display:block;height:calc(3 * var(--u));background-size:100% 100%}
 .qp-chips{display:flex;flex-wrap:wrap;gap:calc(3 * var(--u));justify-content:center;margin:calc(2 * var(--u)) 0 calc(5 * var(--u))}
 .qp-chip{position:relative;border:0;cursor:pointer;background-size:100% 100%;font:600 var(--a1) var(--font-body);padding:calc(2 * var(--u)) calc(5 * var(--u));color:#17130f;background-color:transparent}
@@ -133,21 +133,21 @@ function css() {
 .qp-row{display:flex;align-items:center;justify-content:center;gap:calc(3 * var(--u))}
 .qp-tag{border:0;cursor:pointer;background-size:100% 100%;font:600 var(--a1) var(--font-body);color:#17130f;padding:calc(2 * var(--u)) calc(5 * var(--u));background-color:transparent;position:relative}
 .qp-big{font:600 var(--a3) var(--font-body);color:#1d2552;text-align:center;line-height:1;white-space:nowrap}
-.qp-big small{font:600 var(--a1) var(--font-body);color:#5a5f80;margin-left:calc(2 * var(--u))}
+.qp-big small{font:600 var(--a1) var(--font-body);color:#454a68;margin-left:calc(2 * var(--u))}
 .qp-rail{position:relative;height:calc(26 * var(--u));margin:calc(2 * var(--u)) calc(8 * var(--u)) 0;touch-action:none;cursor:pointer}
 .qp-rail>i{position:absolute;left:0;right:0;top:calc(8 * var(--u));height:calc(9 * var(--u));background-size:100% 100%}
 .qp-rail>b{position:absolute;top:calc(2 * var(--u));width:calc(14 * var(--u));height:calc(18 * var(--u));margin-left:calc(-7 * var(--u));background-size:100% 100%}
-.qp-rail>span{position:absolute;top:calc(14 * var(--u));transform:translateX(-50%);font:600 var(--a1)/1 var(--font-body);color:#5a5f80}
+.qp-rail>span{position:absolute;top:calc(14 * var(--u));transform:translateX(-50%);font:600 var(--a1)/1 var(--font-body);color:#454a68}
 .qp-sweet{position:absolute;top:0;height:calc(4 * var(--u));border:var(--u) solid #b07a1a;border-bottom:0}
 .qp-plan{display:grid;grid-template-columns:repeat(3,1fr);gap:calc(3 * var(--u));margin:calc(3 * var(--u)) 0}
-.qp-plan div{text-align:center;font:600 var(--a1) var(--font-body);color:#5a5f80}
+.qp-plan div{text-align:center;font:600 var(--a1) var(--font-body);color:#454a68}
 .qp-plan b{display:block;font:600 var(--a2) var(--font-display);color:#1d2552;line-height:calc(16 * var(--u));white-space:nowrap}
-.qp-plan b small{font:700 var(--a1) var(--font-body);font-size:.55em;letter-spacing:.06em;margin-left:calc(.5 * var(--u));color:#5a5f80}
+.qp-plan b small{font:700 var(--a1) var(--font-body);font-size:.55em;letter-spacing:.06em;margin-left:calc(.5 * var(--u));color:#454a68}
 .qp-plan .px{display:block;margin:0 auto calc(1 * var(--u))}
 .qp-terms{display:flex;flex-wrap:wrap;gap:calc(2 * var(--u)) calc(6 * var(--u));justify-content:center;font:600 var(--a1) var(--font-body);color:#17130f;margin-bottom:calc(3 * var(--u))}
 .qp-terms span{display:flex;align-items:center;gap:calc(1 * var(--u))}
 .qp-sign{display:flex;gap:calc(12 * var(--u));margin-top:calc(2 * var(--u))}
-.qp-sign button{flex:1;border:0;background:transparent;cursor:pointer;text-align:left;padding:0;font:600 var(--a1) var(--font-body);color:#6a6f8a}
+.qp-sign button{flex:1;border:0;background:transparent;cursor:pointer;text-align:left;padding:0;font:600 var(--a1) var(--font-body);color:#4b4f6c}
 .qp-sign .s{display:block;height:calc(20 * var(--u));font:600 var(--a2) var(--font-body);color:#1d2552;overflow:hidden;white-space:nowrap}
 .qp-sign .s.go{clip-path:inset(0 100% 0 0);animation:qp-write 0s 1.8s forwards}
 .qp-sign .s.go.pen{animation:none}
@@ -155,7 +155,7 @@ function css() {
 .qp-sign .hint{color:#b33a1a}
 .qp-remind{display:flex;align-items:center;gap:calc(2 * var(--u));border:0;background:transparent;cursor:pointer;padding:0;font:600 var(--a1) var(--font-body);color:#17130f}
 .qp-remind .qp-win{width:calc(30 * var(--u))}
-.qp-remind.off{color:#9a9ab0}
+.qp-remind.off{color:#7c7c94}
 .qp-fly{transition:transform .5s cubic-bezier(.5,0,.8,.4),opacity .5s ease}
 @media (prefers-reduced-motion:reduce){.qp *,.qp{animation-duration:0s!important}}
 `;
@@ -435,13 +435,13 @@ export function Panel(p: { step: Step; index: number; total: number; s: PanelSta
   // [tutor] progress: a carved walnut rail with a brass stud per form and an engraved number plate
   const forms = p.total - 1, at = Math.min(p.index, forms);
   return (
-    <div ref={(el) => { root.current = el; if (p.sheetRef) p.sheetRef.current = el; }} class={'qp' + (p.wide ? ' wide' : '') + (p.leaving ? '' : ' in')} style={`--k:${k};--a1:${crispCss(15 * VIS * Math.max(1, Math.floor(k / 2)))}px;--a2:${crispCss(16 * VIS * k)}px;--a3:${crispCss(17 * VIS * Math.floor(1.5 * k))}px;--a4:${crispCss(40 * VIS * k)}px`} data-step={st.id}>
+    <div ref={(el) => { root.current = el; if (p.sheetRef) p.sheetRef.current = el; }} class={'qp' + (p.wide ? ' wide' : '') + (p.leaving ? '' : ' in')} style={`--k:${k};--a1:${crispCss(15 * VIS * Math.max(1, k / 2.4))}px;--a2:${crispCss(16 * VIS * k)}px;--a3:${crispCss(17 * VIS * Math.floor(1.5 * k))}px;--a4:${crispCss(40 * VIS * k)}px`} data-step={st.id}>
       <i class="qp-folio" style={rsz.w ? `background-image:url(${folioURL(rsz.w, rsz.h)})` : ''} />
       {['tl', 'tr', 'bl', 'br'].map((c) => <i key={c} class={'qp-cap ' + c} style={`background-image:url(${cornerCapURL()})`} />)}
       <i class="qp-clip" style={`background-image:url(${clipURL()})`} />
       <div ref={sheet} class="qp-sheet" style={ssz.w ? `background-image:url(${sheetURL(ssz.w, ssz.h, p.index + 1, { dog: !isPlan })})` : ''}>
         <div class="qp-head">
-          <span class="qp-lh"><i class="qp-crest" style={`background-image:url(${sealArt(24, undefined, 5)})`} />HOLLOW &amp; CO.</span>
+          <span class="qp-lh"><i class="qp-crest" style={`background-image:url(${sealArt(24, undefined, 5)})`} />ฝันดี &amp; CO.</span>
           <i class="qp-rail2" role="img" aria-label={isPlan ? 'All forms filed: the agreement' : `Form ${at + 1} of ${forms}`} style={`width:calc(${railW(forms) + 2} * var(--u));background-image:url(${stepRailURL(forms, at)})`} />
         </div>
         <h2 class="qp-q">{TITLE[st.id] ?? st.title}{hint && <small>{hint}</small>}</h2>
@@ -466,7 +466,7 @@ export function Panel(p: { step: Step; index: number; total: number; s: PanelSta
 export { loopStripURL };
 
 /** what the die says under the word */
-const INK_SUB = 'HOLLOW & CO.';
+const INK_SUB = 'ฝันดี & CO.';
 /** [dialog10] the rubber stamp's impression: wet, glossy ink that dries into the paper (ink.ts) */
 function Impression(p: { word: string; seed: number }) {
   const ref = useRef<HTMLElement>(null);

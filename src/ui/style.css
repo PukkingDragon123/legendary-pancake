@@ -515,4 +515,14 @@ body .hh-tab.on { color: #24160a; text-shadow: 0 1px 0 rgba(255, 246, 214, 0.8);
 /* the shop's pinned note: the pin sits in the margin above the heading, not on its letters */
 .lg-shop .lg-hint { padding-top: 12px; }
 .lg-shop .lg-hint .lg-pin { top: -6px; }
-.lg-shop.top .lg-hint { max-width: min(320px, calc(100vw - 32px)); width: auto; }
+.lg-shop.top .lg-hint { max-width: min(236px, calc(100vw - 32px)); width: max-content; }
+.lg-shop.top .lg-hint { padding-top: 8px; gap: 0; } .lg-shop.top .lg-hint > span { line-height: 1.1; } .lg-shop.top .lg-hint .lg-pin { top: -8px; }
+/* the restock line keeps its timer icon and time together, centred */
+.lg-shop .lg-hint .lg-hint-time { white-space: nowrap; justify-content: center; align-self: center; }
+.lg-shop.side .lg-hint .lg-hint-time { align-self: flex-start; }
+
+/* [ui26] night and morning captions sit on a stitched leather band, so they read over any sky or meadow */
+body .night2 .n-alarm, body .dawn-sub { padding: 5px 14px 6px; background: linear-gradient(180deg, rgba(255, 220, 170, 0.1), rgba(0, 0, 0, 0.25)), var(--tx-leather, #4a2a16); box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.55), inset 0 0 0 3px rgba(0, 0, 0, 0), 0 2px 6px rgba(0, 0, 0, 0.5); outline: 1px dashed rgba(240, 208, 150, 0.55); outline-offset: -4px; clip-path: polygon(8px 0, calc(100% - 8px) 0, 100% 50%, calc(100% - 8px) 100%, 8px 100%, 0 50%); }
+body .night2 .n-alarm { width: max-content; max-width: calc(100vw - 32px); margin-left: auto; margin-right: auto; padding-left: 18px; padding-right: 18px; }
+body .night2 .n-alarm .soft { color: #d9c7a4; }
+body .dawn-sub { max-width: min(340px, calc(100vw - 40px)); padding-left: 18px; padding-right: 18px; color: #fbf0dc; }

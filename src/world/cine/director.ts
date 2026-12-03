@@ -150,6 +150,8 @@ export interface CardSpec {
   tone?: string;
   title: string;
   sub?: string;
+  /** [ui26] rewards shown as inked 3D icons with counts that roll up (icon names from the icon atlas) */
+  rewards?: { icon: string; n: number; label: string }[];
   actions: CardAction[];
 }
 export interface CineUI {

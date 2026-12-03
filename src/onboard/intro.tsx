@@ -1,5 +1,5 @@
 // The first-run experience: the loading clock dives into its dial, the camera pulls back out of the very same clock
-// on the wall of Hollow & Co.'s executive office (the lamp clicks on, dust drifts in the light through the blinds)
+// on the wall of ฝันดี & Co.'s executive office (the lamp clicks on, dust drifts in the light through the blinds)
 // and Pip, Head of Sleep, looks up from his paperwork. His words float in the room. Each question is a sheet of
 // paper clipped to a leather folio in front of the office: a one-line question and the answers as live 3D objects
 // (panel.tsx, cards.ts). A real fountain pen floats over the paper, follows your finger or cursor, writes your

@@ -8,6 +8,7 @@ import { TalkText } from './talkview.tsx';
 import { Px } from './icons.tsx';
 import { tap } from './kit.tsx';
 import { injectSleepFrames } from './sleepkit.tsx';
+import { CountUp } from './text3d.tsx';
 import './cineview.css';
 
 export function CineView() {
@@ -41,7 +42,18 @@ export function CineView() {
           <div class="cv-text">
             {u.card.kicker && <span class="cv-kicker" style={{ '--rc': u.card.tone ?? '#f1d39a' } as JSX.CSSProperties}>{u.card.kicker}</span>}
             <h2 class="cv-title">{u.card.title}</h2>
-            {u.card.sub && <p class="cv-sub">{u.card.sub}</p>}
+            {u.card.sub && !u.card.rewards?.length && <p class="cv-sub">{u.card.sub}</p>}
+            {!!u.card.rewards?.length && (
+              <div class="cv-rw" role="list" aria-label={u.card.sub ?? 'Rewards'}>
+                {u.card.rewards.map((r, i) => (
+                  <span class="cv-rw-chip" role="listitem" style={{ '--d': `${0.25 + i * 0.18}s` } as JSX.CSSProperties} aria-label={`+${r.n} ${r.label}`}>
+                    <Px name={r.icon} size={small ? 30 : 34} />
+                    <b>+<CountUp value={r.n} from={0} tick delay={450 + i * 180} /></b>
+                    <small>{r.label}</small>
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
           <div class="cv-actions">
             {u.card.actions.map((a) => (

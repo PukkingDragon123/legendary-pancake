@@ -1,8 +1,8 @@
-// Hand-painted pixel textures for Hollow & Co.'s office, painted texel by texel at runtime (no image files):
+// Hand-painted textures for ฝันดี & Co.'s office, painted texel by texel at runtime (no image files):
 // mahogany and walnut with flowing grain and pores, tooled leather, oak herringbone parquet, an emerald damask
 // wallpaper, a Persian rug, brass, paper with fibres, book cloth. Colours are rich and warm (the v4 "golden
-// diorama" look); light is never baked in, only cavity/AO and wear. Every texture is crisp pixel art up close
-// (nearest magnification) and calm far away (mipmapped minification).
+// diorama" look); light is never baked in, only cavity/AO and wear. Every texture is smooth up close
+// (linear magnification, full colour) and calm far away (mipmapped minification).
 import * as THREE from 'three';
 import { textSafe } from '../ui/font.ts';
 
@@ -88,8 +88,9 @@ export class Tex {
   image(q = 48): ImageData {
     const img = new ImageData(this.w, this.h), o = img.data;
     for (let y = 0; y < this.h; y++) for (let x = 0; x < this.w; x++) {
-      const i = y * this.w + x, b = (bayer(x, y) - 0.5) * 0.9;
-      for (let k = 0; k < 3; k++) o[i * 4 + k] = clamp(Math.floor(this.d[i * 3 + k] * q + 0.5 + b) / q) * 255;
+      // [ui26] full 8-bit colour, no posterising or ordered dither (q is kept for callers but unused)
+      const i = y * this.w + x;
+      for (let k = 0; k < 3; k++) o[i * 4 + k] = Math.round(clamp(this.d[i * 3 + k]) * 255);
       o[i * 4 + 3] = clamp(this.a[i]) * 255;
     }
     return img;
@@ -105,13 +106,13 @@ export class Tex {
     return pixelTex(t, o);
   }
 }
-/** crisp texels up close, calm mips far away */
+/** [ui26] smooth texels up close (linear), calm mips far away */
 export function pixelTex<T extends THREE.Texture>(t: T, o: { repeat?: boolean; mips?: boolean; aniso?: number } = {}): T {
   t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.NearestFilter;
+  t.magFilter = THREE.LinearFilter;
   t.minFilter = o.mips === false ? THREE.LinearFilter : THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = o.mips !== false;
-  t.anisotropy = o.aniso ?? 4;
+  t.anisotropy = o.aniso ?? 8;
   if (o.repeat) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   t.needsUpdate = true;
   return t;
@@ -134,9 +135,9 @@ export const C = {
 };
 /** pick from a ramp with dithering between steps (t 0..1) */
 export function ramp(r: RGB[], t: number, x = 0, y = 0, d = 0.6): RGB {
-  const f = clamp(t) * (r.length - 1) + (bayer(x, y) - 0.5) * d;
-  const i = clamp(Math.round(f), 0, r.length - 1);
-  return r[i];
+  // [ui26] a smooth blend along the ramp (no dithered steps); x, y, d stay for the callers
+  void x; void y; void d;
+  return lerpRamp(r, t);
 }
 /** smooth pick (no steps) */
 export function lerpRamp(r: RGB[], t: number): RGB {

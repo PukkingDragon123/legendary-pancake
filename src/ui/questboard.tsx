@@ -26,7 +26,9 @@ function questCine(title: string, r: Reward) {
   if (r.gems) list.push({ kind: 'gems', id: 'gems', n: r.gems * 10 });
   if (!list.length) list.push({ kind: 'xp', id: 'xp' });
   const parts = [r.coins ? `+${r.coins} acorns` : '', r.gems ? `+${r.gems} moon gems` : '', r.xp ? `+${r.xp} XP` : ''].filter(Boolean).join(' · ');
-  return playCine(sceneRef.current, 'quest', { title, line1: parts, reward: list[0], extra: list.slice(1, 3), card: { kicker: 'Quest complete', tone: '#ffd36b', title, sub: parts, actions: [{ label: 'Hooray!', tone: 'gold' }] } });
+  // [ui26] the card shows each reward as its inked 3D icon with a rolling count
+  const rewards = [r.coins ? { icon: 'owlcoin', n: r.coins, label: 'acorns' } : null, r.gems ? { icon: 'moongem', n: r.gems, label: 'moon gems' } : null, r.xp ? { icon: 'star', n: r.xp, label: 'XP' } : null].filter((x): x is { icon: string; n: number; label: string } => !!x);
+  return playCine(sceneRef.current, 'quest', { title, line1: parts, reward: list[0], extra: list.slice(1, 3), card: { kicker: 'Quest complete', tone: '#ffd36b', title, sub: parts, rewards, actions: [{ label: 'Hooray!', tone: 'gold' }] } });
 }
 function fly(r: Reward, el: Element) {
   const b = el.getBoundingClientRect(), at = { x: b.left + b.width / 2, y: b.top };

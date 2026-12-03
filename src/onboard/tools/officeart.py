@@ -1,4 +1,4 @@
-"""Real paintings for Hollow & Co.'s office walls, packed into one atlas: public/models/interview/art.webp.
+"""Real paintings for ฝันดี & Co.'s office walls, packed into one atlas: public/models/interview/art.webp.
 
     python3 src/onboard/tools/officeart.py
 

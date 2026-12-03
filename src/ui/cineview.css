@@ -30,3 +30,16 @@
 .cv-actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-top: 6px; }
 .cv-actions button { min-width: 140px; height: 52px; padding: 0 14px; cursor: pointer; }
 .hh-cine #ui .layer > *:not(.cv) { visibility: hidden; }
+
+/* [ui26] the quest card's rewards: inked 3D icons with rolling counts on a strip of red velvet in a gilt rule */
+.cv-rw { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 2px 0 0; padding: 5px 8px; background: radial-gradient(120% 140% at 50% 0%, rgba(255, 220, 200, 0.12), rgba(0, 0, 0, 0.25)), var(--tx-velvet-red, #5a1a1e); box-shadow: inset 0 0 0 1px #2a0c0c, inset 0 0 0 2px #c99a35, inset 0 2px 8px rgba(0, 0, 0, 0.6), 0 2px 6px rgba(0, 0, 0, 0.45); clip-path: polygon(6px 0, calc(100% - 6px) 0, 100% 6px, 100% calc(100% - 6px), calc(100% - 6px) 100%, 6px 100%, 0 calc(100% - 6px), 0 6px); }
+.cv-rw-chip { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px 0 2px; animation: cvRwIn 0.5s var(--ease, ease-out) both; animation-delay: var(--d, 0s); }
+.cv-rw-chip .ico, .cv-rw-chip img { filter: drop-shadow(0 2px 2px rgba(0, 0, 0, 0.55)); }
+.cv-rw-chip b { font-size: 20px; line-height: 1; color: #fbe49a; text-shadow: 0 1px 0 #3a2008, 0 2px 4px rgba(0, 0, 0, 0.7); font-variant-numeric: tabular-nums; }
+.cv-rw-chip b .t3d-num { font: inherit; }
+.cv-rw-chip small { font-size: 13px; color: #f1e2c8; text-shadow: 0 1px 2px rgba(0, 0, 0, 0.8); }
+.cv-card.wide .cv-rw { justify-content: flex-start; }
+@keyframes cvRwIn { from { opacity: 0; transform: translateY(6px) scale(0.85); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .cv-rw-chip { animation: none; } }
+html.hh-still .cv-rw-chip { animation: none; }
+@media (max-width: 420px) { .cv-rw-chip small { display: none; } }

@@ -64,7 +64,7 @@ export function nameplate(m: OfficeMats, name: string, title: string): { group: 
   g.add(b.build('plate'));
   const cv = document.createElement('canvas'); cv.width = 256; cv.height = 52;
   const tex = new THREE.CanvasTexture(cv);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
   const plate = new THREE.Mesh(new THREE.PlaneGeometry(w - 0.04, h - 0.016), mat({ map: tex, metalness: 0.75, roughness: 0.3 }));
   plate.position.set(0, 0.02 + (h / 2) * Math.cos(0.32) + 0.002, 0.012 + (h / 2) * Math.sin(-0.32) * -1 + 0.0035);
   plate.rotation.x = -0.32;
@@ -175,7 +175,7 @@ export function folder(): { group: THREE.Group; cover: THREE.Object3D; stack: TH
   back.receiveShadow = true;
   // the tab with a typed label
   const lc = document.createElement('canvas'); lc.width = 96; lc.height = 20;
-  const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.magFilter = THREE.NearestFilter; lt.minFilter = THREE.LinearFilter;
+  const lt = new THREE.CanvasTexture(lc); lt.colorSpace = THREE.SRGBColorSpace; lt.magFilter = THREE.LinearFilter; lt.minFilter = THREE.LinearFilter;
   const tab = new THREE.Mesh(new THREE.PlaneGeometry(0.12, 0.025), mat({ map: lt, roughness: 0.85 }));
   tab.rotation.x = -Math.PI / 2; tab.position.set(-0.05, 0.0015, -D / 2 - 0.012);
   const label = (text: string) => {

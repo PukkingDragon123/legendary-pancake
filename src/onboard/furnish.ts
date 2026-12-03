@@ -1,4 +1,4 @@
-// Hollow & Co.'s executive office, built in code: a panelled room inside the oak (mahogany wainscot, emerald
+// ฝันดี & Co.'s executive office, built in code: a panelled room inside the oak (mahogany wainscot, emerald
 // regency-stripe walls, a coffered ceiling, oak chevron parquet under a Persian rug), built-in bookcases full of
 // binders and ledgers, a big mahogany pedestal desk with a tooled green leather inlay, a tufted oxblood wingback,
 // a credenza, filing cabinets, framed paintings and certificates, a tall window with venetian blinds and the real
@@ -417,6 +417,6 @@ export function certificate(title: string, lines: string[], seal: RGB = rgb(0xa8
   crispText(g, 'Oakley', 41, H - 22, F.hand(16), '#1c2340', { align: 'center' });
   for (let x = 20; x < 62; x++) g.fillRect(x, H - 19, 1, 1);
   const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.NearestFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
+  tex.colorSpace = THREE.SRGBColorSpace; tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearMipmapLinearFilter; tex.anisotropy = 4;
   return tex;
 }

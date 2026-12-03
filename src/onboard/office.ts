@@ -1,4 +1,4 @@
-// Hollow & Co.: Pip's executive office, shown as a Stage (see world/scene.ts) with its own HD-2D picture
+// ฝันดี & Co.: Pip's executive office, shown as a Stage (see world/scene.ts) with its own HD-2D picture
 // (look.ts). The room and furniture are built in code (furnish.ts, desk.ts) with hand-painted pixel textures;
 // the light is physical: a low sun or the moon through venetian blinds (real shadows, striped light shafts with
 // dust drifting in them), the banker's lamp's warm pool, brass sconces, a soft environment for brass and glass.
@@ -268,7 +268,7 @@ export class Office implements Stage {
     }
     // the right wall: a big real landscape painting and two certificates; a portrait print over the cabinets
     const artTex = new THREE.TextureLoader().load(modelUrl('interview/art.webp'), (t) => { t.needsUpdate = true; });
-    artTex.colorSpace = THREE.SRGBColorSpace; artTex.magFilter = THREE.NearestFilter; artTex.minFilter = THREE.LinearMipmapLinearFilter; artTex.anisotropy = 4;
+    artTex.colorSpace = THREE.SRGBColorSpace; artTex.magFilter = THREE.LinearFilter; artTex.minFilter = THREE.LinearMipmapLinearFilter; artTex.anisotropy = 4;
     this.disposers.push(() => artTex.dispose());
     const artMat = (u0: number, v0: number, u1: number, v1: number) => {
       const t = artTex.clone(); t.repeat.set(u1 - u0, v1 - v0); t.offset.set(u0, 1 - v1); t.needsUpdate = true;
@@ -297,7 +297,7 @@ export class Office implements Stage {
     s.add(this.lamp.group);
     place('phone', DESK.phone, -0.5, 0.24);
     place('typewriter', DESK.typewriter, -0.35, 0.36);
-    this.plate = nameplate(m, 'Head of Sleep', 'HOLLOW & CO.');
+    this.plate = nameplate(m, 'Head of Sleep', 'ฝันดี & CO.');
     this.plate.group.position.copy(DESK.nameplate); this.plate.group.rotation.y = 0.18;
     s.add(this.plate.group);
     const work = paperwork(m);
