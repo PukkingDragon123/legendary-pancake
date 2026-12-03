@@ -35,6 +35,8 @@
 .lg-anchor { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; transition: opacity 0.25s; will-change: transform; }
 .lg-anchor.off { opacity: 0; pointer-events: none; }
 .lg-anchor.off * { pointer-events: none !important; }
+/* [fix25] nothing anchored shows until the store has placed it (it sat in the top-left corner while the room loaded) */
+.lg-anchor:not([style*="translate"]), .lg-bubble:not([style*="left"]) { visibility: hidden; }
 .lg-shop.carded .lg-anchor, .lg-shop.wishing .lg-anchor { opacity: 0; pointer-events: none; }
 /* a string from the thing down to its tag */
 .lg-string { position: absolute; left: -2px; top: 0; width: 4px; height: 18px; background: var(--lg-string-img) 0 0 / 4px 8px repeat-y; filter: drop-shadow(1px 0 0 rgba(40, 24, 12, 0.35)); }
