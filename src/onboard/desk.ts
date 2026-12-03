@@ -235,7 +235,7 @@ export function sconce(m: OfficeMats): { group: THREE.Group; bulb: THREE.Mesh } 
   return { group: g, bulb };
 }
 
-// ------------------------------------------------------------------ plants: leaf cards (hand-pixelled leaves on alpha cards)
+// ------------------------------------------------------------------ plants: leaf cards (painted leaves on alpha cards)
 
 function leafAtlas(kind: 'fig' | 'palm'): THREE.CanvasTexture {
   // 4 leaf variants, 64 x 96 px each, alpha-cut

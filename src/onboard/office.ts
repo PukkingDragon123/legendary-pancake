@@ -1,5 +1,5 @@
 // ฝันดี & Co.: Pip's executive office, shown as a Stage (see world/scene.ts) with its own HD-2D picture
-// (look.ts). The room and furniture are built in code (furnish.ts, desk.ts) with hand-painted pixel textures;
+// (look.ts). The room and furniture are built in code (furnish.ts, desk.ts) with smooth hand-painted textures;
 // the light is physical: a low sun or the moon through venetian blinds (real shadows, striped light shafts with
 // dust drifting in them), the banker's lamp's warm pool, brass sconces, a soft environment for brass and glass.
 // The window shows the real forest outside. A cinematic camera with named shots, slow push-ins, handheld drift,

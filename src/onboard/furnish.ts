@@ -2,7 +2,7 @@
 // regency-stripe walls, a coffered ceiling, oak chevron parquet under a Persian rug), built-in bookcases full of
 // binders and ledgers, a big mahogany pedestal desk with a tooled green leather inlay, a tufted oxblood wingback,
 // a credenza, filing cabinets, framed paintings and certificates, a tall window with venetian blinds and the real
-// forest outside. Every piece is real geometry with hand-painted pixel textures (tex.ts / mats.ts).
+// forest outside. Every piece is real geometry with smooth hand-painted textures (tex.ts / mats.ts).
 import * as THREE from 'three';
 import { at, Batch, bbox, cyl, lathe } from './kit.ts';
 import type { OfficeMats } from './mats.ts';
