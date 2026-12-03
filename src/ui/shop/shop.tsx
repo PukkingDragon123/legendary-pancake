@@ -137,7 +137,7 @@ export function Shop() {
     if (b && sc) {
       const st = b;
       st.attach(sc.renderer, sc as unknown as Parameters<Lodge['attach']>[1]);
-      void transition('leaves', () => { sc.setStage(st); });
+      void transition('shutters', () => { sc.setStage(st); });
       st.onPick = (id) => onPick(id);
       setStage(st);
       stageRef.current = st;
@@ -277,7 +277,7 @@ export function Shop() {
     setLeaving(true);
     say(pick(LINES.bye), 2000);
     stageRef.current?.act('wave');
-    setTimeout(() => { void transition('leaves', () => { if (sc && sc.stage === stageRef.current) sc.setStage(null); panel.value = null; }); }, 600);
+    setTimeout(() => { void transition('shutters', () => { if (sc && sc.stage === stageRef.current) sc.setStage(null); panel.value = null; }); }, 600);
   };
 
   // ---------------------------------------------------------------- actions
