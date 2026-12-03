@@ -235,6 +235,7 @@ void main() {
   if (vHide > 0.5) discard;
   vec4 t = texture2D(uMap, vUv);
   if (t.a < 0.5) discard;
+  t.rgb /= max(t.a, 0.5); // [fix25] filtered edges: undo the darkening from the clear (black) texels
   // buried under snow, a few at a time as it thickens
   if (uSnow > 0.02 && vSeed < uSnow * 1.15) discard;
   vec2 sway = uWind * (sin(uTime * 0.9 + vW.x * 0.3) * 0.05 + sin(uTime * 1.7 + vW.z * 0.4) * 0.025);
@@ -274,8 +275,8 @@ function atlas() {
   ctx.drawImage(small, 0, 0, cv.width, cv.height);
   const t = new THREE.CanvasTexture(cv);
   t.colorSpace = THREE.SRGBColorSpace;
-  t.magFilter = THREE.NearestFilter;
-  t.minFilter = THREE.NearestMipmapLinearFilter;
+  t.magFilter = THREE.LinearFilter; // [fix25] no pixel steps
+  t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
   const img = new Image();
   img.onload = () => {
