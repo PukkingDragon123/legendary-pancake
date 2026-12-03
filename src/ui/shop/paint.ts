@@ -100,134 +100,77 @@ export function seriesColors(s: Series): [string, string, string, string] {
   return [K.snow, K.sky, '#27404c', K.berry];
 }
 
-function frostlight(w: number, h: number): Pix {
-  const p = new Pix(w, h), r = rng(strSeed('frostlight' + w + 'x' + h));
-  const hor = h * 0.62;
-  p.grad(0, hor + 4, [K.deepNight, K.night, K.slate, K.dusk, K.lake, K.sky]);
-  for (let i = 0; i < w * h * 0.012; i++) { const x = r() * w, y = r() * hor * 0.8; p.set(x, y, r() < 0.2 ? K.lamp : K.frost, 0.5 + r() * 0.5); }
-  for (let i = 0; i < 6; i++) { const x = r() * w, y = r() * hor * 0.5; p.set(x, y, K.snow); p.set(x - 1, y, K.ice); p.set(x + 1, y, K.ice); p.set(x, y - 1, K.ice); p.set(x, y + 1, K.ice); }
-  // a big pale moon with stepped halo rings
-  const mx = w * 0.82, my = h * 0.16, mr = Math.max(5, h * 0.07);
-  p.circle(mx, my, mr, K.snow); p.circle(mx + mr * 0.3, my - mr * 0.2, mr * 0.28, K.mist); p.circle(mx - mr * 0.35, my + mr * 0.35, mr * 0.18, K.frost);
-  // mountains with snowcaps
-  for (let x = 0; x < w; x++) {
-    const m = hor - h * 0.2 - Math.abs(((x * 0.9) % (w * 0.42)) - w * 0.21) * 0.55 - Math.sin(x * 0.05) * h * 0.03;
-    const high = (hor - h * 0.2 - m) / (w * 0.21 * 0.55);
-    for (let y = Math.floor(m); y < hor + 2; y++) p.set(x, y, high > 0.45 && y < m + h * 0.05 * (high - 0.3) + 1 ? (bay(x, y) > 0.3 ? K.frost : K.snow) : (x + y) % 3 ? K.dusk : K.slate);
-  }
-  // far forest
-  for (let x = -4; x < w + 4; x += 4 + r() * 3) p.pine(x, hor + 3, h * (0.1 + r() * 0.06), K.slate, '#3a4a5b', K.sky, { seed: x + 1 });
-  // snowy ground with blue shadows
-  for (let y = Math.floor(hor); y < h; y++) for (let x = 0; x < w; x++) {
-    const hill = hor + Math.sin(x * 0.045) * h * 0.025 + Math.sin(x * 0.13) * h * 0.01;
-    if (y >= hill) p.set(x, y, (x * 3 + y * 7) % 23 === 0 ? K.ice : y - hill < 2 ? K.snow : (x + y * 2) % 9 === 0 ? K.ice : Math.sin(x * 0.045 + 1.3) < -0.3 && bay(x, y) > 0.5 ? K.frost : K.snow);
-  }
-  // the gingerbread cottage: honey walls with icing trim, berry sweets, lamplit windows
-  const cx = w * 0.64, cb = hor + h * 0.05, cw = Math.max(18, w * 0.13), ch = cw * 0.55;
-  for (let y = 0; y < ch; y++) for (let x = 0; x < cw; x++) p.set(cx - cw / 2 + x, cb - ch + y, y % 4 === 0 ? K.clay : x % 5 === 0 ? K.terracotta : K.ochre);
-  for (let x = 0; x < cw; x += 3) p.set(cx - cw / 2 + x, cb - ch + ch * 0.45, K.snow);
-  for (let y = 0; y < ch * 0.8; y++) { const half = cw * 0.62 * (y / (ch * 0.8)); for (let x = -half; x <= half; x++) p.set(cx + x, cb - ch - ch * 0.8 + y, y > ch * 0.8 - 3 || r() < 0.06 ? K.snow : y < 2 ? K.snow : K.frost); }
-  for (let x = -cw * 0.6; x <= cw * 0.6; x += 3) p.set(cx + x, cb - ch + 1 + ((x | 0) % 2 ? 1 : 0), K.snow);
-  p.rect(cx + cw * 0.22, cb - ch - ch * 0.7, cw * 0.1, ch * 0.5, K.clay); p.rect(cx + cw * 0.2, cb - ch - ch * 0.75, cw * 0.14, 2, K.snow);
-  for (const wx of [-0.3, 0.18]) { const x0 = cx + wx * cw, y0 = cb - ch * 0.75; p.rect(x0, y0, cw * 0.16, ch * 0.38, K.lamp); p.rect(x0 + cw * 0.075, y0, 1, ch * 0.38, K.woodDark); p.rect(x0, y0 + ch * 0.18, cw * 0.16, 1, K.woodDark); p.rect(x0 - 1, y0 - 1, cw * 0.16 + 2, 1, K.snow); }
-  p.rect(cx - cw * 0.06, cb - ch * 0.62, cw * 0.12, ch * 0.62, K.woodDeep); p.set(cx + cw * 0.03, cb - ch * 0.3, K.brass);
-  for (const sx of [-0.4, -0.12, 0.36]) { const x = cx + sx * cw, y = cb - ch * 0.2; p.set(x, y, K.berry); p.set(x + 1, y, K.snow); p.set(x, y + 1, K.snow); p.set(x + 1, y + 1, K.berry); }
-  // fairy lights along the eaves
-  for (let i = 0; i <= 12; i++) { const t = i / 12, x = cx - cw * 0.62 + t * cw * 1.24, y = cb - ch + 2 + Math.sin(t * Math.PI * 3) * 1.2; const c = [K.berry, K.lamp, K.sage, K.ice][i % 4]; p.set(x, y, c); p.set(x, y + 1, c); }
-  // smoke from the chimney
-  for (let i = 0; i < 6; i++) p.circle(cx + cw * 0.27 + i * 1.6 + Math.sin(i) * 2, cb - ch - ch * 0.8 - i * 3.4, 1.4 + i * 0.4, K.mist, 0.4);
-  // near firs with baubles and a star on the tallest
-  p.pine(w * 0.08, h + 2, h * 0.55, K.pine, K.forest, K.snow, { baubles: [K.berry, K.honey, K.ice], seed: 3, star: true });
-  p.pine(w * 0.2, h + 4, h * 0.38, K.leaf, K.pine, K.snow, { baubles: [K.berry, K.honey], seed: 4 });
-  p.pine(w * 0.93, h + 2, h * 0.48, K.pine, K.forest, K.snow, { baubles: [K.berry, K.honey, K.lilac], seed: 5, star: true });
-  p.pine(w * 0.46, hor + h * 0.07, h * 0.16, K.leaf, K.pine, K.snow, { baubles: [K.berry], seed: 6 });
-  // a pine garland swagged across the top with bows and baubles
-  for (let x = 0; x < w; x++) {
-    const sag = Math.abs(Math.sin((x / w) * Math.PI * 3)) * h * 0.06;
-    for (let k = 0; k < 4; k++) p.set(x, sag + k, (x + k) % 3 === 0 ? K.forest : k === 0 ? K.moss : K.pine);
-    if (x % 11 === 0) { const c = [K.berry, K.honey, K.ice, K.snow][(x / 11) % 4]; p.circle(x, sag + 6, 2.2, c); p.set(x - 1, sag + 5, K.snow, 0.7); }
-  }
-  for (const sx of [0, w]) { const dir = sx ? -1 : 1; for (let i = 0; i < Math.min(w, h) * 0.16; i++) { p.set(sx + dir * (i * 0.55), i * 1.1 + 2, K.berry); p.set(sx + dir * (i * 0.55 + 1), i * 1.1 + 2, K.rose); p.set(sx + dir * (i * 0.55 + 2), i * 1.1 + 2, '#6e3e46'); } }
-  // a candy cane in the snow
-  const ccx = w * 0.96, ccy = h * 0.9;
-  for (let i = 0; i < h * 0.22; i++) { p.set(ccx, ccy - i, Math.floor(i / 2) % 2 ? K.snow : K.berry); p.set(ccx + 1, ccy - i, Math.floor(i / 2) % 2 ? K.frost : '#6e3e46'); }
-  for (let i = 0; i < 4; i++) { p.set(ccx + 1 + i, ccy - h * 0.22 - Math.sin((i / 3) * Math.PI) * 2, i % 2 ? K.snow : K.berry); }
-  // drifting snow baked in
-  for (let i = 0; i < w * h * 0.006; i++) p.set(r() * w, r() * h, K.snow, 0.5 + r() * 0.5);
-  return p;
-}
-
-function starfall(w: number, h: number): Pix {
-  const p = new Pix(w, h), r = rng(strSeed('starfall' + w + 'x' + h));
-  p.grad(0, h, [K.deepNight, K.plumNight, K.plumDeep, K.plum, '#93798f', K.lilac, K.lavender]);
-  // stepped haze patches
-  for (let i = 0; i < w * h * 0.02; i++) { const x = r() * w, y = r() * h * 0.8; p.set(x, y, r() < 0.3 ? K.lamp : K.lavender, 0.4 + r() * 0.6); }
-  for (let i = 0; i < 10; i++) { const x = r() * w, y = r() * h * 0.6; p.set(x, y, '#fffaee'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + dx, y + dy, K.lamp, 0.8); }
-  // a big crescent moon
-  const mx = w * 0.18, my = h * 0.22, mr = Math.max(6, h * 0.1);
-  for (let y = Math.floor(my - mr); y <= my + mr; y++) for (let x = Math.floor(mx - mr); x <= mx + mr; x++) {
-    const inMoon = (x + 0.5 - mx) ** 2 + (y + 0.5 - my) ** 2 <= mr * mr, inBite = (x + 0.5 - mx - mr * 0.45) ** 2 + (y + 0.5 - my + mr * 0.3) ** 2 <= (mr * 0.88) ** 2;
-    if (inMoon && !inBite) p.set(x, y, (x + y) % 7 === 0 ? K.honey : K.lamp);
-  }
-  // falling stars: stepped tails, a bright cross head
-  for (let i = 0; i < 6; i++) {
-    const x0 = w * (0.3 + r() * 0.75), y0 = h * (0.02 + r() * 0.4), len = h * (0.12 + r() * 0.15);
-    for (let k = 0; k < len; k++) { const t = 1 - k / len; if (t < 0.4 && k % 2) continue; p.set(x0 + k, y0 - k * 0.55, t > 0.6 ? K.paper : K.lamp, t > 0.3 ? 1 : 0.6); }
-    p.set(x0, y0, '#fffaee'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1], [2, 0], [-2, 0], [0, 2], [0, -2]]) p.set(x0 + dx, y0 + dy, Math.abs(dx) + Math.abs(dy) > 1 ? K.honey : K.lamp);
-  }
-  // cloud banks of stepped pixel discs
-  for (let layer = 0; layer < 3; layer++) {
-    const base = h * (0.72 + layer * 0.1), col = ['#93798f', K.lilac, K.lavender][layer], sh = [K.plum, '#93798f', K.lilac][layer];
-    for (let x = -10; x < w + 10; x += 7 + r() * 6) { const rr = h * (0.06 + r() * 0.05) * (1 + layer * 0.3); p.circle(x, base, rr, sh); p.circle(x - 1, base - 1, rr * 0.92, col); }
-    p.rect(0, base, w, h - base, col);
-  }
-  // a little observatory on a cloud
-  const ox = w * 0.78, oy = h * 0.74, ow = Math.max(10, w * 0.07);
-  p.rect(ox - ow / 2, oy - ow * 0.9, ow, ow * 0.9, K.plumDeep); p.circle(ox, oy - ow * 0.9, ow / 2, K.plum);
-  p.rect(ox + ow * 0.05, oy - ow * 1.3, ow * 0.5, 2, K.lavender); p.rect(ox - ow * 0.15, oy - ow * 0.55, ow * 0.3, ow * 0.3, K.lamp);
-  // strings of hanging stars along the top
-  for (let i = 0; i < 9; i++) {
-    const x = (i + 0.5) * (w / 9) + (r() - 0.5) * 6, len = h * (0.06 + r() * 0.16);
-    for (let y = 0; y < len; y++) p.set(x, y, K.lavender, 0.5);
-    const c = i % 2 ? K.honey : K.lamp, sy = len + 2;
-    p.set(x, sy - 2, c); p.rect(x - 2, sy - 1, 5, 1, c); p.rect(x - 1, sy, 3, 1, c); p.set(x - 1, sy + 1, c); p.set(x + 1, sy + 1, c); p.set(x, sy - 1, '#fffaee');
-  }
-  return p;
-}
-
-/** The night sky of the wish cinematic: dithered dusk, stars, a soft-banded aurora or haze, snowy hills and pines. */
-function nightSky(w: number, h: number, motif: 'snow' | 'stars'): Pix {
-  const p = new Pix(w, h), r = rng(strSeed('night' + motif + w + 'x' + h));
-  p.grad(0, h * 0.86, motif === 'stars' ? [K.deepNight, K.plumNight, K.plumDeep, K.plum, '#93798f'] : [K.deepNight, K.night, '#2b3746', K.slate, K.dusk]);
-  if (motif === 'snow') for (let x = 0; x < w; x++) for (let k = 0; k < 3; k++) {
-    const y0 = h * (0.18 + k * 0.07) + Math.sin(x * 0.05 + k * 2) * h * 0.05 + Math.sin(x * 0.13 + k) * h * 0.015;
-    for (let y = Math.floor(y0); y < y0 + h * 0.12; y++) { const f = 1 - (y - y0) / (h * 0.12); if (bay(x, y) < f * 0.55) p.set(x, y, k === 1 ? K.sage : K.lake, 0.22 * f + 0.06); }
-  }
-  for (let i = 0; i < w * h * 0.01; i++) p.set(r() * w, r() * h * 0.8, r() < 0.2 ? K.lamp : K.frost, 0.3 + r() * 0.7);
-  for (let i = 0; i < 14; i++) { const x = r() * w, y = r() * h * 0.6; p.set(x, y, '#fffaee'); for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) p.set(x + dx, y + dy, K.ice, 0.7); }
-  const hor = h * 0.8;
-  for (let x = -4; x < w + 4; x += 3 + r() * 4) p.pine(x, hor + h * 0.04 + Math.sin(x * 0.07) * h * 0.02, h * (0.08 + r() * 0.09), K.forest, K.deepNight, K.dusk, { seed: x + 7 });
-  for (let y = Math.floor(hor); y < h; y++) for (let x = 0; x < w; x++) {
-    const hill = hor + Math.sin(x * 0.04) * h * 0.03 + Math.sin(x * 0.11 + 2) * h * 0.012;
-    if (y >= hill) p.set(x, y, y - hill < 1.5 ? K.frost : (x * 5 + y * 3) % 17 === 0 ? K.sky : K.lake);
-  }
-  return p;
-}
-const skyCache = new Map<string, string>();
-export function skyArt(motif: 'snow' | 'stars', w: number, h: number): string {
-  const key = motif + w + 'x' + h;
-  let u = skyCache.get(key);
-  if (!u) { u = nightSky(w, h, motif).url(); skyCache.set(key, u); }
-  return u;
-}
-
 const posterCache = new Map<string, string>();
-/** Painted poster for a series at w x h art pixels (shown upscaled, pixelated). */
+/** [ui26] A series poster, painted smoothly at device resolution (soft sky, glowing moon, twinkling stars, layered
+ * ridges or a starfall), never in upscaled art pixels. `w` x `h` is the poster's CSS size. */
 export function posterArt(s: Series, w: number, h: number): string {
   const key = `${s.id}:${w}x${h}`;
   let u = posterCache.get(key);
-  if (!u) { u = (s.motif === 'stars' ? starfall(w, h) : frostlight(w, h)).url(); posterCache.set(key, u); }
+  if (!u) { u = smoothPoster(s.motif === 'stars' ? 'stars' : 'snow', w, h, strSeed(s.id)); posterCache.set(key, u); }
   return u;
+}
+function smoothPoster(motif: 'snow' | 'stars', w: number, h: number, seed: number): string {
+  if (typeof document === 'undefined') return '';
+  const k = Math.min(3, Math.max(2, Math.round((typeof devicePixelRatio === 'number' && devicePixelRatio) || 2)));
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * k); c.height = Math.round(h * k);
+  const g = c.getContext('2d')!;
+  g.scale(k, k);
+  const r = rng(seed + (motif === 'stars' ? 11 : 7));
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  if (motif === 'stars') { sky.addColorStop(0, '#120e22'); sky.addColorStop(0.45, '#3a2748'); sky.addColorStop(0.8, '#7a5a7e'); sky.addColorStop(1, '#c2a6bc'); }
+  else { sky.addColorStop(0, '#0e1624'); sky.addColorStop(0.5, '#27384c'); sky.addColorStop(0.85, '#5d7b88'); sky.addColorStop(1, '#9fbcc2'); }
+  g.fillStyle = sky; g.fillRect(0, 0, w, h);
+  // stars: soft points, a few four-point glints
+  for (let i = 0; i < w * h * 0.004; i++) {
+    const x = r() * w, y = r() * h * 0.7, rad = 0.4 + r() * 0.9, a = 0.35 + r() * 0.6;
+    g.fillStyle = `rgba(255,248,226,${a})`; g.beginPath(); g.arc(x, y, rad, 0, Math.PI * 2); g.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    const x = r() * w, y = r() * h * 0.55, L = 3 + r() * 4;
+    const gl = g.createRadialGradient(x, y, 0, x, y, L * 1.4); gl.addColorStop(0, 'rgba(255,240,200,.7)'); gl.addColorStop(1, 'rgba(255,240,200,0)');
+    g.fillStyle = gl; g.beginPath(); g.arc(x, y, L * 1.4, 0, Math.PI * 2); g.fill();
+    g.fillStyle = 'rgba(255,252,236,.95)';
+    g.beginPath(); g.moveTo(x - L, y); g.quadraticCurveTo(x, y - 0.5, x + L, y); g.quadraticCurveTo(x, y + 0.5, x - L, y); g.fill();
+    g.beginPath(); g.moveTo(x, y - L); g.quadraticCurveTo(x + 0.5, y, x, y + L); g.quadraticCurveTo(x - 0.5, y, x, y - L); g.fill();
+  }
+  // the moon with a soft halo (a crescent for the starfall)
+  const mx = motif === 'stars' ? w * 0.18 : w * 0.82, my = h * 0.2, mr = Math.max(6, h * 0.1);
+  const halo = g.createRadialGradient(mx, my, mr * 0.6, mx, my, mr * 3.2); halo.addColorStop(0, 'rgba(255,236,190,.38)'); halo.addColorStop(1, 'rgba(255,236,190,0)');
+  g.fillStyle = halo; g.beginPath(); g.arc(mx, my, mr * 3.2, 0, Math.PI * 2); g.fill();
+  const face = g.createRadialGradient(mx - mr * 0.3, my - mr * 0.3, mr * 0.1, mx, my, mr); face.addColorStop(0, '#fffaf0'); face.addColorStop(1, motif === 'stars' ? '#f1d39a' : '#dfe9ea');
+  g.save();
+  if (motif === 'stars') { g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.arc(mx + mr * 0.45, my - mr * 0.3, mr * 0.88, 0, Math.PI * 2, true); g.clip('evenodd'); }
+  g.fillStyle = face; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+  g.restore();
+  if (motif === 'stars') {
+    // falling stars: tapering, glowing tails
+    for (let i = 0; i < 4; i++) {
+      const x = w * (0.35 + r() * 0.55), y = h * (0.12 + r() * 0.4), len = w * (0.12 + r() * 0.1), a = 0.5;
+      const tx = x - Math.cos(a) * len, ty = y - Math.sin(a) * len;
+      const tail = g.createLinearGradient(tx, ty, x, y); tail.addColorStop(0, 'rgba(255,230,180,0)'); tail.addColorStop(1, 'rgba(255,246,220,.95)');
+      g.strokeStyle = tail; g.lineWidth = 1.6; g.lineCap = 'round'; g.beginPath(); g.moveTo(tx, ty); g.lineTo(x, y); g.stroke();
+      const hd = g.createRadialGradient(x, y, 0, x, y, 4); hd.addColorStop(0, 'rgba(255,255,255,1)'); hd.addColorStop(1, 'rgba(255,230,170,0)');
+      g.fillStyle = hd; g.beginPath(); g.arc(x, y, 4, 0, Math.PI * 2); g.fill();
+    }
+  }
+  // layered ridges (snowcapped for frostlight), softened by mist
+  const ridge = (base: number, amp: number, freq: number, ph: number, col: string, cap?: string) => {
+    g.beginPath(); g.moveTo(0, h);
+    for (let x = 0; x <= w; x += 2) g.lineTo(x, base - Math.abs(Math.sin(x * freq + ph)) * amp - Math.sin(x * freq * 2.3 + ph) * amp * 0.25);
+    g.lineTo(w, h); g.closePath(); g.fillStyle = col; g.fill();
+    if (cap) { g.save(); g.clip(); const cg = g.createLinearGradient(0, base - amp * 1.25, 0, base - amp * 0.55); cg.addColorStop(0, cap); cg.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = cg; g.fillRect(0, 0, w, h); g.restore(); }
+  };
+  if (motif === 'snow') {
+    ridge(h * 0.7, h * 0.3, 0.035, seed % 5, '#465a6c', 'rgba(240,246,248,.9)');
+    ridge(h * 0.82, h * 0.18, 0.05, 1.7, '#2c3a4a', 'rgba(220,232,236,.7)');
+  } else {
+    ridge(h * 0.86, h * 0.14, 0.04, 0.6, '#3a2a44');
+    ridge(h * 0.94, h * 0.1, 0.06, 2.1, '#221a2c');
+  }
+  const mist = g.createLinearGradient(0, h * 0.6, 0, h); mist.addColorStop(0, 'rgba(255,255,255,0)'); mist.addColorStop(1, motif === 'stars' ? 'rgba(60,40,70,.35)' : 'rgba(200,220,226,.22)');
+  g.fillStyle = mist; g.fillRect(0, 0, w, h);
+  return c.toDataURL('image/png');
 }
 
 // ------------------------------------------------------------------ big 3D portraits
