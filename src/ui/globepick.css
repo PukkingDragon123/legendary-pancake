@@ -22,3 +22,8 @@
 @media (prefers-reduced-motion: reduce) { .gp .bd-pin.zoom i::after { animation: none; } }
 /* the pins stay under the place card (they keep their own depth order inside) */
 .gp .bd-pins { z-index: 1; }
+
+/* [globe26] a pin near the right edge shows its name to the left */
+.gp .bd-pin.flip span { left: auto; right: 10px; }
+/* [globe26] the title sign stays over the pins (a pin under it used to show through) */
+.gp .bd-top { z-index: 4; }

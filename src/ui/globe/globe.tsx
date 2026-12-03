@@ -40,13 +40,17 @@ function injectCSS() {
   el.textContent = `
 .gb .gb-title{${b9(signBoard('walnut'), true)};background:none;color:#fbe3a0}
 .gb .gb-plate{${b9(brassPlate(), true)};background:none}
+.gb .gb-tonight{${b9(signBoard('walnut'), true)};background:none}
 .gb-page{${b9(reliefLeather('emerald', 22))};background:url("${passportTile(2 * k)}") 0 0/64px 64px,#e9e3cf;background-clip:padding-box}
 .gb-cover{background-image:url("${passportCover(3 * k)}")}
 `;
   document.head.appendChild(el);
 }
 
-const isSide = () => innerWidth >= 760 && innerWidth / innerHeight > 1.05;
+const isSide = () => innerWidth >= 760 && innerWidth / innerHeight >= 21 / 20;
+/** [globe26] where the place card sits (placecard.css): a panel on the right on wide screens, a sheet from the bottom on phones */
+const cardW = () => Math.min(480, innerWidth * 0.42);
+const cardTop = () => innerHeight - Math.min(innerHeight * 0.68, 720) - 4;
 const home = homeGuess();
 const SAT_RECT: [number, number, number, number] = [SHEET.cw, SHEET.ch, SHEET.cw, SHEET.ch];
 
@@ -135,11 +139,11 @@ export function GlobePanel() {
       const dock = dockEl ? dockEl.getBoundingClientRect().top : h - 110;
       if (isSide()) {
         st.setView(w / 2, (top + dock) / 2, Math.min(w * 0.3, (dock - top) * 0.44));
-        const right = w - Math.min(460, w * 0.4) - 28;
+        const right = w - cardW() - 32;
         st.setPlaceFrame(right / 2, (top + h) / 2, right);
       } else {
         st.setView(w / 2, (top + dock) / 2, Math.min(w * 0.46, (dock - top) * 0.42));
-        st.setPlaceFrame(w / 2, (top + h * 0.4) / 2 + 6, w);
+        st.setPlaceFrame(w / 2, (top + cardTop()) / 2 + 4, w);
       }
     };
     layout();
@@ -166,7 +170,9 @@ export function GlobePanel() {
       if (!el) continue;
       if (p.facing < 0.04 || (selId && p.id !== selId && near > 0.4)) { el.style.display = 'none'; continue; }
       el.style.display = '';
-      el.style.opacity = String(Math.min(1, (p.facing - 0.04) * 8));
+      // [globe26] only the flag fades out towards the limb; its name tag, when it shows, is always solid
+      const flag = el.querySelector('.gb-flag') as HTMLElement | null;
+      if (flag) flag.style.opacity = String(Math.min(1, (p.facing - 0.04) * 8));
       el.style.transform = `translate(${Math.round(p.x - 3.5 * px)}px,${Math.round(p.y - (PIN_H - 0.5) * px)}px)`;
       el.style.zIndex = String(p.id === selId ? 999 : Math.round((1 - p.depth) * 500));
       flags.set(p.id, [p.x - 8, p.y - PIN_H * px, p.x + 18, p.y]);
@@ -177,13 +183,15 @@ export function GlobePanel() {
       const el = pinEls.current.get(p.id), lbl = el?.lastElementChild as HTMLElement | null;
       if (!el || !lbl || !flags.has(p.id)) continue;
       let lw = lblW.get(p.id);
-      if (!lw) { lw = lbl.offsetWidth; if (lw) lblW.set(p.id, lw); }
-      const w = (lw || 80) + 2, h = 20;
+      // [globe26] measured once the face has loaded (a width taken in the stand-in face was too narrow, so tags at the
+      // planet's edge ran off the screen)
+      if (!lw) { lw = lbl.offsetWidth; if (lw && document.fonts?.status === 'loaded') lblW.set(p.id, lw); }
+      const w = (lw || 80) + 2, h = 24;
       // under the flag, else beside it (right, then left), kept on screen
       const fits = (b: Box) => !taken.some((t) => hit(b, t)) && ![...flags].some(([id, f]) => id !== p.id && hit(b, f));
       const cands: Box[] = [[p.x - w / 2, p.y + 2], [p.x + 13, p.y - 26], [p.x - 9 - w, p.y - 26]].map(([x, y]) => {
-        const s = Math.max(4 - x, 0) + Math.min(innerWidth - 4 - (x + w), 0);
-        return [x + s, y, x + s + w, y + h] as Box;
+        const s = Math.max(6 - x, 0) + Math.min(innerWidth - 6 - (x + w), 0), t = Math.max(6 - y, 0) + Math.min(innerHeight - 6 - (y + h), 0);
+        return [x + s, y + t, x + s + w, y + t + h] as Box;
       });
       let box: Box | undefined = p.facing > 0.18 ? cands.find(fits) : undefined;
       if (!box && p.id === selId) box = cands[0];
@@ -206,7 +214,7 @@ export function GlobePanel() {
         if (c.textContent !== nm) c.textContent = nm;
         // kept inside the clear part of the screen (never under the card or the header)
         const W = innerWidth, H = innerHeight, cw = c.offsetWidth, ch = c.offsetHeight;
-        const right = isSide() ? W - Math.min(460, W * 0.4) - 28 : W, bottom = isSide() ? H : H * 0.41;
+        const right = isSide() ? W - cardW() - 32 : W, bottom = isSide() ? H : cardTop();
         const x = Math.max(cw / 2 + 8, Math.min(right - cw / 2 - 8, q.x)), y = Math.max(70 + ch / 2, Math.min(bottom - ch / 2 - 8, q.y));
         c.style.transform = `translate(${Math.round(x - cw / 2)}px,${Math.round(y - ch / 2)}px)`;
       } else c.style.display = 'none';
@@ -293,9 +301,9 @@ export function GlobePanel() {
       {!a && (
         <footer class="gb-dock">
           <button class="gb-plate gb-arrow" onClick={() => step(-1)} aria-label="Previous place"><Px name="arrow_left" size={24} /></button>
-          <button class="gb-plate gb-tonight" onClick={() => tonight && pick(tonight.id)}>
-            <img src={moonIcon(devScale(3))} alt="" />
-            <span><small>Tonight your owl flies to</small><b>{tonight?.title ?? 'somewhere new'}</b></span>
+          <button class="gb-tonight" onClick={() => tonight && pick(tonight.id)}>
+            <i class="gb-moon" aria-hidden="true" />
+            <span><small>Tonight your owl flies to</small><b>{tonight?.title ?? 'somewhere new'}</b>{tonight && <em>{tonight.country}</em>}</span>
           </button>
           <button class="gb-plate gb-arrow" onClick={() => step(1)} aria-label="Next place"><Px name="arrow_right" size={24} /></button>
           <p class="gb-hint">Drag to turn the Earth · tap a place to fly there</p>

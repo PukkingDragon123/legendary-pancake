@@ -1,11 +1,12 @@
-// A souvenir on a little turntable, in its own small canvas (the place view's display case): the real GLB from
+// A souvenir on a little turntable, in its own small canvas (the place card's showcase): the real GLB from
 // public/models/souvenirs, lit like a museum case (warm key, cool rim, a room environment for the glints),
-// turning slowly; drag to spin it.
+// turning slowly; drag to spin it. [globe26] Drawn off screen and laid onto the visible canvas with the game's black
+// ink outline round its silhouette (as on every 3D icon), over a soft contact shadow painted in 2D.
 // [globe] OWNED BY THE GLOBE BUILDER.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { instanceGLB } from '../../gfx/glb.ts';
-import { plainAlpha } from '../../gfx/ink.ts';
+import { INK_HEX, plainAlpha } from '../../gfx/ink.ts';
 
 export class SouvenirView {
   private r: THREE.WebGLRenderer;
@@ -22,10 +23,14 @@ export class SouvenirView {
   private env: THREE.Texture;
   private dark = false;
   private size = { w: 1, h: 1 };
-  private shadow: THREE.Mesh;
+  private gl = document.createElement('canvas');
+  private sil = document.createElement('canvas');
+  private out: CanvasRenderingContext2D | null;
+  private foot = { x: 0, y: 0, w: 0 };
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.r = plainAlpha(new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })); // solid colours, not milky
+    this.out = canvas.getContext('2d');
+    this.r = plainAlpha(new THREE.WebGLRenderer({ canvas: this.gl, antialias: true, alpha: true, powerPreference: 'low-power', preserveDrawingBuffer: true })); // solid colours, not milky
     this.r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.toneMapping = THREE.ACESFilmicToneMapping;
@@ -42,16 +47,6 @@ export class SouvenirView {
     const rim = new THREE.DirectionalLight(0x9fc4ff, 1.6);
     rim.position.set(3, 2.5, -3.5);
     this.scene.add(key, rim, this.pivot);
-    // a soft contact shadow on the plinth
-    const c = document.createElement('canvas');
-    c.width = c.height = 64;
-    const g = c.getContext('2d')!;
-    const gr = g.createRadialGradient(32, 32, 2, 32, 32, 32);
-    gr.addColorStop(0, 'rgba(20,10,4,0.55)'); gr.addColorStop(1, 'rgba(20,10,4,0)');
-    g.fillStyle = gr; g.fillRect(0, 0, 64, 64);
-    this.shadow = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.MeshBasicMaterial({ map: new THREE.CanvasTexture(c), transparent: true, depthWrite: false }));
-    this.shadow.rotation.x = -Math.PI / 2;
-    this.scene.add(this.shadow);
     canvas.addEventListener('pointerdown', this.down);
     addEventListener('pointermove', this.move);
     addEventListener('pointerup', this.up);
@@ -74,6 +69,9 @@ export class SouvenirView {
     if (w === this.size.w && h === this.size.h) return;
     this.size = { w, h };
     this.r.setSize(w, h, false);
+    const k = this.r.getPixelRatio();
+    this.canvas.width = this.sil.width = Math.round(w * k);
+    this.canvas.height = this.sil.height = Math.round(h * k);
     this.cam.aspect = w / h;
     this.cam.updateProjectionMatrix();
     if (this.obj) this.frame();
@@ -109,8 +107,9 @@ export class SouvenirView {
     this.cam.lookAt(0, s.y * 0.45, 0);
     this.cam.near = d / 30; this.cam.far = d * 5;
     this.cam.updateProjectionMatrix();
-    this.shadow.scale.set(Math.max(s.x, s.z) * 1.5, Math.max(s.x, s.z) * 1.5, 1);
-    this.shadow.position.set(0, 0.002, 0);
+    // where the contact shadow goes on screen: under the object's foot, as wide as it
+    const p0 = new THREE.Vector3(0, 0, 0).project(this.cam), p1 = new THREE.Vector3(Math.max(s.x, s.z) * 0.6, 0, 0).project(this.cam);
+    this.foot = { x: (p0.x * 0.5 + 0.5), y: (-p0.y * 0.5 + 0.5), w: Math.abs(p1.x - p0.x) * 0.5 };
   }
 
   private loop = (ms: number) => {
@@ -119,8 +118,33 @@ export class SouvenirView {
     this.last = ms;
     if (!this.drag) { this.vel += (0.45 - this.vel) * (1 - Math.exp(-dt * 1.5)); this.spin += this.vel * dt; }
     this.pivot.rotation.y = this.spin;
-    if (this.canvas.isConnected) { this.resize(); this.r.render(this.scene, this.cam); }
+    if (this.canvas.isConnected) { this.resize(); this.r.render(this.scene, this.cam); this.compose(); }
   };
+
+  /** the shadow, the ink outline (the silhouette spread round in a ring) and the picture, onto the visible canvas */
+  private compose() {
+    const g = this.out, W = this.canvas.width, H = this.canvas.height;
+    if (!g || !W || !H) return;
+    const k = this.r.getPixelRatio();
+    g.clearRect(0, 0, W, H);
+    if (!this.obj) return;
+    const f = this.foot, sx = f.x * W, sy = f.y * H, rw = Math.max(4, f.w * W * 1.25);
+    g.save();
+    g.translate(sx, sy); g.scale(1, 0.26);
+    const sh = g.createRadialGradient(0, 0, 0, 0, 0, rw);
+    sh.addColorStop(0, 'rgba(8,4,2,0.6)'); sh.addColorStop(0.6, 'rgba(8,4,2,0.25)'); sh.addColorStop(1, 'rgba(8,4,2,0)');
+    g.fillStyle = sh; g.beginPath(); g.arc(0, 0, rw, 0, Math.PI * 2); g.fill();
+    g.restore();
+    const s = this.sil.getContext('2d');
+    if (s) {
+      s.globalCompositeOperation = 'copy'; s.drawImage(this.gl, 0, 0);
+      s.globalCompositeOperation = 'source-in'; s.fillStyle = '#' + INK_HEX.toString(16).padStart(6, '0'); s.fillRect(0, 0, W, H);
+      s.globalCompositeOperation = 'source-over';
+      const w = 1.4 * k;
+      for (let i = 0; i < 12; i++) { const a = (i / 12) * Math.PI * 2; g.drawImage(this.sil, Math.cos(a) * w, Math.sin(a) * w); }
+    }
+    g.drawImage(this.gl, 0, 0);
+  }
 
   dispose() {
     cancelAnimationFrame(this.raf);

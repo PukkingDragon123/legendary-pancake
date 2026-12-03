@@ -145,10 +145,14 @@ export class GlobeStage implements Stage {
   private tileMix = 0;
   private outlineA = 0;
 
-  // Pip, circling the planet in the space view
+  // the owl, circling the planet in the space view
   private owl: OwlActor | null = null;
   private owlPivot = new THREE.Group();
+  private owlScene = new THREE.Scene();
   private owlA = 0;
+  private owlM = new THREE.Matrix4();
+  private owlQ = new THREE.Quaternion();
+  private owlSnap = true;
 
   constructor(private renderer: THREE.WebGLRenderer, quality: 'high' | 'low' = 'high') {
     this.samples = quality === 'high' ? 4 : 0;
@@ -218,8 +222,10 @@ export class GlobeStage implements Stage {
     this.routeMat.color.setRGB(2.2, 1.6, 0.8);
     this.glowMat = new THREE.ShaderMaterial({ vertexShader: S.glowVS, fragmentShader: S.glowFS, uniforms: { uPx: { value: 1 }, uCam: { value: new THREE.Vector3() } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
 
-    // light for Pip (the planet itself is lit in its shaders)
-    this.world.add(this.sunLight, new THREE.HemisphereLight(0xbfd2ff, 0x1a2236, 1.1), this.owlPivot);
+    // light for the owl (the planet itself is lit in its shaders). [globe26] The owl has a scene of its own, drawn after
+    // the planet into the same target (so the planet still hides it), because the atmosphere's additive limb glow
+    // ignores depth and used to wash over it, leaving it ghostly whenever it crossed the planet.
+    this.owlScene.add(this.sunLight, new THREE.HemisphereLight(0xbfd2ff, 0x1a2236, 1.1), this.owlPivot);
 
     this.load(sky);
   }
@@ -498,7 +504,7 @@ export class GlobeStage implements Stage {
     this.world.add(this.route);
   }
 
-  /** Let Pip circle the planet in the space view (null: no owl). */
+  /** Let the owl circle the planet in the space view (null: no owl). */
   setOwl(look: OwlLook | null) {
     if (this.owl) { this.owlPivot.remove(this.owl.node); this.owl = null; }
     if (!look) return;
@@ -509,6 +515,7 @@ export class GlobeStage implements Stage {
       o.node.traverse((n) => { n.castShadow = false; n.receiveShadow = false; });
       this.owlPivot.add(o.node);
       this.owl = o;
+      this.owlSnap = true;
     } catch (e) { console.warn('globe owl', e); }
   }
 
@@ -640,24 +647,40 @@ export class GlobeStage implements Stage {
       s.needsUpdate = true;
     }
 
-    // ---- Pip, circling in space
+    // ---- the owl, circling in space. [globe26] The model faces +Z (as everywhere in the game: yaw = atan2(vx, vz)), so
+    // its +Z is aimed along the path (Matrix4.lookAt from the next point back to this one) with no half-turn after it:
+    // the old `rotateY(PI)` after Object3D.lookAt turned it round to fly tail first. It banks into the turn (its up
+    // leans towards the centre of the orbit, by how sharply the path bends there), the turn is eased through a
+    // quaternion slerp so nothing snaps when the camera swings, and it flaps in bouts with long glides between them.
     if (this.owl) {
       const vis = 1 - this.closeness;
       this.owl.node.visible = vis > 0.05;
       if (this.owl.node.visible) {
-        this.owlA += dt * 0.22;
+        const w = 0.22;
+        this.owlA += dt * w;
         const a = this.owlA, R = 1.2;
         const camDir = this.cam.position.clone().normalize();
         const side = new THREE.Vector3(0, 1, 0).cross(camDir).normalize();
         const up = camDir.clone().cross(side);
-        const ring = (q: number) => side.clone().multiplyScalar(Math.cos(q) * R).addScaledVector(camDir, Math.sin(q) * R * 0.55).addScaledVector(up, Math.sin(q) * 0.42 + 0.35);
-        const pos = ring(a), ahead = ring(a + 0.05);
+        const ring = (q: number, out = new THREE.Vector3()) => out.copy(side).multiplyScalar(Math.cos(q) * R).addScaledVector(camDir, Math.sin(q) * R * 0.55).addScaledVector(up, Math.sin(q) * 0.42 + 0.35);
+        const pos = ring(a), ahead = ring(a + 0.04), behind = ring(a - 0.04);
+        const fwd = ahead.clone().sub(behind).normalize();
+        // the bend of the path (towards the centre of the turn), in the plane across the direction of travel
+        const bend = ahead.clone().add(behind).addScaledVector(pos, -2);
+        bend.addScaledVector(fwd, -bend.dot(fwd));
+        const lift = up.clone().addScaledVector(fwd, -up.dot(fwd)).normalize();
+        const bank = THREE.MathUtils.clamp(bend.length() / 0.0012 * 0.3, 0.12, 0.5);
+        const banked = bend.lengthSq() > 1e-12 ? lift.clone().multiplyScalar(Math.cos(bank)).addScaledVector(bend.normalize(), Math.sin(bank)).normalize() : lift;
         const o = this.owl.node;
         o.position.copy(pos);
-        o.lookAt(ahead);
-        o.rotateY(Math.PI);
-        o.rotateZ(-0.3);
+        this.owlM.lookAt(ahead, pos, banked); // +Z from pos towards ahead, +Y as near the banked up as it can be
+        this.owlQ.setFromRotationMatrix(this.owlM);
+        if (this.owlSnap) { o.quaternion.copy(this.owlQ); this.owlSnap = false; } else o.quaternion.slerp(this.owlQ, 1 - Math.exp(-dt * 6));
         o.scale.setScalar(0.06 * Math.max(0.05, vis));
+        // a bout of wingbeats, then a long glide on spread wings
+        const bout = (this.time * 0.16) % 1;
+        const beat = bout < 0.38 ? 1 : 0.12;
+        this.owl.wingbeat += (beat - this.owl.wingbeat) * (1 - Math.exp(-dt * 3));
         this.owl.dark = 0.2;
         this.owl.update(dt);
       }
@@ -692,6 +715,7 @@ export class GlobeStage implements Stage {
     r.setClearColor(0x000000, 1);
     r.clear();
     r.render(this.world, this.cam);
+    if (this.owl?.node.visible) { r.autoClear = false; r.render(this.owlScene, this.cam); r.autoClear = true; }
     // bloom: bright pass at half size, a mip chain down, then back up adding each level
     const B = this.bloom;
     const set = (m: THREE.ShaderMaterial, src: THREE.WebGLRenderTarget) => { m.uniforms.tSrc.value = src.texture; m.uniforms.uTexel.value.set(1 / src.width, 1 / src.height); };
