@@ -1,40 +1,49 @@
 // The Sleep button's screen: bedtime as one journey.
-//   1. Pip's own room in his real house (world/bedside.ts): he hops onto the bed the player placed there, and the
-//      controls (tonight's times, sleep tracking, sounds, the alarm) sit beside him in a walnut cabinet of parchment cards.
-//   2. "I'm going to bed": a little oak box appears at his side; Pip puts the phone to bed in it and padlocks it,
-//      turning the key with his beak (the night lock is real: it holds until the alarm).
-//   3. He packs: a spin, a puff, and his trail backpack is on.
+//   1. Your owl's bedroom, one full 3D scene (world/bedtime/room.ts): your owl sits up in bed by the window, the real
+//      Hollow outside the glass, a candle and a steaming cup on the bedside table beside the aqua alarm clock. Over it
+//      lies the bedtime ritual on paper and walnut: tonight's ticket, the wind-down index card (personalised from the
+//      interview), three cards on falling asleep earlier, the tray of sounds and the alarm, and the microphone note.
+//      The room answers the ritual (the lamp goes low when the lights are dimmed) and its things are shortcuts: the
+//      clock opens the Clock, the phone puts itself to bed, the record player finds the sounds, the lamp dims.
+//   2. Hold to sleep: the lamp's acorn chain is pulled, the lamp clicks off (the candle and the moon are left); an oak
+//      box appears and your phone goes to bed in it, padlocked (the night lock is real: it holds until the alarm).
+//   3. Your owl packs: a spin, a puff, and the trail backpack is on.
 //   4. The real Earth comes up: choose tonight's place (ui/globepick.tsx).
-//   5. The flight (world/nightflight.ts): Pip circles high over the real Hollow at night, heading while you breathe for five
-//      minutes. He rises on each in-breath and glides on each out-breath; a quiet question to think about drifts in now
-//      and then; the time to arrival counts down. When he lands, the night begins (microphone, alarm, sounds).
+//   5. The flight (world/nightflight.ts): your owl circles high over the real Hollow at night while you breathe for
+//      five minutes; a quiet question to think about drifts in now and then. When it lands, the night begins.
+// Without WebGL the same ritual sits on a night-blue backdrop.
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sound } from '../audio/sound.ts';
 import { BreathSession, PATTERN, type Phase } from '../breathe/session.ts';
 import { AREA } from '../game/catalog.ts';
 import { blockStatus, demoTonight, setPhoneLock, setRoutine, startNight, syncReminders, tonight } from '../game/night.ts';
-import { DAY_NAME, setNight, toMin } from '../game/routine.ts';
-import { dayKey, edit, save } from '../game/store.ts';
-import { Bedside } from '../world/bedside.ts';
+import { DAY_NAME, setNight, toHHMM, toMin } from '../game/routine.ts';
+import { dayKey, edit, save, type Profile } from '../game/store.ts';
+import { Bedroom, type Free, type Hot } from '../world/bedtime/room.ts';
 import { startNightFlight, type NightFlight } from '../world/nightflight.ts';
 import type { OwlLook } from '../owl/model.ts';
+import { BreathePicker } from './breathe.tsx';
 import { transition } from './chrome/transition.ts';
 import { Px } from './icons.tsx';
 import { fmtDur, fmtHM, haptic, Tags, tap, toast, Toggle } from './kit.tsx';
+import { PhoneLockSheet } from './phone/phone.tsx';
+import { GOLD, Real, box, cached, deviceK, enamel, matte, metal, polygon, tubeX, wood } from './real/paint.ts';
 import { ALARMS, SOUNDSCAPES, SoundTiles } from './sleep.tsx';
+import { HoldButton, injectSleepFrames, Paper, PencilTick, sparkleAt } from './sleepkit.tsx';
 import { bubble, panel, sceneRef } from './state.ts';
 import { fxMoment } from './fx/moment.ts';
 import './sleepflow.css';
 import { GlobePick } from './globepick.tsx';
 
 type Step = 'room' | 'lock' | 'pack' | 'globe' | 'flight' | 'arrive';
-type Pane = 'tonight' | 'mic' | 'sound' | 'alarm';
 
 const FLIGHT_MIN = 5;
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
-const toHHMM = (m: number) => { m = ((m % 1440) + 1440) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
 const isWide = () => innerWidth >= 900 && innerWidth / innerHeight > 1.1;
 const tripLook = (l: OwlLook): OwlLook => ({ ...l, outfit: { ...(l.outfit ?? {}), back: 'backpack' } });
+/** where the ritual lies over the room: a column on the right on wide screens, the lower part on phones (sleepflow.css matches) */
+const colW = () => Math.min(500, innerWidth * 0.42);
+const TRAY_TOP = 0.46;
 
 /** quiet questions for the flight: one at a time, to think about, not to answer */
 const REFLECT: { q: string; sub: string }[] = [
@@ -48,64 +57,164 @@ const REFLECT: { q: string; sub: string }[] = [
   { q: 'What did you learn today?', sub: 'About the world, or about yourself.' },
 ];
 
+/** The part of the screen the camera has for the room, around the ritual. */
+function freeFor(mode: 'room' | 'film', wide: boolean): Free {
+  if (mode === 'film') return { x0: 0, y0: 0.1, x1: 1, y1: 0.74 };
+  return wide ? { x0: 0, y0: 0.1, x1: 1 - (colW() + 12) / innerWidth, y1: 0.97 } : { x0: 0, y0: 0.115, x1: 1, y1: TRAY_TOP - 0.005 };
+}
+
+// ------------------------------------------------------------------ the wind-down, personalised
+
+type StepId = 'breathe' | 'phone' | 'coffee' | 'lights' | 'jot' | 'read' | 'cool';
+interface RitualStep { id: StepId; title: string; sub: string; sprite: string }
+const has = (list: string[], ...words: string[]) => list.some((g) => words.some((w) => g.toLowerCase().includes(w)));
+
+/** a time in big digits with a small AM/PM, so two fit side by side */
+const hm2 = (t: string) => { const [a, b] = t.split(/\s+/); return <><span>{a}</span>{b ? <small class="ampm">{b}</small> : null}</>; };
+/** a breathing rhythm such as (4-7-8) never splits across lines at its hyphens */
+const keepRhythm = (t: string) => t.split(/(\S*\d-\d\S*)/).map((x, i) => (i % 2 ? <span style="white-space:nowrap">{x}</span> : x));
+
+export function windDownSteps(p: Profile): RitualStep[] {
+  const slow = p.latency === 'slow' || p.latency === 'long';
+  const out: RitualStep[] = [
+    { id: 'breathe', title: slow ? 'Breathe with your owl (4-7-8)' : 'A few slow breaths with your owl', sub: slow ? 'Long, slow exhales tell your body it is safe to rest' : 'Three minutes, in the moonlit clearing', sprite: 'lantern' },
+  ];
+  if (p.phone !== 'never') out.push({ id: 'phone', title: 'Put the phone to bed', sub: p.phone === 'nightly' ? 'Face-down, out of reach. Your owl keeps watch.' : 'Face-down on the nightstand', sprite: 'phone_off' });
+  if (p.caffeine === 'late') out.push({ id: 'coffee', title: 'No more coffee today', sub: 'Caffeine lingers for hours. Chamomile instead?', sprite: 'hourglass' });
+  out.push({ id: 'lights', title: 'Dim the lights', sub: 'Low, warm light for the last hour', sprite: 'candle' });
+  if (has(p.goals, 'stress', 'calm', 'worry', 'mind', 'anx') || has(p.relax, 'journal', 'writ')) out.push({ id: 'jot', title: "Jot down tomorrow's to-do", sub: 'Out of your head, onto paper', sprite: 'pen' });
+  if (has(p.relax, 'read', 'book')) out.push({ id: 'read', title: 'Read a few pages', sub: 'Paper, not a screen', sprite: 'book' });
+  if (out.length < 4) out.push({ id: 'cool', title: 'Cool, dark, quiet room', sub: 'About 18°C (65°F) is just right', sprite: 'wind' });
+  return out.slice(0, 5);
+}
+
+interface Tip { id: string; title: string; body: string; sprite: string }
+const TIPS: Record<string, Tip> = {
+  wake: { id: 'wake', title: 'Same wake time, every day', body: 'Your body clock sets itself by when you get up. Keep it within an hour, weekends too.', sprite: 'alarm' },
+  light: { id: 'light', title: 'Morning light', body: 'Ten minutes of daylight soon after waking makes you sleepy earlier in the evening.', sprite: 'sun' },
+  winddown: { id: 'winddown', title: 'A wind-down hour', body: 'Dim lamps, slow tasks, no work. Give your brain a runway to land on.', sprite: 'candle' },
+  cool: { id: 'cool', title: 'Cool, dark and quiet', body: 'A cool room, blackout curtains and soft sounds help you drop off sooner.', sprite: 'wind' },
+  caffeine: { id: 'caffeine', title: 'Caffeine curfew', body: 'Stop coffee, tea and cola about 8 hours before bed. It stays with you longer than you think.', sprite: 'hourglass' },
+  screens: { id: 'screens', title: 'Screens out of bed', body: 'Scrolling keeps your mind busy. Charge the phone across the room.', sprite: 'phone_off' },
+  shift: { id: 'shift', title: 'Move bedtime in small steps', body: 'Go to bed 15 minutes earlier every few nights instead of all at once.', sprite: 'clock' },
+  getup: { id: 'getup', title: "Can't drop off? Get up", body: 'After about 20 minutes awake, do something calm in dim light, then try again.', sprite: 'lantern' },
+  move: { id: 'move', title: 'Move in the daytime', body: 'Exercise deepens sleep. Finish hard workouts a few hours before bed.', sprite: 'bolt' },
+};
+export function tipsFor(p: Profile): Tip[] {
+  const order: string[] = [];
+  if (p.chronotype === 'owl') order.push('light', 'shift');
+  if (p.caffeine === 'late') order.push('caffeine');
+  if (p.phone === 'nightly') order.push('screens');
+  if (p.latency === 'long' || p.latency === 'slow') order.push('getup');
+  order.push('wake', 'light', 'winddown', 'cool', 'move');
+  return [...new Set(order)].slice(0, 3).map((k) => TIPS[k]);
+}
+
+const ritualKey = () => 'hoot-hollow:ritual:' + dayKey(Date.now() - 5 * 3600_000);
+const loadDone = (): StepId[] => { try { return JSON.parse(localStorage.getItem(ritualKey()) ?? '[]'); } catch { return []; } };
+const saveDone = (d: StepId[]) => { try { localStorage.setItem(ritualKey(), JSON.stringify(d)); } catch { /* storage blocked */ } };
 
 // ------------------------------------------------------------------ the screen
 
 export function SleepScreen() {
+  injectSleepFrames();
   const sc = sceneRef.current;
   const s = save.value, sp = s.sleep, h12 = s.settings.hour12;
   const plan = tonight();
   const area = AREA[s.area];
+  const steps = useMemo(() => windDownSteps(s.profile), [s.profile]);
+  const tips = useMemo(() => tipsFor(s.profile), [s.profile]);
+  const [done, setDone] = useState<StepId[]>(loadDone);
+  const [tipAt, setTipAt] = useState(0);
+  const [flip, setFlip] = useState(-1);
+  const [picker, setPicker] = useState(false);
+  const [lock, setLock] = useState(false);
   const [step, setStep] = useState<Step>('room');
-  const [pane, setPane] = useState<Pane>('tonight');
   const [cap, setCap] = useState<{ text: string; sub?: string; id: number } | null>(null);
   const [wide, setWide] = useState(isWide());
   const [ready, setReady] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [flat, setFlat] = useState(!sc);
   /** the bedroom is rebuilt when we come back to it (a stage is disposed when another one takes the screen) */
   const [roomKey, setRoomKey] = useState(0);
-  const room = useRef<Bedside | null>(null);
+  const room = useRef<Bedroom | null>(null);
+  const tray = useRef<HTMLDivElement>(null);
   const stepRef = useRef<Step>('room');
   stepRef.current = step;
-
-  const set = (f: (x: typeof sp) => void) => { edit((x) => f(x.sleep)); syncReminders(); };
   const caption = (text: string, sub?: string) => setCap({ text, sub, id: Date.now() });
+  const alarmMin = sp.alarmOn && plan.on ? toMin(plan.wake) : null;
+  const isDone = (id: StepId) => done.includes(id);
+  const dim = isDone('lights');
 
-  // Pip's speech bubbles belong to the world: none over the bedroom
+  // your owl's speech bubbles belong to the world: none over the bedroom
   useEffect(() => { bubble.value = null; return bubble.subscribe((b) => { if (b) bubble.value = null; }); }, []);
   useEffect(() => { const f = () => setWide(isWide()); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  // a breathing session finished today ticks the breathing step
+  useEffect(() => { if (s.breath.lastDay === dayKey() && !done.includes('breathe') && steps.some((x) => x.id === 'breathe')) { const d = [...done, 'breathe' as StepId]; setDone(d); saveDone(d); } }, []);
 
-  // ---- Pip's own room, in his real house: he hops onto his bed and the controls sit beside him
+  const toggle = (id: StepId, el?: Element | null) => {
+    const on = !isDone(id);
+    const d = on ? [...done, id] : done.filter((x) => x !== id);
+    setDone(d); saveDone(d);
+    if (on) {
+      sound.play('pencil', { volume: 0.55 });
+      setTimeout(() => sound.play('sparkle', { volume: 0.3 }), 220);
+      sparkleAt(el ?? null, 7);
+      if (d.length === steps.length) setTimeout(() => { sound.play('reward_quest', { volume: 0.4 }); toast('Wind-down complete. Your owl is proud of you!', undefined, 2600); }, 500);
+    } else sound.play('paper_flip', { volume: 0.3 });
+  };
+  const stepEl = (id: StepId) => document.querySelector(`.sf-index li[data-id="${id}"] .box`);
+  const openClock = () => { tap('ui_open', 0.5); panel.value = 'clock'; };
+  const set = (f: (x: typeof sp) => void) => { edit((x) => f(x.sleep)); syncReminders(); };
+  const startBreath = () => { tap('ui_open', 0.5); setPicker(true); };
+  const putPhoneToBed = () => { if (isDone('phone')) toggle('phone', stepEl('phone')); else { tap('ui_open', 0.5); setLock(true); } };
+  const smart = sp.smartMin && sp.alarmOn && plan.on ? fmtHM(toHHMM(toMin(plan.wake) - sp.smartMin), h12) : '';
+
+  // ---- the bedroom, a stage of its own; the window looks out on the live world. Its things are shortcuts into the ritual.
+  const onHot = useRef<(h: Hot) => void>(() => {});
+  onHot.current = (h) => {
+    if (busy || stepRef.current !== 'room' || lock || picker) return;
+    if (h === 'clock') openClock();
+    else if (h === 'phone') { if (s.profile.phone !== 'never') putPhoneToBed(); }
+    else if (h === 'sound') { tap('ui_tap', 0.4); tray.current?.scrollIntoView({ behavior: 'smooth', block: 'center' }); }
+    else if (h === 'lamp') { tap('ui_toggle', 0.4); room.current?.nudgeChain(); if (steps.some((x) => x.id === 'lights')) toggle('lights', stepEl('lights')); }
+  };
   useEffect(() => {
-    if (!sc) { setReady(true); return undefined; }
-    sc.setStage(null);
+    if (!sc) { setFlat(true); setReady(true); return undefined; }
+    let st: Bedroom | null = null;
+    try {
+      st = new Bedroom(sc, { look: save.value.look, drink: save.value.profile.caffeine === 'late' ? 'coffee' : 'tea', wakeMin: alarmMin, sound: sp.soundscape, hour12: h12 });
+    } catch (e) { console.warn('bedroom failed', e); setFlat(true); setReady(true); return undefined; }
+    const bed = st;
     sc.post.enabled = true;
-    if (sc.view !== 'home') sc.setView('home');
-    sc.setOutside(false);
-    let bs: Bedside | null = null;
-    try { bs = new Bedside(sc); } catch (e) { console.warn('bedside failed', e); }
-    room.current = bs;
-    bs?.frame('room');
-    void (bs ? bs.goToBed() : Promise.resolve()).then(() => setReady(true));
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && stepRef.current === 'room') close(); };
-    addEventListener('keydown', onKey);
-    if (import.meta.env.DEV) (window as unknown as { hhBed: unknown }).hhBed = { side: bs, bed: () => goToBed(), step: (x: Step) => setStep(x) };
+    sc.setStage(bed);
+    room.current = bed;
+    setFlat(false);
+    bed.onTap = (h) => onHot.current(h);
+    bed.setTracking(sp.mic);
+    bed.setDim(dim);
+    bed.go('room', freeFor('room', isWide()));
+    let alive = true;
+    void bed.ready.then(() => { if (alive) setReady(true); });
+    if (import.meta.env.DEV) (window as unknown as { hhBed: unknown }).hhBed = { room: bed, bed: () => goToBed(), step: (x: Step) => setStep(x) };
     return () => {
-      removeEventListener('keydown', onKey);
-      bs?.dispose();
+      alive = false;
+      if (sc.stage === bed) sc.setStage(null); else bed.dispose();
       room.current = null;
-      sc.shiftX = 0;
-      if (sc.owlPlace === 'bed' && stepRef.current === 'room') { sc.owl.pose = 'stand'; sc.moveOwl('inside'); }
     };
   }, [roomKey]);
-
-  // ---- frame Pip in the part of the screen the controls leave free
   useEffect(() => {
-    if (!sc) return;
-    if (step !== 'room') { sc.shiftX = 0; sc.shift = 0; }
-    else if (wide) { sc.shiftX = Math.min(420, innerWidth * 0.34) / innerWidth; sc.shift = 0; }
-    else { sc.shiftX = 0; sc.shift = 0.42; }
-  }, [wide, step, ready]);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && stepRef.current === 'room' && !lock && !picker) close(); };
+    addEventListener('keydown', onKey);
+    return () => removeEventListener('keydown', onKey);
+  }, [lock, picker, busy]);
+
+  // ---- the room follows the ritual and the plan
+  useEffect(() => { room.current?.setTimes(alarmMin); }, [alarmMin, ready]);
+  useEffect(() => { room.current?.setSound(sp.soundscape); }, [sp.soundscape, ready]);
+  useEffect(() => { room.current?.setTracking(sp.mic); }, [sp.mic, ready]);
+  useEffect(() => { if (step === 'room') room.current?.setDim(dim); }, [dim, ready, step]);
+  useEffect(() => { if (step === 'room') room.current?.go('room', freeFor('room', wide)); }, [wide, step, roomKey]);
 
   function close() {
     if (busy) return;
@@ -113,27 +222,29 @@ export function SleepScreen() {
     panel.value = null;
   }
 
-  // ---- 2..4: lock, pack, globe
+  // ---- 2..4: lights out, the lock, packing, the globe
   async function goToBed() {
-    const bs = room.current;
+    const bed = room.current;
     if (busy) return;
     setBusy(true);
     sound.unlock();
     haptic(14);
     sound.play('bowl', { volume: 0.4 });
-    if (!sc || !bs) { await startTheNight(); return; }
+    if (!sc || !bed) { await startTheNight(); return; }
     fxMoment('bedtime');
     setStep('lock');
-    await wait(80);
+    bed.setFree(freeFor('film', wide));
+    caption('Lights out…', 'Your owl pulls the little acorn chain.');
+    await bed.pullLamp();
     caption('Your owl tucks your phone into bed…', 'No more scrolling tonight.');
-    await bs.playLock();
+    await bed.playLock();
     lockedRef.current = true;
     const wakeTxt = plan.on ? fmtHM(plan.wake, h12) : 'morning';
     caption(`Locked until ${wakeTxt}.`, blockStatus.value ? 'The bedtime blocker is on guard too.' : 'Your owl keeps the key.');
     await wait(1500);
     setStep('pack');
     caption('Packing for the trip…', 'Snacks, a map, and one emergency acorn.');
-    await bs.playPack(tripLook(save.value.look));
+    await bed.playPack(tripLook(save.value.look));
     caption('Where shall we fly tonight?');
     await wait(900);
     await transition('clouds', () => { setStep('globe'); setCap(null); });
@@ -161,19 +272,10 @@ export function SleepScreen() {
   if (step === 'globe') return <GlobePick onBack={() => { void transition('clouds', () => { setReady(false); setStep('room'); setBusy(false); setCap(null); setRoomKey((k) => k + 1); }); }} onGo={onIntoFlight} />;
   if (step === 'flight' || step === 'arrive') return <Flight onArrive={() => { void startTheNight(); }} arriving={step === 'arrive'} />;
 
-  const wakeHM = plan.on ? fmtHM(plan.wake, h12) : 'Sleep in';
-  const smart = sp.smartMin && sp.alarmOn && plan.on ? fmtHM(toHHMM(toMin(plan.wake) - sp.smartMin), h12) : '';
-  const soundName = SOUNDSCAPES.find((o) => o.v === sp.soundscape)?.label ?? 'Silence';
-  const panes: { id: Pane; icon: string; title: string; value: string }[] = [
-    { id: 'tonight', icon: 'moon', title: 'Tonight', value: `${fmtHM(plan.bed, h12)} – ${wakeHM}` },
-    { id: 'mic', icon: 'mic', title: 'Sleep tracking', value: sp.mic ? 'Listening' : 'Off' },
-    { id: 'sound', icon: 'music', title: 'Sounds', value: soundName },
-    { id: 'alarm', icon: 'bell', title: 'Alarm', value: sp.alarmOn && plan.on ? wakeHM : 'Off' },
-  ];
   const inRoom = step === 'room';
-
   return (
-    <div class={'bd' + (inRoom ? '' : ' cine') + (ready ? ' ready' : '')} role="dialog" aria-label="Bedtime">
+    <div class={'bd bd-3d sf' + (inRoom ? '' : ' cine') + (ready ? ' ready' : '') + (flat ? ' flat' : '') + (wide ? ' wide' : '')} role="dialog" aria-label="Bedtime">
+      <div class="bd-veil" aria-hidden="true"><i /></div>
       {inRoom && <>
         <header class="bd-top">
           <button class="bd-back" aria-label="Back to the hollow" onClick={close}><Px name="arrow_left" size={30} /></button>
@@ -183,66 +285,118 @@ export function SleepScreen() {
           </div>
         </header>
 
-        <aside class={'bd-panel hh-wood-dark' + (wide ? ' bd-side' : ' bd-sheet')}>
-          {!wide && <nav class="bd-tabs" role="tablist">
-            {panes.map((p) => <button role="tab" aria-selected={pane === p.id} class={'bd-tabbtn' + (pane === p.id ? ' sel' : '')} onClick={() => { tap('ui_tab', 0.4); setPane(p.id); }}><Px name={p.icon} size={30} /><span>{p.title}</span></button>)}
-          </nav>}
-          <div class="bd-body">
-            {(wide || pane === 'tonight') && <section class={'bd-sec' + (pane === 'tonight' ? ' sel' : '')} onClick={() => wide && setPane('tonight')}>
-              {wide && <h2><Px name="moon" size={30} />Tonight</h2>}
-              <button class="bd-times" onClick={() => { tap('ui_open', 0.5); panel.value = 'clock'; }} aria-label="Tonight's times: tap to adjust on the Clock">
-                <div><small>Bed</small><b class="num">{fmtHM(plan.bed, h12)}</b></div>
-                <span class="bd-arc"><i /><em>{fmtDur(plan.min * 60_000)}</em></span>
-                <div><small>Wake</small><b class="num">{wakeHM}</b></div>
+        <section class="sf-panel" aria-label="Tonight's ritual">
+          <div class="sf-edge" aria-hidden="true" />
+          <div class="sf-scroll">
+            <div class="sf-grid">
+              {/* tonight's plan, a ticket */}
+              <button class="sf-ticket" onClick={openClock} aria-label="Tonight's plan: tap to adjust on the Clock">
+                <Paper kind="postcard" opts={{ edge: 0.3, edgeW: 6 }} class="tk-body">
+                  <div class="tk-head"><span class="tk-kicker">Tonight · {DAY_NAME[plan.day]}</span><span class="tk-stamp">{plan.on ? 'PLANNED' : 'FREE NIGHT'}</span></div>
+                  <div class="tk-times">
+                    <div><small>Bed</small><b>{hm2(fmtHM(plan.bed, h12))}</b></div>
+                    <span class="tk-arrow"><Px name="zzz" size={30} /></span>
+                    <div><small>Wake</small><b class="wake">{plan.on ? hm2(fmtHM(plan.wake, h12)) : 'sleep in'}</b></div>
+                  </div>
+                  <p class="tk-line">{fmtDur(plan.min * 60_000)} of sleep{smart ? <> · smart wake from {smart}</> : null}</p>
+                  <p class="tk-line area"><Px name="map" size={30} />Your owl explores <b>{area?.name ?? 'the woods'}</b></p>
+                  <span class="tk-hint">Tap to adjust</span>
+                </Paper>
+                <span class="tk-stub"><Px name="owl" size={30} /></span>
               </button>
-              <p class="bd-line"><Px name="map" size={30} /><span>Your owl flies to <b>{area?.name ?? 'the woods'}</b>{smart ? <><br />Smart wake from {smart}</> : null}</span></p>
-              {!plan.on && <button class="bd-link" onClick={() => { tap('stamp', 0.5); setRoutine(setNight(s.routine, plan.day, { on: true })); }}>Set an alarm for tonight</button>}
-            </section>}
+              {!plan.on && <button class="sf-plan-it hh-btn-cream" onClick={() => { tap('stamp', 0.5); setRoutine(setNight(s.routine, plan.day, { on: true })); }}>Set an alarm for tonight</button>}
 
-            {(wide || pane === 'mic') && <section class={'bd-sec' + (pane === 'mic' ? ' sel' : '')} onClick={() => wide && pane !== 'mic' && setPane('mic')}>
-              <div class="bd-row">
-                {wide && <h2 class="grow"><Px name="mic" size={30} />Sleep tracking</h2>}
-                {!wide && <b class="grow">Your owl listens while you sleep</b>}
-                <Toggle on={sp.mic} onChange={(v) => { set((x) => { x.mic = v; }); sound.play(v ? 'ui_toggle' : 'ui_back', { volume: 0.4 }); }} label="Sleep tracking" />
+              {/* the wind-down card */}
+              <div class="sf-cards">
+                <span class="sf-under u1" /><span class="sf-under u2" />
+                <Paper kind="notebook" opts={{ rules: 8, ruleTop: 18, margin: 14, edge: 0.15 }} class="sf-index">
+                  <h3>Wind-down</h3>
+                  <ul>
+                    {steps.map((st) => (
+                      <li class={isDone(st.id) ? 'done' : ''} data-id={st.id} key={st.id}>
+                        <button class="sf-step" onClick={(e) => { if (st.id === 'breathe' && !isDone('breathe')) { startBreath(); return; } if (st.id === 'phone') { putPhoneToBed(); return; } toggle(st.id, (e.currentTarget as Element).querySelector('.box')); }}>
+                          <span class="box"><PencilTick on={isDone(st.id)} /></span>
+                          <span class="txt"><b>{keepRhythm(st.title)}</b><small>{st.sub}</small></span>
+                          <Px name={st.sprite} size={30} />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                  <p class="sf-count">{done.filter((d) => steps.some((x) => x.id === d)).length} of {steps.length} done</p>
+                </Paper>
+                <img class="sf-pencil" src={pencilURL()} alt="" />
               </div>
-              <p class="bd-note">{import.meta.env.MODE === 'artifact' ? 'Here the night is tracked by time; the microphone works in the full app.' : sp.mic ? 'Snores, sleep talk and tossing, analysed on this device. Nothing is uploaded.' : 'Off: the night is tracked by time only.'}</p>
-            </section>}
 
-            {(wide || pane === 'sound') && <section class={'bd-sec' + (pane === 'sound' ? ' sel' : '')} onClick={() => wide && pane !== 'sound' && setPane('sound')}>
-              {wide && <h2><Px name="music" size={30} />Falling-asleep sounds</h2>}
-              <SoundTiles cols={4} value={sp.soundscape} options={SOUNDSCAPES} onPick={(v) => set((x) => { x.soundscape = v; })} preview={(v) => { if (v === 'none') return 0; sound.preview(v, 5); return 5000; }} />
-              {sp.soundscape !== 'none' && <div class="bd-row bd-seg"><span class="grow">Fade out</span>
-                <Tags value={sp.soundscapeMin} onChange={(v) => set((x) => { x.soundscapeMin = v; })} options={[{ v: 15, label: '15m' }, { v: 30, label: '30m' }, { v: 60, label: '1h' }, { v: 0, label: 'All night' }]} />
-              </div>}
-            </section>}
-
-            {(wide || pane === 'alarm') && <section class={'bd-sec' + (pane === 'alarm' ? ' sel' : '')} onClick={() => wide && pane !== 'alarm' && setPane('alarm')}>
-              <div class="bd-row">
-                {wide ? <h2 class="grow"><Px name="bell" size={30} />Alarm</h2> : <b class="grow">Wake me at {wakeHM}</b>}
-                <Toggle on={sp.alarmOn} onChange={(v) => set((x) => { x.alarmOn = v; })} label="Alarm" />
-              </div>
-              {sp.alarmOn && <>
-                <SoundTiles cols={4} value={sp.alarmSound} options={ALARMS} onPick={(v) => set((x) => { x.alarmSound = v; })} preview={(v) => { sound.preview(v, 4, 'alarm'); return 4000; }} />
-                <div class="bd-row bd-seg"><span class="grow">Smart wake</span>
-                  <Tags value={sp.smartMin} onChange={(v) => set((x) => { x.smartMin = v; })} options={[{ v: 0, label: 'Exact' }, { v: 10, label: '10m' }, { v: 20, label: '20m' }, { v: 30, label: '30m' }]} />
+              {/* three cards: how to fall asleep earlier */}
+              <div class="sf-tips" onClick={() => { tap('paper_flip', 0.45); setFlip(tipAt); setTimeout(() => setFlip(-1), 520); setTipAt((i) => (i + 1) % tips.length); }} role="button" aria-label="How to fall asleep earlier: tap for the next tip">
+                <h4 class="sf-label">How to fall asleep earlier</h4>
+                <div class="tip-stack">
+                  {tips.map((t, i) => {
+                    const pos = (i - tipAt + tips.length) % tips.length;
+                    return (
+                      <Paper kind="cream" opts={{ edge: 0.25, edgeW: 6, seed: 40 + i }} class={'tip pos' + pos + (flip === i ? ' flip' : '')} style={{ zIndex: 10 - pos }}>
+                        <span class="tip-n">{i + 1}/{tips.length}</span>
+                        <span class="tip-ico"><Px name={t.sprite} size={52} /></span>
+                        <b>{t.title}</b>
+                        <p>{t.body}</p>
+                      </Paper>
+                    );
+                  })}
                 </div>
-              </>}
-            </section>}
-          </div>
-          {s.nights.length < 2 && <button class="bd-demo" onClick={() => { tap(); demoTonight(); panel.value = null; toast('A pretend night, so you can see the morning.'); }}>Try a pretend night first</button>}
-        </aside>
+              </div>
 
-        <footer class="bd-foot">
-          <button class="bd-go btn pillow night" onClick={() => void goToBed()} disabled={busy}>
-            <span class="bd-go-txt"><b>Go to sleep</b></span>
-          </button>
-        </footer>
+              {/* the sound tray */}
+              <div class="sf-tray hh-wood-dark" ref={tray}>
+                <div class="tray-head"><Px name="music" size={30} /><b>Falling-asleep sounds</b></div>
+                <SoundTiles value={sp.soundscape} options={SOUNDSCAPES} onPick={(v) => set((x) => { x.soundscape = v; })} preview={(v) => { if (v === 'none') return 0; sound.preview(v, 5); return 5000; }} />
+                {sp.soundscape !== 'none' && <div class="tray-row"><span>Fade after</span><Tags value={sp.soundscapeMin} onChange={(v) => set((x) => { x.soundscapeMin = v; })} options={[{ v: 15, label: '15m' }, { v: 30, label: '30m' }, { v: 60, label: '1h' }, { v: 0, label: 'All night' }]} /></div>}
+                <div class="tray-head"><Px name="bell" size={30} /><b class="grow">Alarm</b><Toggle on={sp.alarmOn} onChange={(v) => set((x) => { x.alarmOn = v; })} label="Alarm" /></div>
+                {sp.alarmOn && <>
+                  <SoundTiles value={sp.alarmSound} options={ALARMS} onPick={(v) => set((x) => { x.alarmSound = v; })} preview={(v) => { sound.preview(v, 4, 'alarm'); return 4000; }} />
+                  <div class="tray-row"><span>Smart wake</span><Tags value={sp.smartMin} onChange={(v) => set((x) => { x.smartMin = v; })} options={[{ v: 0, label: 'Exact' }, { v: 10, label: '10m' }, { v: 20, label: '20m' }, { v: 30, label: '30m' }]} /></div>
+                </>}
+              </div>
+
+              {/* the microphone note */}
+              <Paper kind="sticky" opts={{ sticky: 1, seed: 3 }} class="sf-mic">
+                <div class="mic-row"><Px name="mic" size={40} /><span class="grow"><b>Your owl listens while you sleep</b><small>{import.meta.env.MODE === 'artifact' ? 'Here the night is tracked by time; the mic works in the full app.' : 'Snores, sleep talk and tossing. It all stays on this phone.'}</small></span><Toggle on={sp.mic} onChange={(v) => set((x) => { x.mic = v; })} label="Sleep tracking" /></div>
+                {blockStatus.value && <p class="mic-block"><Px name="shield" size={30} />{blockStatus.value.blocking ? 'The bedtime blocker is on' : 'The bedtime blocker will switch on'}</p>}
+              </Paper>
+              {s.nights.length < 2 && <button class="sf-demo" onClick={() => { tap(); demoTonight(); panel.value = null; toast('A pretend night, so you can see the morning.'); }}>Try a pretend night first</button>}
+            </div>
+            <div class="sf-spacer" />
+          </div>
+          <div class="sf-foot">
+            <HoldButton ms={1500} label="Hold to go to sleep" class="sf-sleep hh-btn-night" onDone={() => { if (!busy) void goToBed(); }}>
+              <Px name="candle" size={40} /><span>Hold to sleep</span>
+            </HoldButton>
+            <p>Your owl flies off to {area?.name ?? 'the woods'}</p>
+          </div>
+        </section>
       </>}
 
       {cap && !inRoom && <div class="bd-cap" key={cap.id}><b>{cap.text}</b>{cap.sub && <small>{cap.sub}</small>}</div>}
       {!inRoom && <><i class="bd-bar t" /><i class="bd-bar b" /></>}
+      {lock && <PhoneLockSheet wake={plan.wake} hour12={h12} onClose={() => { tap('ui_close', 0.4); setLock(false); }} onDone={() => { setLock(false); if (!isDone('phone')) toggle('phone', stepEl('phone')); }} />}
+      {picker && <div class="sf-modal" onClick={(e) => { if (e.target === e.currentTarget) { tap('ui_close', 0.4); setPicker(false); } }}>
+        <BreathePicker embedded preset={s.profile.latency === 'slow' || s.profile.latency === 'long' ? 'sleep' : undefined} onClose={() => setPicker(false)} onBegin={() => { const d = done.includes('breathe') ? done : [...done, 'breathe' as StepId]; setDone(d); saveDone(d); }} />
+      </div>}
     </div>
   );
+}
+
+/** a yellow pencil: lacquered hexagonal barrel, brass ferrule, pink eraser, sharpened cedar tip (132 x 24 CSS px) */
+function pencilURL() {
+  return cached('pencil7', () => {
+    const r = new Real(132, 24, deviceK(3), 0);
+    r.part(box(16, 4, 92, 15, 1), (x, y) => tubeX(11.5, 7.5, 1)(x, y, 0) + (Math.abs(y - 11.5) < 2.6 ? 0.6 : 0), enamel('#f0b828', { gloss: 0.8 }));
+    r.part(box(106, 3.5, 12, 16, 1.5), tubeX(11.5, 8, 1), metal(GOLD, { along: 'y', polish: 0.6 }));
+    for (const x of [108.5, 112, 115.5]) r.carve(box(x, 3.5, 0.8, 16), 0.5, 0.4);
+    r.part(box(117, 4, 13, 15, 5), tubeX(11.5, 7.5, 1), matte('#e88a8a', { spec: 0.12 }));
+    r.part(polygon([[17, 4], [17, 19], [2.5, 11.5]]), (x, y) => tubeX(11.5, 7.5 * (x - 2) / 15, 1)(x, y, 0), wood('honey', { along: 'x', scale: 4 }));
+    r.part(polygon([[7, 9.2], [7, 13.8], [2, 11.5]]), 1.6, matte('#3a3a40', { spec: 0.6, shin: 40 }));
+    return r.url({ shadow: { dy: 2, blur: 3, a: 0.4 } });
+  });
 }
 
 // ------------------------------------------------------------------ the breathing flight
@@ -287,7 +441,7 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
       stage.current?.setBreath(b.lung);
       if (ring.current) {
         ring.current.style.setProperty('--lung', b.lung.toFixed(3));
-        // the halo breathes round Pip, following him gently
+        // the halo breathes round your owl, following it gently
         const o = stage.current?.pipScreen();
         if (o && Number.isFinite(o.x)) { hx += (o.x - hx) * Math.min(1, dt * 3); hy += (o.y + 30 - hy) * Math.min(1, dt * 3); ring.current.style.left = `${Math.round(hx)}px`; ring.current.style.top = `${Math.round(hy)}px`; }
       }
