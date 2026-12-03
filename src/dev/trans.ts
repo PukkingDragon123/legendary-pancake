@@ -1,76 +1,96 @@
-// Dev page for the 3D transitions (dev-trans.html): a stand-in game screen with one transition frame frozen over it.
-//   ?kind=leaves&T=0.6      one still at clock T (0..2; 1 = fully covered)  &rev=1  &x=..&y=.. (CSS px)
-//   ?sheet=1&T=0.55         a contact sheet of every kind at T (window.__sheet holds it as a PNG data URL)
-//   ?play=leaves            play it for real (in, a pause, out), over and over
-// window.hhTrans (trans3d.ts) has preview / bench / benchAll for screenshots and timing.
-import { preview3D, KINDS_3D, type Kind3D } from '../ui/chrome/trans3d.ts';
+// Dev page for the transitions (dev-trans.html): a stand-in game screen (a world picture on the #world canvas and an
+// interface in #ui, both read by the transitions' stills exactly as in the game) with transitions frozen or played
+// over it. The old place is the oak's living room, the new one the shop.
+//   ?kind=page&T=0.6       one still at clock T (0..2; 1 = covered): before 1 the old place is under it, after it the new
+//   &rev=1 &x=..&y=..       played the other way round / centred on a point (CSS px)
+//   ?play=page              play it for real, over and over (the places swap in the middle)
+//   &bgA=..&bgB=..          world pictures (URLs) for the old and the new place (default: painted stand-ins)
+// window.hhDev.frame(kind, T) sets the screen for T and draws that frame (a promise); window.hhTrans (trans3d.ts) has
+// preview / bench / benchAll for screenshots and timing.
+import { grab3D, preview3D, type Kind3D } from '../ui/chrome/trans3d.ts';
+import { preloadDom } from '../ui/chrome/trans/grab.ts';
 import { transition } from '../ui/chrome/transition.ts';
+import { loadTextures, texAbs } from '../ui/real/tex.ts';
 
 const q = new URLSearchParams(location.search);
-document.body.style.cssText = 'margin:0;overflow:hidden;background:#222';
-const root = document.getElementById('ui')!;
+document.body.style.cssText = 'margin:0;overflow:hidden;background:#111;font-family:Georgia,serif';
+const world = document.getElementById('world') as HTMLCanvasElement;
+Object.assign(world.style, { position: 'fixed', left: '0', top: '0', width: '100vw', height: '100vh' });
+const ui = document.getElementById('ui')!;
+Object.assign(ui.style, { position: 'fixed', inset: '0', zIndex: '2', pointerEvents: 'none' });
 
-/** the stand-in screen: a day sky, hills, the oak, a panel and buttons (so the overlay's edges and shadows read) */
-function standIn(w: number, h: number): HTMLCanvasElement {
-  const c = document.createElement('canvas'); c.width = w; c.height = h;
-  const g = c.getContext('2d')!;
-  const sky = g.createLinearGradient(0, 0, 0, h); sky.addColorStop(0, '#7fc0ea'); sky.addColorStop(0.6, '#cfe6f0'); sky.addColorStop(1, '#e8f0d8');
+const load = (u: string | null) => new Promise<HTMLImageElement | null>((res) => { if (!u) { res(null); return; } const im = new Image(); im.onload = () => res(im); im.onerror = () => res(null); im.src = u; });
+
+/** a painted stand-in world: a warm room (old) or a bright log shop (new) */
+function paintWorld(g: CanvasRenderingContext2D, w: number, h: number, place: 'A' | 'B') {
+  const sky = g.createLinearGradient(0, 0, 0, h);
+  if (place === 'A') { sky.addColorStop(0, '#3a2414'); sky.addColorStop(0.6, '#6a4222'); sky.addColorStop(1, '#2a180c'); }
+  else { sky.addColorStop(0, '#8a5a2a'); sky.addColorStop(0.5, '#c88a48'); sky.addColorStop(1, '#5a3a1a'); }
   g.fillStyle = sky; g.fillRect(0, 0, w, h);
-  g.fillStyle = '#86b060'; g.beginPath(); g.moveTo(0, h * 0.62); g.quadraticCurveTo(w * 0.5, h * 0.5, w, h * 0.64); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-  g.fillStyle = '#5e8a44'; g.beginPath(); g.moveTo(0, h * 0.75); g.quadraticCurveTo(w * 0.6, h * 0.66, w, h * 0.78); g.lineTo(w, h); g.lineTo(0, h); g.fill();
-  g.fillStyle = '#6a4a30'; g.fillRect(w * 0.42, h * 0.3, w * 0.16, h * 0.42);
-  g.fillStyle = '#3f7a2e'; g.beginPath(); g.arc(w * 0.5, h * 0.28, Math.min(w, h) * 0.25, 0, 7); g.fill();
-  g.fillStyle = '#f4eedd'; g.strokeStyle = '#6f553d'; g.lineWidth = 5; g.fillRect(w * 0.08, h * 0.08, w * 0.84, h * 0.12); g.strokeRect(w * 0.08, h * 0.08, w * 0.84, h * 0.12);
-  g.fillStyle = '#2e2b24'; g.font = `bold ${Math.round(h * 0.03)}px sans-serif`; g.fillText('Hoot Hollow', w * 0.12, h * 0.155);
-  for (let i = 0; i < 4; i++) { g.fillStyle = ['#c84a3a', '#3a7ac8', '#d8a040', '#5a9a4a'][i]; g.beginPath(); g.arc(w * (0.2 + i * 0.2), h * 0.9, Math.min(w, h) * 0.06, 0, 7); g.fill(); }
-  return c;
+  for (let i = 0; i < 14; i++) { g.fillStyle = `rgba(${place === 'A' ? '30,16,6' : '90,50,20'},0.35)`; g.fillRect(0, (i / 14) * h, w, 3); }
+  g.fillStyle = place === 'A' ? '#ffd890' : '#fff0c8';
+  g.beginPath(); g.arc(w * 0.75, h * 0.3, Math.min(w, h) * 0.05, 0, 7); g.fill();
+  g.fillStyle = place === 'A' ? '#5a3a6a' : '#3a6a3a'; g.fillRect(w * 0.3, h * 0.45, w * 0.4, h * 0.3);
+  g.fillStyle = '#e8d8b8'; g.beginPath(); g.ellipse(w * 0.5, h * 0.62, w * 0.09, h * 0.08, 0, 0, 7); g.fill();
+}
+let imgA: HTMLImageElement | null = null, imgB: HTMLImageElement | null = null;
+function setWorld(place: 'A' | 'B') {
+  const w = innerWidth, h = innerHeight;
+  if (world.width !== w || world.height !== h) { world.width = w; world.height = h; }
+  const g = world.getContext('2d')!;
+  const im = place === 'A' ? imgA : imgB;
+  if (im) { const k = Math.max(w / im.naturalWidth, h / im.naturalHeight); g.drawImage(im, (w - im.naturalWidth * k) / 2, (h - im.naturalHeight * k) / 2, im.naturalWidth * k, im.naturalHeight * k); }
+  else paintWorld(g, w, h, place);
 }
 
-const bg = standIn(innerWidth, innerHeight);
-Object.assign(bg.style, { position: 'fixed', left: '0', top: '0', width: '100vw', height: '100vh' });
-root.appendChild(bg);
-const lbl = document.createElement('b');
-Object.assign(lbl.style, { position: 'fixed', left: '8px', bottom: '6px', zIndex: '99', color: '#fff', background: '#2e2b24', padding: '2px 6px', font: '12px monospace' });
-root.appendChild(lbl);
-
-const T = +(q.get('T') ?? 0.55);
+/** the interface: carved walnut plaques, brass-edged buttons, paper cards, as the game's HUD is built */
+function setUi(place: 'A' | 'B') {
+  const wal = `url('${texAbs('walnut')}')`, pap = `url('${texAbs('paper')}')`, lea = `url('${texAbs('leather')}')`;
+  const plaque = `background:${wal} center/256px;border:2px solid #c89a4a;border-radius:10px;box-shadow:0 3px 6px rgba(0,0,0,.4);color:#f6e6c4;text-shadow:0 1px 2px rgba(0,0,0,.8)`;
+  const card = `background:${pap} center/220px;border:1px solid #8a6a40;border-radius:6px;color:#3a2a18`;
+  const narrow = innerWidth < 600;
+  ui.innerHTML = place === 'A' ? `
+    <div style="position:absolute;left:12px;top:12px;padding:8px 16px;font-size:22px;${plaque}"><b>Pip</b> <span style="font-size:15px;opacity:.85">Fledgling</span></div>
+    <div style="position:absolute;right:12px;top:12px;padding:6px 14px;font-size:16px;${plaque}">275 acorns</div>
+    ${['Build', 'Shop', 'Dress up', 'Quests', 'Map', 'Settings'].map((t, i) => `<div style="position:absolute;right:10px;top:${90 + i * 58}px;padding:4px 10px;font-size:15px;${card};transform:rotate(${(i % 2 ? 2 : -2)}deg)">${t}</div>`).join('')}
+    <div style="position:absolute;left:12px;right:${narrow ? 12 : innerWidth * 0.45}px;bottom:${narrow ? 96 : 24}px;padding:10px 14px;font-size:17px;${card}"><b>Bedtime 11:00 PM</b><br><span style="font-size:13px">Wake 7:00 AM · Scottish Highlands</span>
+      <span style="position:absolute;right:10px;top:12px;padding:6px 14px;border-radius:8px;background:${lea} center/128px;color:#fff;border:2px solid #d8a040">Plan</span></div>
+    ${narrow ? `<div style="position:absolute;left:0;right:0;bottom:0;height:70px;${plaque};border-radius:0;display:flex;justify-content:space-around;align-items:center;font-size:16px"><span>Sleep</span><span>Clock</span><span>Book</span></div>` : ''}`
+    : `
+    <div style="position:absolute;left:12px;top:12px;padding:6px 16px;font-size:18px;${card}">&larr; Leave</div>
+    <div style="position:absolute;right:12px;top:12px;padding:6px 14px;font-size:16px;${plaque}">275 acorns</div>
+    <div style="position:absolute;left:${narrow ? 20 : innerWidth * 0.3}px;top:${innerHeight * 0.18}px;font-size:22px;color:#fff6e0;text-shadow:0 2px 3px #000">Barnaby<br><b>Welcome, friend!</b></div>
+    ${['Silver Bell', 'Eagle-Owl', 'Grand Armoire'].map((t, i) => `<div style="position:absolute;left:${(narrow ? 16 : innerWidth * 0.25) + i * (narrow ? 122 : 220)}px;top:${innerHeight * 0.6}px;width:${narrow ? 108 : 190}px;padding:10px 6px;text-align:center;font-size:15px;${card};transform:rotate(${(i - 1) * 3}deg)">${t}<br><b style="color:#7a3a1a">${120 + i * 180}</b></div>`).join('')}
+    <div style="position:absolute;left:0;right:0;bottom:0;height:64px;${plaque};border-radius:0;display:flex;justify-content:space-around;align-items:center;font-size:15px"><span>Deals</span><span>Handmade</span><span>Stash</span><span>Frames</span></div>`;
+}
+function setPlace(place: 'A' | 'B') { setWorld(place); setUi(place); }
+const frameWait = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
 const o = { rev: q.has('rev'), x: q.has('x') ? +q.get('x')! : undefined, y: q.has('y') ? +q.get('y')! : undefined };
-const W = window as unknown as { __ready?: number; __sheet?: string; hhSheet?: (T: number) => string };
 
-/** every kind at T in a grid, each over the stand-in screen */
-function sheet(T: number, list?: [Kind3D, number][]): string {
-  const kinds: [Kind3D, number][] = list ?? KINDS_3D.filter((k) => k !== 'fade').map((k) => [k, T]);
-  const cols = Math.min(5, kinds.length), tw = Math.round(innerWidth / 2), th = Math.round(innerHeight / 2), rows = Math.ceil(kinds.length / cols);
-  const c = document.createElement('canvas'); c.width = cols * tw; c.height = rows * th;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#111'; g.fillRect(0, 0, c.width, c.height);
-  kinds.forEach(([k, T], i) => {
-    const x = (i % cols) * tw, y = Math.floor(i / cols) * th;
-    g.drawImage(bg, x, y, tw, th);
-    preview3D(k, T, o, 1.3);
-    g.drawImage(document.querySelector('.hh-trans3d') as HTMLCanvasElement, x, y, tw, th);
-    g.fillStyle = 'rgba(20,16,12,0.75)'; g.fillRect(x + 4, y + 4, 90, 18);
-    g.fillStyle = '#fff'; g.font = '12px monospace'; g.fillText(`${k} ${T}`, x + 8, y + 17);
-  });
-  return c.toDataURL('image/png');
+/** set the screen for clock T (the old place before 1, the new one after) with both stills taken, and draw the frame */
+async function frame(kind: Kind3D, T: number, time = 1.3) {
+  setPlace('A'); await frameWait(); grab3D('old');
+  setPlace('B'); await frameWait(); grab3D('new');
+  setPlace(T < 1 ? 'A' : 'B');
+  preview3D(kind, T, o, time);
+  await frameWait();
 }
-W.hhSheet = sheet;
+const W = window as unknown as { __ready?: number; hhDev?: unknown };
+W.hhDev = { frame, setPlace };
 
-if (q.get('sheet')) {
-  // &list=page@0.4,page@0.7 picks kinds and clocks
-  const list = q.get('list')?.split(',').map((e) => { const [k, t] = e.split('@'); return [k as Kind3D, +t] as [Kind3D, number]; });
-  const url = sheet(T, list);
-  W.__sheet = url;
-  const img = new Image(); img.src = url; Object.assign(img.style, { position: 'fixed', left: '0', top: '0', width: '100vw', zIndex: '100' });
-  root.appendChild(img);
-} else if (q.get('play')) {
-  const k = q.get('play') as Kind3D;
-  const loop = async () => { await transition(k, () => new Promise((r) => setTimeout(r, 300)), { reverse: o.rev, x: o.x, y: o.y }); setTimeout(loop, 700); };
-  void loop();
-  lbl.textContent = `playing ${k}`;
-} else {
-  const k = (q.get('kind') ?? 'leaves') as Kind3D;
-  preview3D(k, T, o, 1.3);
-  lbl.textContent = `${k} T=${T}${o.rev ? ' rev' : ''}`;
+async function main() {
+  await Promise.race([loadTextures(), new Promise((r) => setTimeout(r, 4000))]);
+  [imgA, imgB] = await Promise.all([load(q.get('bgA')), load(q.get('bgB'))]);
+  setPlace('B'); preloadDom(); setPlace('A'); preloadDom();
+  await new Promise((r) => setTimeout(r, 300));
+  if (q.get('play')) {
+    const k = q.get('play') as Kind3D;
+    let at: 'A' | 'B' = 'A';
+    setPlace(at);
+    const loop = async () => { await transition(k, () => { at = at === 'A' ? 'B' : 'A'; setPlace(at); }, { reverse: o.rev, x: o.x, y: o.y }); setTimeout(loop, 900); };
+    void loop();
+  } else if (q.get('kind')) await frame(q.get('kind') as Kind3D, +(q.get('T') ?? 0.55));
+  else setPlace('A');
+  W.__ready = 1;
 }
-W.__ready = 1;
+void main();

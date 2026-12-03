@@ -1,5 +1,6 @@
 // The shared kit for the 3D transition sets (src/ui/chrome/trans3d.ts): maths, a light rig (warm key, cool rim, soft
-// sky fill), painted canvas textures, a screen-space painted backdrop, instancing helpers and fake soft shadows.
+// sky fill), painted canvas textures, a screen-space backdrop, instancing helpers and fake soft shadows; the stills of
+// the screen (grab.ts) every set can read as textures (Kit.shots), and what each set asks of the live game (GameFx).
 //
 // Rules every set keeps (they are what keeps a transition smooth on a phone):
 //   - nothing is allocated while a transition plays: poses write into scratch objects and instance buffers
@@ -23,6 +24,20 @@ export interface Run {
   cx: number; cy: number;
 }
 
+/** the stills of the screen and the shared textures, as uniforms every set's materials hold (the runner swaps values) */
+export interface Shots {
+  /** the screen as it was when the transition began (linear colour, mipmapped: a lod bias blurs it) */
+  tOld: THREE.IUniform<THREE.Texture | null>;
+  /** the new place, taken once it has drawn (while the screen is covered, before the reveal) */
+  tNew: THREE.IUniform<THREE.Texture | null>;
+  /** 1 when that still is in (else the sets fall back to a dusk colour) */
+  uHasOld: THREE.IUniform<number>; uHasNew: THREE.IUniform<number>;
+  /** the overlay's drawing buffer size (px) */
+  uRes: THREE.IUniform<THREE.Vector2>;
+  /** a tiling noise texture: r, g fbm (two seeds), b fine grain, a cells */
+  tNoise: THREE.IUniform<THREE.Texture | null>;
+}
+
 /** what a set sees of the runner */
 export interface Kit {
   cam: THREE.PerspectiveCamera;
@@ -30,12 +45,20 @@ export interface Kit {
   run: Run;
   /** the key light's direction (towards the light), view space = world space here */
   key: THREE.Vector3;
+  shots: Shots;
 }
+
+/** what a set asks of the live game at clock T (see grab.ts): all 0 is neutral, ui 1 */
+export interface GameAsk { push: number; zoom: number; blur: number; night: number; ui: number }
 
 export interface Set3D {
   scene: THREE.Scene;
   /** pose everything for clock T (0..2) at wall time `time` (s) */
   pose(T: number, time: number): void;
+  /** lean on the live game at clock T (write into f, which starts neutral) */
+  game?(T: number, f: GameAsk): void;
+  /** the overlay's resolution cap (device pixels per CSS pixel) while this set plays */
+  px?: number;
 }
 
 /** half-width of the view at distance d */

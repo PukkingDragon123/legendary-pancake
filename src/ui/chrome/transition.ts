@@ -1,11 +1,11 @@
-// Full-screen transitions. Every kind is a small lit 3D set drawn on one WebGL overlay (src/ui/chrome/trans3d.ts:
-// what each one looks like is listed there); with calm motion (or no WebGL) a plain soft fade stands in. `mid` runs
-// while the screen is fully covered; the reveal waits (covered) until the new place has drawn its first heavy frames;
-// the promise resolves when the screen is clear again. Where each is used:
-//   dream (sleep), clock (the clock), page (the book), blueprint (build, decorate), acorns (the shop), curtain (the
-//   wardrobe), clouds (the map, bedtime's globe), mosaic (quests), blinds (settings), plumes and feathers (breathing),
-//   stars (the night), sunrise (the morning), leaves (the lodge store), dither/fade (everything else); iris, snow,
-//   fireflies and branch are there for callers that ask for them.
+// Full-screen transitions. Every kind is a lit 3D set on one WebGL overlay that plays with the game: it takes a
+// still of the screen, leans on the live world's camera, focus and light, and takes a still of the new place before the
+// reveal (src/ui/chrome/trans3d.ts lists the twenty; trans/ holds them). With calm motion (or no WebGL) a plain soft
+// fade stands in. `mid` runs while the screen is fully covered; the reveal waits (covered, still gently moving) until
+// the new place has drawn its first heavy frames; the promise resolves when the screen is clear again. What each
+// change of place means picks its transition (panelTransition): going to sleep is the moon rising, the morning a
+// sunrise, the shop wooden shutters, the book a page turning, travel clouds, the wardrobe velvet curtains; anything
+// else takes the next of a gentle rotation that follows the time of day.
 // Non-blocking flourishes: flourish('letterbox' | 'levelup' | 'sparkle').
 //
 // Wiring: installPanelTransitions() makes every change of `panel` (opening, closing, switching)
@@ -20,10 +20,11 @@ import { hash } from '../real/paint.ts';
 const smooth = (t: number) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
 const clamp = (v: number, a: number, b: number) => (v < a ? a : v > b ? b : v);
 import { reducedMotion } from './swing.ts';
-import { animate3D, hold3D, hide3D, preview3D, type Kind3D, type Opts3D } from './trans3d.ts'; // every kind is a lit 3D set
+import { animate3D, canon3D, hold3D, hide3D, KINDS_3D, preview3D, type Kind3D, type Opts3D } from './trans3d.ts'; // every kind is a lit 3D set
+import { preloadDom } from './trans/grab.ts';
 
 export type TransitionKind = Kind3D;
-export const TRANSITION_KINDS: TransitionKind[] = ['iris', 'dither', 'leaves', 'feathers', 'snow', 'fireflies', 'page', 'blinds', 'mosaic', 'branch', 'clock', 'curtain', 'blueprint', 'stars', 'sunrise', 'acorns', 'plumes', 'clouds', 'dream'];
+export const TRANSITION_KINDS: TransitionKind[] = [...KINDS_3D];
 export interface TransitionOpts {
   /** centre of the iris / clock / fireflies (CSS px); defaults to the middle of the screen */
   x?: number; y?: number;
@@ -73,18 +74,21 @@ function paint(r: Run, phase: 'in' | 'out', p: number) {
 
 // ------------------------------------------------------------------ running
 
-// [audio3] soft hand-made whooshes and real foley (sfx sprites): cloth, leaves, pages, paper, chimes
-const SOUND: Partial<Record<TransitionKind, [string, number, number?]>> = {
-  iris: ['whoosh_soft', 0.4], dither: ['whoosh_soft', 0.25, 0.9], fade: ['whoosh_soft', 0.2, 0.85], leaves: ['leaf_rustle', 0.5], feathers: ['feather_ruffle', 0.4, 0.85], snow: ['star_shimmer', 0.3, 0.9],
-  fireflies: ['sparkle_fizz', 0.3], page: ['page_turn', 0.55], blinds: ['whoosh_cloth', 0.35, 1.2], mosaic: ['tick_paper', 0.45], branch: ['leaf_rustle', 0.5, 0.85], clock: ['clock_wind', 0.35, 1.2],
-  curtain: ['whoosh_cloth', 0.5], blueprint: ['paper_rustle', 0.45], stars: ['chime_sweep', 0.25, 0.9], sunrise: ['bird_song', 0.3],
-  acorns: ['place_wood', 0.45, 1.25], plumes: ['feather_ruffle', 0.5], clouds: ['wind_gust', 0.28, 1.15], dream: ['chime_sweep', 0.35, 0.8],
+// [audio3] soft hand-made whooshes and real foley (sfx sprites): wood, cloth, paper, water, a match, chimes
+type Main = ReturnType<typeof canon3D>;
+const SOUND: Record<Main, [string, number, number?]> = {
+  focus: ['whoosh_soft', 0.22, 0.85], leaves: ['leaf_rustle', 0.5], page: ['page_turn', 0.55], shutters: ['door_close', 0.4, 1.15], curtain: ['whoosh_cloth', 0.5],
+  iris: ['place_metal', 0.3, 0.8], mosaic: ['tick_wood', 0.45], clock: ['clock_wind', 0.35, 1.2], blueprint: ['paper_rustle', 0.45], moon: ['chime_sweep', 0.3, 0.8],
+  sunrise: ['bird_song', 0.3], candle: ['match_strike', 0.35], fireflies: ['sparkle_fizz', 0.3], clouds: ['wind_gust', 0.28, 1.15], snow: ['star_shimmer', 0.3, 0.9],
+  rain: ['hop_wet', 0.35, 0.8], ripple: ['hop_wet', 0.4, 0.65], ink: ['whoosh_soft', 0.3, 0.7], dream: ['chime_sweep', 0.35, 1.1], feathers: ['feather_ruffle', 0.45],
 };
-const DUR: Record<TransitionKind, [number, number]> = {
-  iris: [0.5, 0.55], dither: [0.4, 0.45], fade: [0.35, 0.4], leaves: [0.6, 0.7], feathers: [0.6, 0.7], snow: [0.6, 0.65], fireflies: [0.6, 0.7], page: [0.55, 0.55],
-  blinds: [0.5, 0.5], mosaic: [0.5, 0.55], branch: [0.55, 0.6], clock: [0.55, 0.55], curtain: [0.5, 0.55], blueprint: [0.65, 0.6], stars: [0.6, 0.8], sunrise: [0.5, 1.2],
-  acorns: [0.75, 0.85], plumes: [0.85, 0.95], clouds: [0.8, 0.9], dream: [0.9, 1.05],
+/** seconds to cover and to uncover (unhurried, never slow: the reveal half carries most of the motion) */
+const DUR: Record<Main, [number, number]> = {
+  focus: [0.6, 0.8], leaves: [0.85, 1.0], page: [0.5, 1.1], shutters: [0.8, 0.9], curtain: [0.75, 0.85], iris: [0.7, 0.8], mosaic: [0.85, 0.95], clock: [0.8, 0.85],
+  blueprint: [0.8, 0.85], moon: [1.1, 1.0], sunrise: [0.8, 1.2], candle: [1.1, 1.1], fireflies: [1.0, 1.0], clouds: [0.9, 1.05], snow: [0.95, 1.0], rain: [0.9, 1.0],
+  ripple: [0.9, 1.0], ink: [0.9, 1.0], dream: [1.0, 1.05], feathers: [0.9, 1.0],
 };
+const FADE: [number, number] = [0.35, 0.4];
 
 function animate(r: Run, phase: 'in' | 'out', dur: number): Promise<void> {
   return new Promise((resolve) => {
@@ -124,7 +128,7 @@ function settled(): Promise<void> {
 }
 
 const o3 = (o: TransitionOpts): Opts3D => ({ rev: o.reverse, x: o.x, y: o.y, rect: o.rect });
-const play = (kind: TransitionKind) => { const s = SOUND[kind]; if (s) try { sound.play(s[0], { volume: s[1], rate: s[2] ?? 1, gap: 80 }); } catch { /* not ready */ } };
+const play = (kind: TransitionKind) => { const s = SOUND[canon3D(kind)]; if (s) try { sound.play(s[0], { volume: s[1], rate: s[2] ?? 1, gap: 80 }); } catch { /* not ready */ } };
 
 /** Cover the screen with a transition, run `mid`, then reveal the new place. */
 export async function transition(kind: TransitionKind, mid?: () => void | Promise<void>, o: TransitionOpts = {}): Promise<void> {
@@ -133,12 +137,13 @@ export async function transition(kind: TransitionKind, mid?: () => void | Promis
   try {
     if (!reducedMotion()) {
       play(kind);
-      const [din, dout] = DUR[kind].map((d) => (d * 1000) / (o.speed ?? 1));
+      const [din, dout] = DUR[canon3D(kind)].map((d) => (d * 1000) / (o.speed ?? 1));
       if (await animate3D(kind, 'in', din, o3(o))) {
-        try { await mid?.(); } catch (e) { console.warn('transition mid failed', e); }
         hold3D(kind);
+        try { await mid?.(); } catch (e) { console.warn('transition mid failed', e); }
+        preloadDom(); // the new place's images, decoded for its still while it settles
         await settled();
-        if (kind === 'page') try { sound.play('ui_page', { volume: 0.35, gap: 80 }); } catch { /* */ }
+        if (canon3D(kind) === 'page') try { sound.play('ui_page', { volume: 0.35, gap: 80 }); } catch { /* */ }
         await animate3D(kind, 'out', dout);
         return;
       }
@@ -146,7 +151,7 @@ export async function transition(kind: TransitionKind, mid?: () => void | Promis
     }
     const r = setup(o);
     cv!.style.pointerEvents = 'auto'; // no double taps while covered
-    const [din, dout] = DUR.fade.map((d) => d / (o.speed ?? 1));
+    const [din, dout] = FADE.map((d) => d / (o.speed ?? 1));
     await animate(r, 'in', din);
     try { await mid?.(); } catch (e) { console.warn('transition mid failed', e); }
     await settled();
@@ -170,13 +175,13 @@ export async function reveal(kind: TransitionKind, o: TransitionOpts = {}): Prom
       hold3D(kind, o3(o));
       play(kind);
       await new Promise((res) => setTimeout(res, 160));
-      if (await animate3D(kind, 'out', (DUR[kind][1] * 1000) / (o.speed ?? 1))) return;
+      if (await animate3D(kind, 'out', (DUR[canon3D(kind)][1] * 1000) / (o.speed ?? 1))) return;
       hide3D();
     }
     const r = setup(o);
     paint(r, 'in', 1);
     await new Promise((res) => setTimeout(res, 160));
-    await animate(r, 'out', DUR.fade[1] / (o.speed ?? 1));
+    await animate(r, 'out', FADE[1] / (o.speed ?? 1));
   } finally {
     busy = false;
     if (cv) { ctx?.clearRect(0, 0, cv.width, cv.height); cv.style.display = 'none'; }
@@ -197,19 +202,29 @@ export function clearTransition() { hide3D(); if (cv) { ctx?.clearRect(0, 0, cv.
 // ------------------------------------------------------------------ which transition for which change of place
 
 const OPEN: Partial<Record<NonNullable<Panel>, [TransitionKind, TransitionOpts?]>> = {
-  sleep: ['dream'], clock: ['clock'], book: ['page'], build: ['blueprint'], decorate: ['blueprint'], shop: ['acorns'], wardrobe: ['curtain'],
-  map: ['clouds', { speed: 1.1 }], quests: ['mosaic', { speed: 1.3 }], settings: ['blinds', { speed: 1.2 }], breathe: ['plumes'], night: ['stars'],
+  sleep: ['moon'], night: ['moon'], clock: ['clock'], book: ['page'], build: ['blueprint'], decorate: ['blueprint'], shop: ['shutters'], wardrobe: ['curtain'],
+  map: ['clouds'], quests: ['mosaic', { speed: 1.15 }], settings: ['iris', { speed: 1.15 }], breathe: ['feathers'],
 };
 const CLOSE: Partial<Record<NonNullable<Panel>, [TransitionKind, TransitionOpts?]>> = {
-  sleep: ['dream', { speed: 1.25 }], clock: ['clock', { reverse: true, speed: 1.35 }], book: ['page', { reverse: true, speed: 1.25 }], build: ['blueprint', { speed: 1.3 }], decorate: ['blueprint', { speed: 1.3 }],
-  shop: ['acorns', { speed: 1.2 }], wardrobe: ['plumes', { speed: 1.3 }], map: ['clouds', { speed: 1.25 }], quests: ['dither', { speed: 1.4 }], settings: ['blinds', { reverse: true, speed: 1.4 }],
-  breathe: ['feathers', { speed: 1.2 }], night: ['sunrise'],
+  sleep: ['candle', { speed: 1.15 }], night: ['sunrise'], clock: ['clock', { reverse: true, speed: 1.2 }], book: ['page', { reverse: true, speed: 1.1 }],
+  build: ['blueprint', { speed: 1.2 }], decorate: ['blueprint', { speed: 1.2 }], shop: ['shutters', { speed: 1.1 }], wardrobe: ['curtain', { speed: 1.15 }],
+  map: ['clouds', { speed: 1.1 }], quests: ['mosaic', { reverse: true, speed: 1.25 }], settings: ['iris', { speed: 1.25 }], breathe: ['feathers', { speed: 1.15 }],
 };
+/** the rotation for every other change of place: daylight ones by day, night ones after dusk */
+const DAY: TransitionKind[] = ['focus', 'leaves', 'ripple', 'dream', 'rain', 'ink', 'snow'];
+const NIGHT: TransitionKind[] = ['fireflies', 'dream', 'ink', 'ripple', 'focus', 'candle', 'snow'];
+let turn = 0;
+function rotation(): TransitionKind {
+  let night = 0;
+  try { night = (sceneRef.current as unknown as { sky?: { night?: number } } | null)?.sky?.night ?? 0; } catch { /* */ }
+  const list = night > 0.5 ? NIGHT : DAY;
+  return list[turn++ % list.length];
+}
 /** The transition (and options) for a change of place, or null for none. */
 export function panelTransition(from: Panel, to: Panel): [TransitionKind, TransitionOpts] | null {
   if (from === to) return null;
   const pick = to ? OPEN[to] : from ? CLOSE[from] : undefined;
-  if (!pick) return to || from ? ['dither', { speed: 1.3 }] : null;
+  if (!pick) return to || from ? [rotation(), { speed: 1.2 }] : null;
   return [pick[0], { ...(pick[1] ?? {}) }];
 }
 
@@ -269,7 +284,7 @@ export function installPanelTransitions() {
 export function questionTransition(mid?: () => void | Promise<void>, o: { rect?: DOMRect | { x: number; y: number; width: number; height: number }; kind?: TransitionKind; reverse?: boolean; speed?: number } = {}): Promise<void> {
   const rc = o.rect;
   const rect = rc ? { x: rc.x, y: rc.y, w: rc.width, h: rc.height } : undefined;
-  return transition(o.kind ?? 'mosaic', mid, { rect, reverse: o.reverse, speed: o.speed ?? 2.2 });
+  return transition(o.kind ?? 'mosaic', mid, { rect, reverse: o.reverse, speed: o.speed ?? 1.8 });
 }
 
 // ------------------------------------------------------------------ flourishes (non-blocking overlays)

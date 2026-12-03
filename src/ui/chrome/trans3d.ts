@@ -1,52 +1,75 @@
-// Every screen transition as a small lit 3D set on one WebGL overlay (one renderer, one camera, ACES tone mapping):
+// Every screen transition as a small lit 3D set on one WebGL overlay (one renderer, one camera, ACES tone mapping)
+// that plays WITH the game: each takes a still of the screen as it was (the world and the interface over it, see
+// trans/grab.ts) and, once the new place has drawn, a still of that; and each can lean on the live world itself (its
+// real camera pushes in, its real depth of field racks out, its light falls to night) while it plays. The twenty:
 //
-//   leaves     autumn leaves (oak, maple, beech, birch; curled, veined, light shining through them) tumbling down in a
-//              wave over a russet wood at dusk, shadowing the page as they fall
-//   branch     a leafy branch in bark swept across the screen, dragging a dusky green canopy in behind it
-//   acorns     glossy acorns in scaly cups tumbling down in a wave over a walnut dusk (a faint trail for motion blur)
-//   plumes     barred wing feathers fluttering down over oat paper
-//   feathers   white down and soft contour feathers blown up from below over cream linen
-//   page       a real page turning over from the right edge, curling round, with its shadow; then peeled away
-//   blueprint  a blueprint (the tree house's plan) unrolling from its roll down the screen, and rolling back up
-//   curtain    heavy velvet (folds that gather and fall open, a sheen at grazing angles) drawn on a brass rail
-//   blinds     wooden slats dropping from the head rail and tilting shut row by row, shadowing the screen
-//   mosaic     carved wooden tiles flipping over on a diagonal wave onto a walnut board
-//   iris       a camera iris of walnut blades edged in brass, closing on a point (the run's x, y) and opening again
-//   clock      a brass hand sweeping round, painting an enamel clock face (numerals, minute track) behind it
-//   clouds     banks of lit cumulus rolling in from both sides until the sky is white, then parting; their shadows
-//   dream      a lavender haze closing in from the edges, bokeh lights spiralling in
-//   stars      the night falling from the top: a painted milky way, twinkling stars, a cratered 3D moon with a halo
-//   sunrise    dawn over four painted hills (trees on the crests); the sun rises from behind them and the light floods out
-//   snow       real flakes (dendrites, plates) tumbling in a gust while frost creeps over the glass from the edges
-//   fireflies  fireflies swarming in round a point as the dusk closes, lighting warm pools on it
-//   dither     a painted dusk swept on in broad brush strokes from a corner (also 'fade')
+//   page       the screen itself is a paper page: it lifts at the corner, curls over (lit back, shadow) onto the new place
+//   shutters   walnut louvred shutters on brass hinges swing shut over the live world, light through the louvres
+//   curtain    heavy velvet drawn on a brass rail, its folds gathering and falling open
+//   iris       a brushed-steel iris in a brass bezel closes over the actual frame, the world pushing in behind it
+//   mosaic     the screen breaks into thick walnut tiles that flip over in a wave and land with the new place on them
+//   clock      a brass hand sweeps round, laying a guilloche enamel dial over the screen, then sweeping it away
+//   blueprint  a scan line redraws the screen as a cyanotype of itself; the new place is redrawn back into colour
+//   moon       the scene grades to night under a rising, cratered moon and stars (the world's own light falls too)
+//   sunrise    dawn: light shafts through the scene's own silhouettes from a rising sun, flooding gold
+//   candle     lit by one candle as the lights go down; snuffed (smoke in the moonlight), relit on the new place
+//   fireflies  dusk falls; fireflies light warm pools on the scene, gather into a glow and scatter onto the new place
+//   focus      the lens racks out of focus (the world's real depth of field too), bokeh blooming; racks into the new place
+//   leaves     the camera pushes through the oak's leaves (the real camera), out the other side into the next place
+//   clouds     the camera climbs into lit cumulus and comes down through them into the new place
+//   snow       frost creeps over the glass from its edges, the world blurring behind it; it melts off the new place
+//   rain       rain on the window: drops lens the scene, the glass fogs, the new place clears behind it
+//   ripple     a drop falls into a still pond that holds the scene; the rings refract it and settle on the new one
+//   ink        indigo ink blooms through the water over the screen and clears off the new place
+//   dream      the scene is caught in a glass bubble that floats away; a new bubble brings the next place
+//   feathers   down and barred owl feathers drift across as the scene softens to cream
 //
-// Every pose is a pure function of the run's clock T (0..1 covering, 1..2 uncovering), so the motion is continuous
-// through the swap in the middle (T = 1 is fully covered). The sets are built and compiled in idle time after loading
-// (prewarm3D), one per idle slice; anything not ready is built on first use.
+// Every pose is a pure function of the run's clock T (0..1 covering, 1..2 uncovering): at T = 1 the screen is covered.
+// The sets are built and compiled in idle time after loading (prewarm3D), one per idle slice; anything not ready is
+// built on first use. Nothing is allocated per frame; screen passes are a handful of texture taps.
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
-import type { Kit, Run, Set3D } from './t3d/kit.ts';
-import { KEY_DIR } from './t3d/kit.ts';
-import { acorns, branch, leaves, plumes } from './t3d/fall.ts';
-import { blinds, blueprint, clock, curtain, iris, mosaic, page } from './t3d/sheets.ts';
-import { clouds, dream, dusk, fireflies, snow, stars, sunrise } from './t3d/sky.ts';
+import type { GameAsk, Kit, Run, Set3D, Shots } from './trans/kit.ts';
+import { KEY_DIR } from './trans/kit.ts';
+import { gameFrame, gameOn, gfx, neutral, preloadDom, shot, take, type Shot } from './trans/grab.ts';
+import { noise } from './trans/screen.ts';
+import { blueprint, candle, clouds, dream, fireflies, focus, ink, moon, rain, ripple, snow, sunrise } from './trans/passes.ts';
+import { clock, curtain, iris, mosaic, page, shutters } from './trans/solids.ts';
+import { feathers, leaves } from './trans/drift.ts';
 
-export type Kind3D = 'iris' | 'dither' | 'fade' | 'leaves' | 'feathers' | 'snow' | 'fireflies' | 'page' | 'blinds' | 'mosaic' | 'branch' | 'clock' | 'curtain' | 'blueprint' | 'stars' | 'sunrise' | 'acorns' | 'plumes' | 'clouds' | 'dream';
-const BUILD: Record<Exclude<Kind3D, 'fade'>, (k: Kit) => Set3D> = {
-  iris, dither: dusk, leaves, feathers: (k) => plumes(k, true), snow, fireflies, page, blinds, mosaic, branch, clock, curtain, blueprint, stars, sunrise, acorns, plumes: (k) => plumes(k), clouds, dream,
-};
-export const KINDS_3D: Kind3D[] = ['iris', 'dither', 'fade', 'leaves', 'feathers', 'snow', 'fireflies', 'page', 'blinds', 'mosaic', 'branch', 'clock', 'curtain', 'blueprint', 'stars', 'sunrise', 'acorns', 'plumes', 'clouds', 'dream'];
-export const is3D = (k: string): k is Kind3D => (KINDS_3D as string[]).includes(k);
-const canon = (k: Kind3D): Exclude<Kind3D, 'fade'> => (k === 'fade' ? 'dither' : k);
+/** the twenty */
+const MAIN = ['focus', 'leaves', 'page', 'shutters', 'curtain', 'iris', 'mosaic', 'clock', 'blueprint', 'moon', 'sunrise', 'candle', 'fireflies', 'clouds', 'snow', 'rain', 'ripple', 'ink', 'dream', 'feathers'] as const;
+type Main = (typeof MAIN)[number];
+/** older names callers may still use */
+const ALIAS = { dither: 'focus', fade: 'focus', blinds: 'shutters', acorns: 'shutters', stars: 'clouds', plumes: 'feathers', branch: 'leaves' } as const;
+export type Kind3D = Main | keyof typeof ALIAS;
+const BUILD: Record<Main, (k: Kit) => Set3D> = { focus, leaves, page, shutters, curtain, iris, mosaic, clock, blueprint, moon, sunrise, candle, fireflies, clouds, snow, rain, ripple, ink, dream, feathers };
+export const KINDS_3D: Kind3D[] = [...MAIN];
+export const is3D = (k: string): k is Kind3D => k in BUILD || k in ALIAS;
+export const canon3D = (k: Kind3D): Main => (k in ALIAS ? ALIAS[k as keyof typeof ALIAS] : (k as Main));
 
 export interface Opts3D {
   /** play it the other way round (pages turn back, the hand runs anticlockwise, the wave starts at the other end) */
   rev?: boolean;
-  /** the centre (CSS px): the iris closes on it, the clock turns round it, the fireflies swarm round it, the sun rises at its x */
+  /** the centre (CSS px): the iris closes on it, the clock turns round it, the fireflies gather at it, the drop falls on it */
   x?: number; y?: number;
   /** only cover this rectangle of the screen (CSS px) */
   rect?: { x: number; y: number; w: number; h: number };
+}
+
+/** a still's texture on the overlay (remade when the still changes size) */
+function stillTex(s: Shot, cur: THREE.Texture | null): THREE.CanvasTexture {
+  let t = cur as THREE.CanvasTexture | null;
+  if (!t || t.image !== s.canvas || t.userData.w !== s.w || t.userData.h !== s.h) {
+    t?.dispose();
+    t = new THREE.CanvasTexture(s.canvas);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true;
+    t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping;
+    t.userData.w = s.w; t.userData.h = s.h;
+  }
+  t.needsUpdate = true;
+  return t;
 }
 
 class Trans3D {
@@ -57,6 +80,8 @@ class Trans3D {
   private W = 0; private H = 0; private px = 0;
   /** resolution scale under the device's own (lowered on a device that cannot keep up) */
   scale = 1;
+  readonly old = shot();
+  readonly nu = shot();
 
   constructor() {
     this.canvas = document.createElement('canvas');
@@ -84,23 +109,25 @@ class Trans3D {
     let env: THREE.Texture | null = null;
     try { const pm = new THREE.PMREMGenerator(this.r); env = pm.fromScene(new RoomEnvironment(), 0.04).texture; pm.dispose(); } catch { /* no reflections */ }
     const cam = new THREE.PerspectiveCamera(40, 1, 0.1, 100);
-    this.kit = { cam, env, run: { rev: false, cx: 0.5, cy: 0.5 }, key: KEY_DIR };
+    const shots: Shots = { tOld: { value: null }, tNew: { value: null }, uHasOld: { value: 0 }, uHasNew: { value: 0 }, uRes: { value: new THREE.Vector2(1, 1) }, tNoise: { value: noise() } };
+    this.kit = { cam, env, run: { rev: false, cx: 0.5, cy: 0.5 }, key: KEY_DIR, shots };
     const nav = navigator as Navigator & { deviceMemory?: number };
     if ((nav.deviceMemory ?? 8) <= 2) this.scale = 0.8;
   }
 
-  private size() {
-    const k = Math.min(1.5, devicePixelRatio || 1) * this.scale; // a transition is in motion: 1.5x is plenty
+  private size(cap = 1.5) {
+    const k = Math.min(cap, devicePixelRatio || 1) * this.scale; // a transition is in motion: 1.5x is plenty
     const W = innerWidth, H = innerHeight;
     if (W === this.W && H === this.H && k === this.px) return;
     this.W = W; this.H = H; this.px = k;
     this.r.setPixelRatio(k);
     this.r.setSize(W, H, false);
+    this.r.getDrawingBufferSize(this.kit.shots.uRes.value);
     this.kit.cam.aspect = W / H;
     this.kit.cam.updateProjectionMatrix();
   }
   set(kind: Kind3D): Set3D {
-    const c = canon(kind);
+    const c = canon3D(kind);
     let s = this.sets.get(c);
     if (!s) { s = BUILD[c](this.kit); this.sets.set(c, s); }
     return s;
@@ -113,17 +140,30 @@ class Trans3D {
     const rc = o.rect;
     this.canvas.style.clipPath = rc ? `inset(${rc.y}px ${Math.max(0, innerWidth - rc.x - rc.w)}px ${Math.max(0, innerHeight - rc.y - rc.h)}px ${rc.x}px)` : '';
   }
-  /** draw the frame for clock T (0..2) at wall time `time` (s) */
-  draw(kind: Kind3D, T: number, time: number) {
-    this.size();
+  /** take a still of the screen as it is now: 'old' (as a transition begins) or 'new' (the new place, before the reveal) */
+  grab(which: 'old' | 'new') {
+    const s = which === 'old' ? this.old : this.nu, sh = this.kit.shots;
+    if (which === 'old') { sh.uHasOld.value = 0; sh.uHasNew.value = 0; } else sh.uHasNew.value = 0;
+    const k = Math.min(1.25, devicePixelRatio || 1) * this.scale;
+    take(s, k, () => {
+      if (which === 'old') { sh.tOld.value = stillTex(s, sh.tOld.value); sh.uHasOld.value = 1; }
+      else { sh.tNew.value = stillTex(s, sh.tNew.value); sh.uHasNew.value = 1; }
+    });
+  }
+  /** forget the stills (a run is over) */
+  drop() { const sh = this.kit.shots; sh.uHasOld.value = 0; sh.uHasNew.value = 0; }
+  /** draw the frame for clock T (0..2) at wall time `time` (s); `game`: lean on the live game too */
+  draw(kind: Kind3D, T: number, time: number, game = false) {
     const s = this.set(kind);
+    this.size(s.px ?? 1.5);
     s.pose(T, time);
+    if (game) { neutral(gfx); s.game?.(T, gfx as GameAsk); gameFrame(); }
     this.r.render(s.scene, this.kit.cam);
   }
   /** build a set, upload everything and compile its shaders now (so its first run has no hitch) */
   warm(kind: Kind3D) {
-    this.size();
     const s = this.set(kind);
+    this.size(s.px ?? 1.5);
     s.scene.traverse((o) => { o.visible = true; });
     this.r.compile(s.scene, this.kit.cam);
     // one real frame (hidden) uploads the geometry and instance buffers too
@@ -155,11 +195,20 @@ function adapt(tr: Trans3D, dts: number[]) {
   if (s > 24 && tr.scale > 0.7) tr.scale = Math.max(0.7, tr.scale - 0.15);
 }
 
-/** Animate one half of a transition: 'in' covers (T 0..1), 'out' uncovers (T 1..2). Resolves at the end. */
+let holdRaf = 0;
+function stopHold() { if (holdRaf) cancelAnimationFrame(holdRaf); holdRaf = 0; }
+
+/**
+ * Animate one half of a transition: 'in' covers (T 0..1; it takes the still of the screen first), 'out' uncovers
+ * (T 1..2; it takes the still of the new place first). Resolves at the end.
+ */
 export function animate3D(kind: Kind3D, half: 'in' | 'out', ms: number, o?: Opts3D): Promise<boolean> {
   const tr = get();
   if (!tr) return Promise.resolve(false);
+  stopHold();
   if (o) tr.opts(o);
+  gameOn(true);
+  if (half === 'in') tr.grab('old'); else tr.grab('new');
   tr.show(true);
   const id = ++runId;
   const dts: number[] = [];
@@ -167,7 +216,7 @@ export function animate3D(kind: Kind3D, half: 'in' | 'out', ms: number, o?: Opts
     let over = false;
     const end = (ok: boolean) => {
       if (over) return; over = true;
-      if (half === 'out' && id === runId) tr.show(false);
+      if (half === 'out' && id === runId) { tr.show(false); gameOn(false); tr.drop(); }
       if (import.meta.env.DEV && (window as unknown as Dev).hhTrans?.log && dts.length) {
         const s = [...dts].sort((a, b) => a - b);
         console.log(`[trans] ${kind} ${half}: ${dts.length} frames, median ${s[s.length >> 1].toFixed(1)} ms, worst ${s[s.length - 1].toFixed(1)} ms`);
@@ -181,7 +230,7 @@ export function animate3D(kind: Kind3D, half: 'in' | 'out', ms: number, o?: Opts
       if (last) { dts.push(now - last); adapt(tr, dts); }
       last = now;
       const k = Math.min(1, (now - t0) / ms);
-      try { tr.draw(kind, (half === 'in' ? 0 : 1) + k, now / 1000); } catch (e) { console.warn('3D transition frame failed', e); end(false); return; }
+      try { tr.draw(kind, (half === 'in' ? 0 : 1) + k, now / 1000, true); } catch (e) { console.warn('3D transition frame failed', e); end(false); return; }
       if (k < 1) requestAnimationFrame(step); else end(true);
     };
     requestAnimationFrame(step);
@@ -194,19 +243,26 @@ export function prewarm3D() {
   if (typeof window === 'undefined') return;
   const idle = (f: () => void) => ((window as unknown as { requestIdleCallback?: (f: () => void, o?: { timeout: number }) => void }).requestIdleCallback ?? ((g: () => void) => setTimeout(g, 200)))(f, { timeout: 4000 });
   // the ones the game plays most first
-  const kinds: Kind3D[] = ['dither', 'dream', 'clouds', 'blinds', 'mosaic', 'page', 'acorns', 'curtain', 'blueprint', 'plumes', 'feathers', 'stars', 'sunrise', 'clock', 'leaves', 'branch', 'iris', 'snow', 'fireflies'];
+  const kinds: Kind3D[] = ['focus', 'leaves', 'shutters', 'page', 'moon', 'clouds', 'mosaic', 'curtain', 'blueprint', 'feathers', 'sunrise', 'clock', 'iris', 'dream', 'fireflies', 'ripple', 'ink', 'rain', 'snow', 'candle'];
   const next = () => {
-    const k = kinds.shift(); if (!k) return;
+    const k = kinds.shift(); if (!k) { preloadDom(); return; }
     const tr = get(); if (!tr) return;
     if (tr.canvas.style.display === 'block') { kinds.unshift(k); setTimeout(() => idle(next), 500); return; } // a transition is playing
-    try { tr.warm(k); } catch { /* fine: it builds on first use */ }
+    try { tr.warm(k); } catch (e) { console.warn('transition warm-up failed', k, e); }
     idle(next);
   };
   idle(next);
 }
-/** hold the covered frame (while the swap in the middle runs) */
-export function hold3D(kind: Kind3D, o?: Opts3D) { const tr = get(); if (tr) { if (o) tr.opts(o); tr.show(true); try { tr.draw(kind, 1, performance.now() / 1000); } catch { /* */ } } }
-export function hide3D() { runner?.show(false); }
+/** hold the covered frame (while the swap in the middle runs), still moving gently, until the reveal starts */
+export function hold3D(kind: Kind3D, o?: Opts3D) {
+  const tr = get(); if (!tr) return;
+  if (o) tr.opts(o);
+  tr.show(true);
+  stopHold();
+  const f = (now: number) => { try { tr.draw(kind, 1, now / 1000, true); } catch { return; } holdRaf = requestAnimationFrame(f); };
+  f(performance.now());
+}
+export function hide3D() { stopHold(); runner?.show(false); gameOn(false); runner?.drop(); }
 /** dev: one still frame at clock T (0..2) */
 export function preview3D(kind: Kind3D, T: number, o?: Opts3D, time = performance.now() / 1000): boolean {
   const tr = get();
@@ -216,6 +272,8 @@ export function preview3D(kind: Kind3D, T: number, o?: Opts3D, time = performanc
   tr.draw(kind, T, time);
   return true;
 }
+/** dev: take a still now ('old' or 'new') from whatever is on screen */
+export function grab3D(which: 'old' | 'new') { get()?.grab(which); }
 /** dev: the cost of one kind's frames, the GPU waited for each frame (ms) */
 export function bench3D(kind: Kind3D, frames = 40) {
   const tr = get();
@@ -234,10 +292,11 @@ export function bench3D(kind: Kind3D, frames = 40) {
 if (import.meta.env.DEV && typeof window !== 'undefined') {
   (window as unknown as { hhTrans: unknown }).hhTrans = {
     log: false,
-    kinds: KINDS_3D.filter((k) => k !== 'fade'),
+    kinds: [...MAIN],
     preview: (kind: Kind3D, T: number, o?: Opts3D, time?: number) => preview3D(kind, T, o, time),
+    grab: grab3D,
     hide: hide3D,
     bench: bench3D,
-    benchAll: (frames = 40) => KINDS_3D.filter((k) => k !== 'fade').map((k) => bench3D(k, frames)),
+    benchAll: (frames = 40) => MAIN.map((k) => bench3D(k, frames)),
   };
 }
