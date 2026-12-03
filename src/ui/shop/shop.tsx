@@ -542,7 +542,7 @@ export function Shop() {
         <div class="lg-hint" key={section}>
           <span class="lg-pin" />
           <b>{section === 'stash' ? 'Acorns & Moon Gems' : section === 'handmade' ? 'Handmade by Barnaby' : "Today's Deals"}</b>
-          <span>{section === 'stash' ? 'Tap a sack or a chest to trade' : section === 'handmade' ? `Porch pieces sold only here, and bundles ${BUNDLE_OFF}% off` : 'Tap a price tag, then stamp to buy'}</span>
+          <span>{section === 'stash' ? 'Tap a sack or a chest to trade' : section === 'handmade' ? `Porch pieces sold only here, and bundles ${BUNDLE_OFF}% off` : 'Tap a tag, then stamp to buy'}</span>
           {section !== 'stash' && <span class="lg-hint-time"><Px name="shop_timer" size={14} />{section === 'handmade' ? `new batch in ${fmtLeft(msToWeek())}` : `new stock in ${fmtLeft(reset)}`}</span>}
         </div>
       )}
