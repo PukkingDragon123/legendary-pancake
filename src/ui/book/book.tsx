@@ -1,4 +1,4 @@
-// The Book: Pip's sleep briefing. The Hollow & Co. office becomes a briefing room (room.ts): this week in marker on a
+// The Book: Pip's sleep briefing. The ฝันดี & Co. office becomes a briefing room (room.ts): this week in marker on a
 // rolling whiteboard, the trends on a pull-down screen lit by a projector, the nights filed on the desk and Pip's
 // leather diary beside them. A carved walnut panel (on the right on wide screens, a bottom sheet on phones) holds the
 // same story in clear 2D, behind four tabs that steer the camera and send Pip flying to his spot:

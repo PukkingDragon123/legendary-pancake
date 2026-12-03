@@ -1,4 +1,4 @@
-// The Book's 3D set: the Hollow & Co. office (src/onboard/office.ts) turned into a sleep briefing room. Added to the
+// The Book's 3D set: the ฝันดี & Co. office (src/onboard/office.ts) turned into a sleep briefing room. Added to the
 // office, built in code with its materials:
 //   - a rolling whiteboard (aluminium frame on castered feet, a glossy enamel board with ghosts of old meetings, this
 //     week drawn on in marker that writes itself on, a marker tray with three markers and an eraser, sticky notes);
