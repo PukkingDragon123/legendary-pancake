@@ -19,6 +19,7 @@ import { cloneElement, isValidElement, toChildArray, type ComponentChildren } fr
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { fontAt, snapFont, stepPx, textSafe, uiFont } from './font.ts';
 import { reducedMotion } from './chrome/swing.ts';
+import { sound } from '../audio/sound.ts';
 
 /** a text colour: the letters' colour, the soft shadow under them (transparent: none) and an outline colour for the
  * rare text that sits on a busy picture */
@@ -50,7 +51,7 @@ const CSS = `
 :where(.t3d, h1, h2, ${FULL.join(', ')}, ${LITE.join(', ')}) { ${vars(PALETTES.gold)} }
 /* the colour each place wears: warm cream on wood and dark or coloured surfaces, dark ink on paper */
 :where(.hh-num, .hh-rune b, .cs-sign span, .sf-sign, .sf-sleep, .lvup-medal b, .n-time, .lock-time, .bigclock, .btn.pillow, .btn.oak, .lg-btn, .hh-btn-green, .hh-btn-night) { ${vars(PALETTES.cream)} }
-:where(.lg-btn.gold, .lg-btn.linen, .btn.pillow.honey, .bk-title, .tk-times b, .seal b, .bk-last-t b, .stat b, .bk-tile b, .cb-title, .hh-toast-body > span, .hh-bubble .txt, .hh-toollabel, .tk-hint, .hh-btn-cream, .qp-sheet h2, .sheet-head h2) { ${vars(PALETTES.ink)} }
+:where(.lg-btn.gold, .lg-btn.linen, .btn.pillow.honey, .bk-title, .tk-times b, .seal b, .bk-last-t b, .stat b, .bk-tile b, .cb-title, .hh-toast-body > span, .hh-bubble .txt, .hh-toollabel, .tk-hint, .hh-btn-cream, .qp-sheet h2, .sheet-head h2, .modal h2) { ${vars(PALETTES.ink)} }
 :where(.lock-time, .n-time) { ${vars(PALETTES.moon)} }
 .t3d-gold { ${vars(PALETTES.gold)} } .t3d-cream { ${vars(PALETTES.cream)} } .t3d-sky { ${vars(PALETTES.sky)} }
 .t3d-rose { ${vars(PALETTES.rose)} } .t3d-leaf { ${vars(PALETTES.leaf)} } .t3d-moon { ${vars(PALETTES.moon)} } .t3d-ink { ${vars(PALETTES.ink)} }
@@ -119,7 +120,7 @@ export function punch(el: Element | null | undefined, kind: 'punch' | 'shake' | 
 }
 
 /** A number that counts up (or down) to its new value, then punches. */
-export function CountUp(p: { value: number; from?: number; ms?: number; format?: (n: number) => string; class?: string }) {
+export function CountUp(p: { value: number; from?: number; ms?: number; format?: (n: number) => string; class?: string; tick?: boolean; delay?: number }) {
   installText3D();
   const [shown, setShown] = useState(p.from ?? p.value);
   const ref = useRef<HTMLSpanElement>(null), from = useRef(p.from ?? p.value);
@@ -128,11 +129,15 @@ export function CountUp(p: { value: number; from?: number; ms?: number; format?:
     if (a === b) return;
     from.current = b;
     if (reducedMotion()) { setShown(b); return; }
-    const t0 = performance.now(), dur = p.ms ?? Math.min(900, 300 + Math.abs(b - a) * 12);
-    let raf = 0;
+    const t0 = performance.now() + (p.delay ?? 0), dur = p.ms ?? Math.min(900, 300 + Math.abs(b - a) * 12);
+    let raf = 0, lastTick = 0, lastN = a;
+    // [ui26] a counter rolls up like a brass register: a soft tick for each step it shows (at most ~16 a second)
     const step = (now: number) => {
-      const k = Math.min(1, (now - t0) / dur), e = 1 - (1 - k) ** 3;
-      setShown(Math.round(a + (b - a) * e));
+      const k = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - (1 - k) ** 3;
+      const n = Math.round(a + (b - a) * e);
+      setShown(n);
+      if (p.tick && n !== lastN && now - lastTick > 60) { lastTick = now; sound.play('tick_brass', { volume: 0.16, rate: 1.25 + 0.5 * e, gap: 40 }); }
+      lastN = n;
       if (k < 1) raf = requestAnimationFrame(step); else punch(ref.current);
     };
     raf = requestAnimationFrame(step);

@@ -91,7 +91,8 @@ function MomentView(p: { m: Moment; onDone: () => void }) {
     const t3 = setTimeout(p.onDone, 2500);
     return () => { clearTimeout(t1); clearTimeout(t2); clearTimeout(t3); };
   }, []);
-  const big = m.kind === 'gem' ? 'gem_big' : 'acorn_big', tiny = m.kind === 'gem' ? 'gem_tiny' : 'acorn_tiny';
+  const big = m.kind === 'gem' ? 'gem_big' : 'acorn_big', tiny = m.kind === 'gem' ? 'moongem' : 'owlcoin';
+  const tinySrc = iconSrc(tiny, Math.round(26 * dpr()), dpr()) ?? ''; // [ui26] the inked 3D icon, not a pixel sprite
   const size = Math.min(200, innerWidth * 0.42);
   return (
     <div class={'lg-moment s' + stage + ' ' + m.kind} onClick={() => setStage(2)}>
@@ -101,7 +102,7 @@ function MomentView(p: { m: Moment; onDone: () => void }) {
       <div class="lg-moment-shower">
         {Array.from({ length: 16 }, (_, i) => {
           const a = (i / 16) * Math.PI * 2;
-          return <img class="px" src={spriteURL(tiny, 3 * dpr())} style={{ '--dx': `${Math.cos(a) * (90 + (i % 3) * 40)}px`, '--dy': `${Math.sin(a) * (70 + (i % 4) * 26) - 40}px`, animationDelay: `${(i % 5) * 30}ms` } as unknown as string} alt="" />;
+          return <img src={tinySrc} width={26} height={26} style={{ '--dx': `${Math.cos(a) * (90 + (i % 3) * 40)}px`, '--dy': `${Math.sin(a) * (70 + (i % 4) * 26) - 40}px`, animationDelay: `${(i % 5) * 30}ms` } as unknown as string} alt="" />;
         })}
       </div>
       <div class="lg-moment-label">

@@ -273,10 +273,12 @@ function Haul(p: { finds: Find[]; night: SleepSession; onReport: () => void; onC
           ))}
           {!p.finds.length && <p class="haul-none">No presents this time, but plenty of stories.</p>}
         </div>
-        <div class="haul-rewards">
-          <span><Px name="owlcoin" size={40} />+{adv.coins}<small>acorns</small></span>
-          <span><Px name="star" size={40} />+{adv.xp}<small>XP</small></span>
-          {adv.gems > 0 && <span><Px name="moongem" size={40} />+{adv.gems}<small>moon gems</small></span>}
+        {/* [ui26] the rewards on a velvet tray in a walnut frame: each one an inked 3D icon in its own pressed hollow
+            over an engraved brass plate, the numbers rolling up with a soft tick */}
+        <div class="haul-rewards cr-tray">
+          <span class="cr-slot" style="--d:0ms"><span class="cr-well"><Px name="owlcoin" size={56} /></span><b class="cr-num">+<CountUp value={adv.coins} from={0} tick delay={500} ms={1100} /></b><small class="cr-plate">acorns</small></span>
+          <span class="cr-slot" style="--d:140ms"><span class="cr-well"><Px name="star" size={52} /></span><b class="cr-num">+<CountUp value={adv.xp} from={0} delay={800} ms={900} /></b><small class="cr-plate">XP</small></span>
+          {adv.gems > 0 && <span class="cr-slot" style="--d:280ms"><span class="cr-well"><Px name="moongem" size={56} /></span><b class="cr-num">+<CountUp value={adv.gems} from={0} delay={1100} ms={700} /></b><small class="cr-plate">moon gems</small></span>}
         </div>
         {/* [postcard] the first night at a place mails its postcard home */}
         {adv.postcard && AREA[adv.postcard] && (
@@ -299,7 +301,7 @@ function Haul(p: { finds: Find[]; night: SleepSession; onReport: () => void; onC
             ))}
           </div>
         </Paper>
-        <Paper kind="sticky" opts={{ sticky: 1, seed: 5 }} class="haul-tease">
+        <Paper kind="kraft" opts={{ edge: 0.25, seed: 5 }} class="haul-tease">
           <span class="tease-gift"><img src={giftArt('legendary')} width={84} height={84} alt="" draggable={false} /><b>?</b></span>
           <span class="tease-txt"><b>Tomorrow</b>{long ? 'Sleep 7h+ again and your owl looks somewhere rarer.' : 'A rarer gift if you sleep 7 hours or more.'}</span>
         </Paper>

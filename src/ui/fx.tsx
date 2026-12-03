@@ -8,7 +8,7 @@ import { sound } from '../audio/sound.ts';
 import { AREAS, ZONE_LEVEL, ZONE_NAME } from '../game/catalog.ts';
 import { level, save } from '../game/store.ts';
 import { Px } from './icons.tsx';
-import { spriteURL } from './px/sprites.js';
+import { iconSrc } from './chrome/iconset.ts';
 import { haptic, tap } from './kit.tsx';
 import { sceneRef } from './state.ts';
 import { owlIconAsync } from './portraits.ts';
@@ -49,41 +49,71 @@ export function Dialogs() {
 
 // ------------------------------------------------------------------ flying rewards
 
-interface Flyer { id: number; sprite: string; x: number; y: number; tx: number; ty: number; delay: number }
+interface Flyer { id: number; icon: string; x: number; y: number; tx: number; ty: number; delay: number; spin: number; lift: number }
 const flyers = signal<Flyer[]>([]);
 let fid = 0;
-// [shop] which sprite flies and which HUD chip it lands in: acorns ('coin', legacy 'acorn') fly as
-// spinning acorns into [data-chip="coin"], moon gems ('gem', legacy 'moonstone') into [data-chip="gem"]
-const FLY: Record<string, { sprite: string; frames: number; chip: string; gem?: boolean }> = {
-  coin: { sprite: 'owlcoin', frames: 8, chip: 'coin' }, acorn: { sprite: 'owlcoin', frames: 8, chip: 'coin' },
-  gem: { sprite: 'moongem', frames: 8, chip: 'gem', gem: true }, moonstone: { sprite: 'moongem', frames: 8, chip: 'gem', gem: true },
-  star: { sprite: 'star', frames: 0, chip: 'star' },
+// [shop] which icon flies and which HUD chip it lands in: acorns ('coin', legacy 'acorn') fly into [data-chip="coin"],
+// moon gems ('gem', legacy 'moonstone') into [data-chip="gem"]. [ui26] the inked 3D icons (never sprite pixels), each
+// on its own smooth arc: a pop up out of where it was earned, a turn in the air, then a swoop into the counter.
+const FLY: Record<string, { icon: string; chip: string; gem?: boolean }> = {
+  coin: { icon: 'owlcoin', chip: 'coin' }, acorn: { icon: 'owlcoin', chip: 'coin' },
+  gem: { icon: 'moongem', chip: 'gem', gem: true }, moonstone: { icon: 'moongem', chip: 'gem', gem: true },
+  star: { icon: 'star', chip: 'star' },
 };
-/** Sprites arc from a screen point into the matching HUD counter, which bumps as each one lands. */
+/** Icons arc from a screen point into the matching HUD counter, which bumps (and ticks) as each one lands. */
 export function flyReward(kind: 'coin' | 'gem' | 'star' | 'acorn' | 'moonstone', count: number, from?: { x: number; y: number }) {
   const fly = FLY[kind] ?? FLY.coin;
   const target = document.querySelector(`[data-chip="${fly.chip}"]`) as HTMLElement | null;
   const r = target?.getBoundingClientRect();
-  const tx = r ? r.left + 18 : innerWidth - 60, ty = r ? r.top + 18 : 30;
+  const has = !!r && r.width > 0;
+  const tx = has ? r!.left + r!.width / 2 : kind === 'star' ? 70 : innerWidth - 60, ty = has ? r!.top + r!.height / 2 : 40;
   const f = from ?? { x: innerWidth / 2, y: innerHeight * 0.55 };
   const n = Math.min(12, Math.max(3, Math.round(count / 10)));
   const list: Flyer[] = [];
-  for (let i = 0; i < n; i++) list.push({ id: ++fid, sprite: fly.frames ? `${fly.sprite}_f${i % fly.frames}` : fly.sprite, x: f.x + (Math.random() - 0.5) * 90, y: f.y + (Math.random() - 0.5) * 50, tx, ty, delay: i * 70 });
+  for (let i = 0; i < n; i++) {
+    const a = (i / n) * Math.PI * 2 + Math.random() * 0.6;
+    list.push({ id: ++fid, icon: fly.icon, x: f.x + Math.cos(a) * (18 + Math.random() * 40), y: f.y + Math.sin(a) * (10 + Math.random() * 26), tx, ty, delay: i * 65, spin: (Math.random() - 0.5) * 300, lift: 50 + Math.random() * 60 });
+  }
   flyers.value = [...flyers.value, ...list];
   list.forEach((fl, i) => setTimeout(() => {
-    sound.play(fly.gem ? 'reward_gem' : 'reward_coin', { volume: 0.35, rate: 1 + i * 0.03, gap: 40 });
+    sound.play(fly.gem ? 'reward_gem' : 'reward_coin', { volume: 0.3, rate: 1 + i * 0.035, gap: 40 });
+    if (i % 2 === 0) sound.play('tick_brass', { volume: 0.18, rate: 1.4 + i * 0.04, gap: 30 });
     target?.classList.remove('bump'); void target?.offsetWidth; target?.classList.add('bump');
     haptic(4);
-  }, fl.delay + 620));
-  setTimeout(() => { flyers.value = flyers.value.filter((x) => !list.includes(x)); }, n * 70 + 900);
+  }, fl.delay + FLY_MS - 40));
+  setTimeout(() => { flyers.value = flyers.value.filter((x) => !list.includes(x)); }, n * 65 + FLY_MS + 200);
+}
+const FLY_MS = 900;
+/** one icon on its arc (Web Animations: a quadratic path sampled into keyframes, eased, turning as it goes) */
+function FlyerImg(p: { f: Flyer; size: number }) {
+  const { f } = p;
+  const k = Math.min(4, Math.max(1, Math.round(devicePixelRatio || 1)));
+  const src = iconSrc(f.icon, Math.round(p.size * k), k);
+  useEffect(() => {
+    const el = document.getElementById('fly' + f.id);
+    if (!el || !el.animate) return;
+    const cx = (f.x + f.tx) / 2 + (f.x < f.tx ? -60 : 60), cy = Math.min(f.y, f.ty) - f.lift - 40;
+    const kf: Keyframe[] = [];
+    const N = 14;
+    for (let i = 0; i <= N; i++) {
+      const t = i / N;
+      // hold a beat where it popped out, then travel
+      const u = t < 0.22 ? 0 : (t - 0.22) / 0.78, e = u * u * (3 - 2 * u);
+      const pop = t < 0.22 ? Math.sin((t / 0.22) * Math.PI * 0.5) : 1;
+      const x = (1 - e) * (1 - e) * f.x + 2 * (1 - e) * e * cx + e * e * f.tx - f.x;
+      const y = (1 - e) * (1 - e) * f.y + 2 * (1 - e) * e * cy + e * e * f.ty - f.y - (t < 0.22 ? 26 * pop : 26 * (1 - e));
+      const s = t < 0.22 ? 0.3 + 0.95 * pop : 1.25 - 0.6 * e;
+      kf.push({ transform: `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${(f.spin * t).toFixed(1)}deg) scale(${s.toFixed(3)})`, opacity: t === 0 ? 0 : t > 0.97 ? 0.4 : 1, offset: t });
+    }
+    const a = el.animate(kf, { duration: FLY_MS, delay: f.delay, easing: 'linear', fill: 'both' });
+    return () => a.cancel();
+  }, []);
+  return src ? <img id={'fly' + f.id} class="flyer" src={src} width={p.size} height={p.size} alt="" style={{ left: `${f.x - p.size / 2}px`, top: `${f.y - p.size / 2}px` }} /> : null;
 }
 export function Flyers() {
-  const k = Math.min(4, Math.max(1, Math.round(devicePixelRatio || 1)));
   return (
     <div class="flyers" aria-hidden="true">
-      {flyers.value.map((f) => (
-        <img key={f.id} class="flyer px" src={spriteURL(f.sprite, 2 * k)} alt="" style={{ left: `${f.x}px`, top: `${f.y}px`, '--dx': `${f.tx - f.x}px`, '--dy': `${f.ty - f.y}px`, animationDelay: `${f.delay}ms` } as any} />
-      ))}
+      {flyers.value.map((f) => <FlyerImg key={f.id} f={f} size={f.icon === 'star' ? 34 : 38} />)}
     </div>
   );
 }

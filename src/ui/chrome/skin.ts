@@ -31,12 +31,13 @@ export function installChromeSkin() {
     const u = (s: string) => `url("${s}")`;
     const css = `
 :root{--hh-tail:${u(bubbleTail())};--hh-spark0:${u(glint(8, 0.8))};--hh-spark1:${u(glint(14))};--hh-spark2:${u(glint(20))}}
-.hh-toast-body{${nineCSS('bubble_bw')}}
+.hh-toast-body{${nineCSS('paper_card', { bw: [8, 10, 8, 10] })};background:none;box-shadow:none;filter:drop-shadow(0 3px 4px rgba(34,22,16,.45))} /* [ui26] a deckled paper slip, not a speech bubble */
+.hh-toast.rw .hh-toast-body{${nineCSS('paper_card_gilt', { bw: [8, 10, 8, 10] })};background:none}
 .hh-tkt-body{${nineCSS('paper_card', { bw: [6, 6, 6, 4] })};background:none;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(34,22,46,.4))}
 .hh-tkt-stub{${nineCSS('paper_card_kraft', { bw: [6, 4, 6, 6] })};background:none;border-radius:0;box-shadow:none;filter:drop-shadow(0 2px 3px rgba(34,22,46,.4))}
 .hh-tkt-seal{position:absolute;right:-14px;top:-9px;width:30px;height:30px;background:${'url("' + sealArt(22) + '")'} 0 0/30px 30px no-repeat;z-index:4;pointer-events:none;filter:none}
 .lvup-card{${nineCSS('walnut')};background:var(--paper-bg);background-clip:padding-box}
-.lvup-unlock{${nineCSS('sticky_note')}}
+.lvup-unlock{${nineCSS('paper_card_gilt', { bw: [8, 8, 8, 8] })};background:none;box-shadow:none} /* [ui26] gilt-edged paper, not a sticky note */
 .hh-bubble{${nineCSS('bubble_bw')}}
 /* [ui10] tool names on stiff card labels; the shop's NEW flag a swallowtail pennant; claimable counts on a wax seal */
 .hh-toollabel{${nineCSS('label')};background:none;box-shadow:none;padding:1px 1px 0}

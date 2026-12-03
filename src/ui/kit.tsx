@@ -27,7 +27,9 @@ export function toast(text: string, icon?: Toast['icon'], ms = 2800) {
 export function Toasts() {
   // [font6] rewards burst in gold 3D letters with sparkles; exclamations shake
   const fx = (s: string) => (/^\+\s?\d|quest done|level|found|unlocked|new /i.test(s) ? 'reward t3d-burst' : /!\s*$/.test(s) ? 't3d-shake' : '');
-  return <div class="hh-toasts" role="status">{toasts.value.map((t) => <div key={t.id} class={'hh-toast' + (t.out ? ' out' : '')}><div class="hh-toast-body">{t.icon ? <t.icon size={40} /> : null}<span class={fx(t.text)}>{t.text}</span></div></div>)}</div>;
+  // [ui26] a reward toast always carries its 3D icon (acorns, moon gems, XP), even when the caller gave none
+  const auto = (s: string) => (/acorn/i.test(s) ? 'owlcoin' : /gem/i.test(s) ? 'moongem' : /\bXP\b/.test(s) ? 'star' : '');
+  return <div class="hh-toasts" role="status">{toasts.value.map((t) => { const a = t.icon ? '' : auto(t.text); return <div key={t.id} class={'hh-toast' + (t.out ? ' out' : '') + (fx(t.text).startsWith('reward') ? ' rw' : '')}><div class="hh-toast-body">{t.icon ? <t.icon size={40} /> : a ? <Px name={a} size={40} /> : null}<span class={fx(t.text)}>{t.text}</span></div></div>; })}</div>;
 }
 
 // ------------------------------------------------------------------ sheet
