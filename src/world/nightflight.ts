@@ -64,7 +64,9 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
     owl.node.position.copy(pos);
     const yaw = Math.atan2(vel.x, vel.z);
     bank += (0.32 - bank) * Math.min(1, dt * 1.2); // always turning inwards a little: lean into the circle
-    owl.node.rotation.set(-0.06 + (0.5 - breathV) * 0.06, yaw, -bank, 'YXZ');
+    // [globe26] the circle turns to his right (the centre is on his -X side: he faces +Z), so he rolls right (+Z roll
+    // lowers the -X wing) to lean into it; the old -bank leaned him out of the turn
+    owl.node.rotation.set(-0.06 + (0.5 - breathV) * 0.06, yaw, bank, 'YXZ');
     owl.wingbeat += ((lungV > 0.02 || breath > 0.92 ? 1 : breath < 0.08 ? 0.7 : 0.08) - owl.wingbeat) * Math.min(1, dt * 2.5);
     // a faint trail of moonlit motes behind him
     if ((trailT -= dt) <= 0) {

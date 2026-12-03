@@ -1,16 +1,15 @@
-// Art for the globe screen [ui7]: waving cloth pin flags on brass-capped poles (two-frame sheets), the home oak,
-// the selection ring, the passport (pebbled green leather cover with a gilt globe, guilloche pages), a brass
-// padlock and a moon icon, drawn smooth at device resolution; the passport stamps, postage stamps, postmarks
-// and deckled paper frames below.
+// Art for the globe screen [ui7]: waving cloth pin flags on brass-capped poles (two-frame sheets), the selection
+// ring, the passport (pebbled green leather cover with a gilt globe, guilloche pages), a brass padlock and a candle
+// icon, the passport stamps, postage stamps and postmarks, all drawn smooth at device resolution. [globe26] The last
+// pixel-built pieces (aged paper, paper and ink label frames, the old pixel leather, the pixel oak) are gone.
 // [globe] OWNED BY THE GLOBE BUILDER.
 import type { Area } from '../../game/catalog.ts';
 import { EMBLEM } from './emblems.ts';
-import { bayer, hash, mix, mul, Pix, vnoise, type C } from './pix.ts';
+import { hash, mix, mul, type C } from './pix.ts';
 import { texCanvas } from '../real/tex.ts';
 import { CAP, canvasText, fontAt, snapFont, textSafe, textWidthPx } from '../font.ts';
 
-const INK = 0x2e2b24, PAPER = 0xf4eedd, OAT = 0xeae0c8, LINEN = 0xdccfb0, STRAW = 0xc9b78d, LAMP = 0xf1d39a, LAMPHI = 0xfbeac2;
-const WOOD = 0x9c7a56, WOODDK = 0x6f553d, BRASS = 0xc8a764, BRASSDK = 0x8e7440, STONE = 0x908a7e, SLATE = 0x46596a;
+const PAPER = 0xf4eedd, LAMP = 0xf1d39a;
 export const hexC = (s: string): C => parseInt(s.replace('#', ''), 16);
 
 const cache = new Map<string, string>();
@@ -82,21 +81,6 @@ export function ringSheet(scale: number, color = LAMP): string {
       g.strokeStyle = hx(color); g.lineWidth = 0.8; g.beginPath(); g.ellipse(0, 0, rx, ry, 0, 0, Math.PI * 2); g.stroke();
       g.restore();
     }
-  }));
-}
-
-/** Home: a tiny hollow oak with a lit window. Anchor bottom centre. */
-export function homeSprite(scale: number): string {
-  return memo(`home7:${scale}`, () => smooth(13, 15, scale, (g) => {
-    const tr = g.createLinearGradient(5, 0, 8, 0); tr.addColorStop(0, '#8a6a4a'); tr.addColorStop(1, '#3d2c1c');
-    g.fillStyle = tr; g.beginPath(); g.moveTo(5, 8); g.lineTo(8, 8); g.lineTo(8.6, 13.4); g.lineTo(4.4, 13.4); g.closePath(); g.fill();
-    for (const [x, y, r, c] of [[6.5, 4.6, 5.6, '#3f6a34'], [4.6, 3.6, 3.2, '#557a3c'], [8.4, 3.8, 3.2, '#4a7436'], [6.5, 2.6, 3, '#6a9a48']] as [number, number, number, string][]) {
-      const lg = g.createRadialGradient(x - r * 0.3, y - r * 0.4, 0, x, y, r); lg.addColorStop(0, c); lg.addColorStop(1, '#22401e');
-      g.fillStyle = lg; g.beginPath(); g.arc(x, y, r, 0, Math.PI * 2); g.fill();
-    }
-    g.fillStyle = '#ffd884'; g.beginPath(); g.arc(6.5, 10.4, 0.7, 0, Math.PI * 2); g.fill();
-    const sh = g.createRadialGradient(6.5, 14, 0, 6.5, 14, 4); sh.addColorStop(0, 'rgba(10,14,24,.5)'); sh.addColorStop(1, 'rgba(10,14,24,0)');
-    g.fillStyle = sh; g.beginPath(); g.ellipse(6.5, 14, 4, 1, 0, 0, Math.PI * 2); g.fill();
   }));
 }
 
@@ -235,101 +219,7 @@ export function postmark(a: Area, scale: number, when?: number): string {
   }));
 }
 
-// ------------------------------------------------------------------ frames and paper
-
-/** A border-image tile for deckled postcard paper (16 x 16, 5px slice). */
-export function paperFrame(scale: number, edge = LINEN): string {
-  return memo(`paper:${scale}:${edge}`, () => {
-    const N = 16, p = new Pix(N, N);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const e = Math.min(x, y, N - 1 - x, N - 1 - y);
-      if (e === 0) { if (hash(x, y, 1) < 0.5) continue; p.set(x, y, edge); continue; }
-      if (e === 1) { p.set(x, y, hash(x, y, 2) < 0.3 ? edge : OAT); continue; }
-      p.set(x, y, hash(x, y, 3) < 0.08 ? LINEN : hash(x, y, 4) < 0.05 ? 0xf8f4e8 : PAPER);
-    }
-    return p.url(scale);
-  });
-}
-
-/** A border-image tile for a hand-inked paper label (24 x 24, 7px slice): linen paper, an uneven ink line that
- * wobbles and doubles back like a pen stroke, a darker hard shadow along the bottom. */
-export function inkFrame(scale: number): string {
-  return memo(`inkf:${scale}`, () => {
-    const N = 24, p = new Pix(N, N), ink = 0x3d3229, ink2 = 0x5b4a3c;
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const e = Math.min(x, y, N - 1 - x, N - 1 - y);
-      if (e < 1 && hash(x, y, 31) < 0.35) continue;
-      const h = hash(x, y, 32);
-      p.set(x, y, e <= 1 ? (h < 0.25 ? ink2 : ink) : e === 2 && h < 0.18 ? ink2 : h < 0.06 ? LINEN : h > 0.97 ? 0xe2d6bc : OAT);
-      if (y === N - 2 && e === 1) p.set(x, y, 0x2a221c);
-      if (e === 3 && ((x + y * 3) % 7 === 0) && x > 2 && y > 2 && x < N - 3 && y < N - 3) p.set(x, y, mix(OAT, ink, 0.25));
-    }
-    return p.url(scale);
-  });
-}
-
-/** Aged paper, painted like BUSHED's paper: a base tone with slow mottling, short pale and dark fibres, a few
- * foxing specks, every channel stepped so it stays pixel art. Tileable (the mottling uses wrapped noise). */
-export function agedPaper(scale: number, base = 0xebe2cc): string {
-  return memo(`aged:${scale}:${base}`, () => {
-    const N = 96, p = new Pix(N, N);
-    const br = (base >> 16) & 255, bg = (base >> 8) & 255, bb = base & 255;
-    const wrapN = (x: number, y: number, f: number, s: number) => {
-      const u = x / N * f, v = y / N * f;
-      const a = vnoise(u, v, s), b = vnoise(u - f, v, s), c = vnoise(u, v - f, s), d = vnoise(u - f, v - f, s);
-      const fx = x / N, fy = y / N;
-      return (a * (1 - fx) + b * fx) * (1 - fy) + (c * (1 - fx) + d * fx) * fy;
-    };
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const m = (wrapN(x, y, 3, 11) - 0.5) * 14 + (wrapN(x, y, 9, 12) - 0.5) * 7 + (hash(x, y, 13) - 0.5) * 4;
-      const q = (v: number) => Math.round(Math.max(0, Math.min(255, v)) / 3) * 3;
-      p.set(x, y, (q(br + m) << 16) | (q(bg + m * 1.05) << 8) | q(bb + m * 1.2));
-    }
-    for (let i = 0; i < 70; i++) {
-      const x = Math.floor(hash(i, 1, 14) * N), y = Math.floor(hash(i, 2, 14) * N), len = 2 + Math.floor(hash(i, 3, 14) * 4), dark = hash(i, 4, 14) < 0.45;
-      const dx = hash(i, 5, 14) < 0.5 ? 1 : 0;
-      for (let k = 0; k < len; k++) { const xx = (x + k) % N, yy = (y + k * dx) % N; p.set(xx, yy, mul(p.get(xx, yy), dark ? 0.93 : 1.04)); }
-    }
-    for (let i = 0; i < 6; i++) { const x = Math.floor(hash(i, 7, 15) * N), y = Math.floor(hash(i, 8, 15) * N); p.set(x, y, mix(p.get(x, y), 0x9c7a56, 0.5)); p.set(x + 1, y, mix(p.get(x + 1, y), 0x9c7a56, 0.25)); }
-    return p.url(scale);
-  });
-}
-
-/** Bookbinder's leather for the passport (48 x 48 border-image tile, 15px slice): pebbled moss-green grain,
- * a blind-tooled double rule, a cream running stitch, edges rubbed pale, a gilt dot in each corner. */
-export function leatherFrame(scale: number): string {
-  return memo(`leather:${scale}`, () => {
-    const N = 48, p = new Pix(N, N);
-    const L = [0x1c241e, 0x243026, 0x2c3a2e, 0x344536, 0x3d4f3e, 0x475a47, 0x526551, 0x5f715b];
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const e = Math.min(x, y, N - 1 - x, N - 1 - y);
-      if (e >= 15) { p.set(x, y, L[3]); continue; }
-      const grain = (vnoise(x / 1.7, y / 1.7, 21) - 0.5) * 2.2 + (vnoise(x / 5, y / 5, 22) - 0.5) * 1.6;
-      const wear = e < 3 ? (3 - e) * 0.9 : 0;
-      let v = 3 + grain + wear + (bayer(x, y) - 0.5) * 0.8;
-      if (e === 4) v = 0.6; if (e === 5) v = 5.5;          // tooled rule: groove and lit lip
-      if (e === 10) v = 0.8; if (e === 11) v = 5.2;
-      p.set(x, y, L[Math.max(0, Math.min(L.length - 1, Math.round(v)))]);
-      if (e === 7 && ((x + y) % 4) < 2) p.set(x, y, 0xd8cdb0);                  // running stitch
-      if (e === 0) p.set(x, y, 0x161c18);
-    }
-    for (const [cx, cy] of [[8, 8], [N - 9, 8], [8, N - 9], [N - 9, N - 9]]) { p.set(cx, cy, 0xe0c26a); p.set(cx + 1, cy, 0xb08934); p.set(cx, cy + 1, 0x8c6b28); }
-    return p.url(scale);
-  });
-}
-
-/** A small paper-fibre tile for large paper areas. */
-export function paperTile(scale: number, base = PAPER): string {
-  return memo(`ptile:${scale}:${base}`, () => {
-    const N = 24, p = new Pix(N, N);
-    for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-      const h = hash(x, y, 9);
-      p.set(x, y, h < 0.05 ? mix(base, LINEN, 0.8) : h < 0.08 ? mix(base, 0xffffff, 0.5) : h > 0.985 ? mix(base, STRAW, 0.6) : base);
-    }
-    for (let i = 0; i < 5; i++) { const x = Math.floor(hash(i, 1, 7) * N), y = Math.floor(hash(i, 2, 7) * N); p.hline(x, x + 2, y, mix(base, LINEN, 0.6)); }
-    return p.url(scale);
-  });
-}
+// ------------------------------------------------------------------ the passport
 
 /** Guilloche security pattern for passport pages (smooth, 32 units square). */
 export function passportTile(scale: number): string {
@@ -409,4 +299,3 @@ export function moonIcon(scale: number, on = true): string {
   }));
 }
 
-export { SLATE as SLATE_C };

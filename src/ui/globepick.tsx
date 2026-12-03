@@ -74,7 +74,7 @@ export function GlobePick(p: { onBack: () => void; onGo: () => void }) {
       const w = innerWidth, h = innerHeight, bottom = h - Math.min(250, h * 0.36);
       st!.setView(w / 2, (78 + bottom) / 2, Math.min(w * 0.42, (bottom - 78) * 0.44));
       if (isSide()) { const right = w - cardW() - 32; st!.setPlaceFrame(right / 2, h / 2 + 20, right); }
-      else { const clear = h - Math.min(h * 0.66, 720) - 6; st!.setPlaceFrame(w / 2, (70 + clear) / 2 + 4, w); }
+      else { const clear = h - Math.min(h * 0.68, 720) - 4; st!.setPlaceFrame(w / 2, (70 + clear) / 2 + 4, w); }
     };
     layout();
     addEventListener('resize', layout);
@@ -105,6 +105,9 @@ export function GlobePick(p: { onBack: () => void; onGo: () => void }) {
       el.style.display = '';
       el.style.opacity = String(Math.min(1, (pv.facing - 0.05) * 6));
       el.style.transform = `translate(${Math.round(pv.x)}px, ${Math.round(pv.y)}px)`;
+      // [globe26] a name tag near the right edge hangs to the left of its pin, so it is never cut off
+      const tag = el.lastElementChild as HTMLElement | null;
+      if (tag) el.classList.toggle('flip', pv.x + 14 + tag.offsetWidth > innerWidth - 6);
       el.style.zIndex = String(pv.id === z ? 999 : Math.round((1 - pv.depth) * 500));
     }
     // the lit country's name floats over it in the close view
@@ -118,7 +121,7 @@ export function GlobePick(p: { onBack: () => void; onGo: () => void }) {
       const nm = textSafe(info.name);
       if (c.textContent !== nm) c.textContent = nm;
       const W = innerWidth, H = innerHeight, cw = c.offsetWidth, ch = c.offsetHeight;
-      const right = isSide() ? W - cardW() - 32 : W, bottom = isSide() ? H : H - Math.min(H * 0.66, 720) - 6;
+      const right = isSide() ? W - cardW() - 32 : W, bottom = isSide() ? H : H - Math.min(H * 0.68, 720) - 4;
       const x = Math.max(cw / 2 + 8, Math.min(right - cw / 2 - 8, q.x)), y = Math.max(76 + ch / 2, Math.min(bottom - ch / 2 - 8, q.y));
       c.style.transform = `translate(${Math.round(x - cw / 2)}px,${Math.round(y - ch / 2)}px)`;
     } else c.style.display = 'none';
