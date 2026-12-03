@@ -211,13 +211,13 @@ function tabShape(W: number, H: number, f = 3.5, rTop = 7): SDF {
 /** A leather index tab: stitched shoulders and sides in cream thread, flared feet. `on` = gilt brass. */
 export function tab(on = false, hue: RGB = hex('#7a4b2a')): Nine {
   const m = 5, W = 48, H = 40, b = 10, cx = W - 2 * b, cy = H - 2 * b;
-  return nine(`tab10:${on}:${hue.join()}`, () => {
+  return nine(`tab26:${on}:${hue.join()}`, () => {
     const k = deviceK(3);
     const r = new Real(W, H, k, m);
     const sh = tabShape(W, H);
     const til = (mm: Material) => tileable(mm, b, cx, b, cy);
     if (on) {
-      r.part(sh, bevel(4, 3), til(metal(GOLD, { polish: 0.7 })));
+      r.part(sh, bevel(4, 3), til({ ...metal(hex('#f4c75e'), { polish: 0.55 }), metal: 0.45 })); // [ui26] a brighter, satin gilt so the label reads
       r.carve(subtract(offset(tabShape(W, H, 0.01, 6), -2.6), offset(tabShape(W, H, 0.01, 6), -3.3)), 0.6, 0.4);
       r.line(subtract(offset(tabShape(W, H, 0.01, 6), -2.6), offset(tabShape(W, H, 0.01, 6), -3.3)), 0.6, 0.25);
     } else {

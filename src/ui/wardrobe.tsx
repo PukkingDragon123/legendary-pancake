@@ -15,7 +15,6 @@ import { PIECES, type PieceDef } from '../owl/outfits.ts';
 import { SPECIAL_SKINS, type SkinDef2 } from '../owl/skins.ts';
 import { resolveSpecies, SPECIES, type SpeciesDef } from '../owl/species.ts';
 import { frameStyle } from './real/kit.ts';
-import { spriteURL } from './px/sprites.js';
 import { CSS_TOKENS } from '../gfx/palette.ts';
 import { uiBurstAt } from './chrome/uifx.ts';
 import { b9, linenTile, railTile, signBoard, thinFrame, velvetTile } from './chrome/surfaces.ts';
@@ -44,18 +43,8 @@ let styled = false;
 function installStyles() {
   if (styled || typeof document === 'undefined') return;
   styled = true;
-  const paper = spriteURL('wd_paper', 2);
-  // a stepped pixel oval (no smooth circles): the fitting mirror's opening
-  const oval = (() => {
-    const L: string[] = [], R: string[] = [], n = 18;
-    for (let i = 0; i <= n; i++) {
-      const y = Math.round((i / n) * 100), w = Math.round(Math.sqrt(Math.max(0, 1 - ((y - 50) / 50) ** 2)) * 47);
-      const y2 = Math.round(((i + 1) / n) * 100);
-      L.push(`${50 - w}% ${y}%`, `${50 - w}% ${Math.min(100, y2)}%`);
-      R.unshift(`${50 + w}% ${y}%`, `${50 + w}% ${Math.min(100, y2)}%`);
-    }
-    return `polygon(${[...L, ...R].join(',')})`;
-  })();
+  // [ui26] the fitting mirror's opening is a true, smooth oval
+  const oval = 'ellipse(47% 50% at 50% 50%)';
   const css = `${CSS_TOKENS}
 .wd .sheet-body{gap:6px;padding-top:0}
 .wd .sheet-head h2{font-size:var(--t1);white-space:nowrap}
@@ -103,7 +92,7 @@ function installStyles() {
 .wd-card .check{position:absolute;top:2px;right:2px}
 .wd-plaque{position:sticky;top:0;margin:0 -2px;padding:0 2px;${b9(signBoard('walnut'), true)};background:none;display:flex;gap:6px;align-items:center;z-index:3;animation:wdUp .3s var(--ease) both;flex:none}
 .wd-plaque .face{position:relative;flex:none;width:76px;height:76px;display:grid;place-items:center}
-.wd-plaque .face .glass{position:absolute;inset:5px 6px;clip-path:${oval};background:linear-gradient(180deg,var(--mist) 0 48%,var(--sky) 48% 74%,var(--lake) 74%);display:grid;place-items:center;overflow:hidden}
+.wd-plaque .face .glass{position:absolute;inset:5px 6px;clip-path:${oval};background:radial-gradient(ellipse at 34% 26%,rgba(255,255,255,.55),transparent 42%),linear-gradient(180deg,#e4ecea 0,#b9cfd3 55%,#8fb0b6 100%);display:grid;place-items:center;overflow:hidden}
 .wd-plaque .face .glass::after{content:'';position:absolute;left:18%;top:12%;width:4px;height:12px;background:var(--snow);opacity:.7;box-shadow:6px 4px 9.4px var(--snow)}
 .wd-plaque .face img{width:100%;height:100%;object-fit:contain;animation:wdBob 3s ease-in-out infinite}
 .wd-plaque .face .rim{position:absolute;inset:0;pointer-events:none}
