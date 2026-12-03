@@ -108,7 +108,7 @@ export function paintAlarm(g: CanvasRenderingContext2D, k: number, o: ClockState
   }
   if (o.ampm && o.wake !== undefined) {
     g.fillStyle = 'rgba(36, 28, 22, 0.78)';
-    g.font = `600 ${Math.round(dial * 0.1)}px Georgia, 'Times New Roman', serif`;
+    g.font = `600 ${Math.round(dial * 0.1)}px 'Fuzzy Bubbles', 'Itim', sans-serif`;
     g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(o.wake >= 720 ? 'P M' : 'A M', cx, cy + dial * 0.4);
   }

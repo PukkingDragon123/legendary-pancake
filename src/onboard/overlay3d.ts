@@ -28,7 +28,7 @@ export interface SlotOpts {
   tick?: (o: THREE.Object3D, t: number, dt: number) => void;
 }
 export type SlotState = 'off' | 'on' | 'back';
-interface Slot { el: HTMLElement; obj: THREE.Object3D; cam: THREE.PerspectiveCamera; r: number; c: THREE.Vector3; bw: number; bd: number; bh: number; o: SlotOpts; sel: number; selV: number; born: number; home: THREE.Vector3; fits: number; fwd: number; want: number; hidden: boolean; shadow: THREE.Mesh | null; rect: { x: number; y: number; w: number; h: number } }
+interface Slot { el: HTMLElement; obj: THREE.Object3D; cam: THREE.PerspectiveCamera; r: number; c: THREE.Vector3; bw: number; bd: number; bh: number; o: SlotOpts; sel: number; selV: number; born: number; home: THREE.Vector3; fits: number; meshes: number; fwd: number; want: number; hidden: boolean; shadow: THREE.Mesh | null; rect: { x: number; y: number; w: number; h: number } }
 interface Moment { obj: THREE.Object3D; t: number; dur: number; f: (k: number, o: THREE.Object3D) => void; done?: () => void; persp: boolean }
 interface Actor { obj: THREE.Object3D; f: (dt: number, t: number) => void }
 /** a region of the canvas in device px (top-left origin) */
@@ -309,7 +309,7 @@ export class Overlay3D {
     const cam = new THREE.PerspectiveCamera(26, 1, 0.01, 200);
     const shadow = o.shadow === false ? null : softShadow(0.55);
     if (shadow) { shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow); }
-    const s: Slot = { el, obj, cam, r: 0, c: home.clone(), bw: 0, bd: 0, bh: 0, o, sel: 0, selV: 0, born: this.t, home, fits: 0, fwd: 0, want: 0, hidden: false, shadow, rect: { x: 0, y: 0, w: 0, h: 0 } };
+    const s: Slot = { el, obj, cam, r: 0, c: home.clone(), bw: 0, bd: 0, bh: 0, o, sel: 0, selV: 0, born: this.t, home, fits: 0, meshes: -1, fwd: 0, want: 0, hidden: false, shadow, rect: { x: 0, y: 0, w: 0, h: 0 } };
     this.fit(s);
     this.slots.set(id, s);
   }
@@ -469,7 +469,13 @@ export class Overlay3D {
       s.rect = { x: b.left, y: b.top, w: b.width, h: b.height };
       if (b.width < 4 || b.bottom < 0 || b.top > innerHeight || !s.el.isConnected) continue;
       // refit for the first seconds (and for as long as nothing has loaded): owls arrive late on slow devices
-      if (!s.o.focus && (s.r < 1e-4 || this.t - s.born < 8) && s.fits++ % 4 === 0) this.fit(s);
+      // [fix25] and whenever its meshes change (an owl's model replacing its stand-in after the first seconds left it
+      // framed for the stand-in: tiny, or out of its window altogether)
+      if (!s.o.focus && s.fits++ % 4 === 0) {
+        let n = 0;
+        s.obj.traverse((o) => { if ((o as THREE.Mesh).isMesh) n++; });
+        if (n !== s.meshes || s.r < 1e-4 || this.t - s.born < 8) { s.meshes = n; this.fit(s); }
+      }
       if (s.r < 1e-4) continue;
       // springy hop when picked; slide forward when chosen, step back when another is
       s.selV += (-s.sel * 120 - s.selV * 10) * dt; s.sel += s.selV * dt;

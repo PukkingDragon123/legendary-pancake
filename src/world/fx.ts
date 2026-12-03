@@ -78,7 +78,16 @@ function cells(): Record<string, Cell[]> {
   };
   return {
     leaf: [flatTone('leaf', 32)], leafOak: [flatTone('leafOak', 32)], leafWillow: [flatTone('leafWillow', 32)], petal: [flatTone('petal', 30)],
-    feather: [flatTone('feather', 32)], flake: [flatTone('flake', 20)], paper: [flatTone('paper', 24)], shaving: [shavingFrames()[1]],
+    feather: [flatTone('feather', 32)],
+    // [fix25] gold leaf: a smooth, softly torn sheet on the fine grid (it was a doubled pixel square)
+    flake: [(x: number, y: number) => {
+      const X = (x - 7.5) / 6.2, Y = (y - 7.5) / 5.2, rr = Math.hypot(X, Y), an = Math.atan2(Y, X);
+      const edge = 1 + 0.12 * Math.sin(an * 3 + 0.7) + 0.06 * Math.sin(an * 7 + 2.1);
+      const d = (edge - rr) * 7;
+      if (d <= 0) return null;
+      return { v: 0.82 + 0.16 * (-X * 0.5 - Y * 0.5) * 0.5, a: Math.min(1, d) };
+    }],
+    paper: [flatTone('paper', 24)], shaving: [shavingFrames()[1]],
     coin: [co[0]],
     // a soft puff of dust or breath: round lobes, lit from above, thinning toward the rim as it spreads
     puff: [0, 1, 2].map((f) => (x: number, y: number) => {
@@ -122,7 +131,7 @@ function atlas(): THREE.DataTexture {
     };
     if (typeof cell === 'function') {
       // soft shapes (mist, ripples) are drawn on the fine grid, the little pixel ones doubled
-      const fine = k === 'wisp' || k === 'wisp2' || k === 'ring' || k === 'puff';
+      const fine = k === 'wisp' || k === 'wisp2' || k === 'ring' || k === 'puff' || k === 'flake';
       for (let y = 0; y < C; y++) for (let x = 0; x < C; x++) { const q = fine ? cell((x + 0.5) / 2 - 0.5, (y + 0.5) / 2 - 0.5) : cell(Math.floor(x / 2), Math.floor(y / 2)); if (q) put(x, y, q.v, q.a ?? 1, !q.o, false); }
     } else {
       // centre the raster in the cell (small ones doubled); tumbling cards keep their albedo, cards facing the camera

@@ -1,4 +1,4 @@
-// Bedtime site blocker: the app side of the Hoot Hollow companion extension (see /extension).
+// Bedtime site blocker: the app side of the ฝันดี companion extension (see /extension).
 //
 // A web page cannot block other sites by itself, so the extension does the blocking and this module
 // configures it. The two talk through window.postMessage on the app's own page:
@@ -255,7 +255,7 @@ export interface BlockerBridgeOptions {
 }
 
 /**
- * Talks to the Hoot Hollow Bedtime extension through its content script.
+ * Talks to the ฝันดี Bedtime extension through its content script.
  *
  *   const bridge = new BlockerBridge();
  *   const status = await bridge.connect();       // null = extension not installed
@@ -394,24 +394,24 @@ export function extensionInstallSteps(browser: InstallBrowser): string[] {
   switch (browser) {
     case 'chrome':
       return [
-        'Get the Hoot Hollow source and find its extension/ folder.',
+        'Get the ฝันดี source and find its extension/ folder.',
         'Open chrome://extensions and turn on Developer mode (top right).',
         'Click "Load unpacked" and choose the extension/ folder.',
-        'Pin Hoot Hollow Bedtime from the puzzle-piece menu, then come back to this tab (reload it if Hoot Hollow does not notice).',
+        'Pin ฝันดี Bedtime from the puzzle-piece menu, then come back to this tab (reload it if ฝันดี does not notice).',
       ];
     case 'edge':
       return [
-        'Get the Hoot Hollow source and find its extension/ folder.',
+        'Get the ฝันดี source and find its extension/ folder.',
         'Open edge://extensions and turn on Developer mode (left sidebar).',
         'Click "Load unpacked" and choose the extension/ folder.',
-        'Show Hoot Hollow Bedtime in the toolbar from the Extensions menu, then come back to this tab (reload it if needed).',
+        'Show ฝันดี Bedtime in the toolbar from the Extensions menu, then come back to this tab (reload it if needed).',
       ];
     case 'firefox':
       return [
-        'Get the Hoot Hollow source and find its extension/ folder (Firefox 128 or newer).',
+        'Get the ฝันดี source and find its extension/ folder (Firefox 128 or newer).',
         'Open about:debugging#/runtime/this-firefox and click "Load Temporary Add-on...".',
         'Pick extension/manifest.json.',
-        'In about:addons > Hoot Hollow Bedtime > Permissions, allow access to all websites if it is off.',
+        'In about:addons > ฝันดี Bedtime > Permissions, allow access to all websites if it is off.',
         'Reload this tab. Temporary add-ons are removed when Firefox restarts.',
       ];
     default:
