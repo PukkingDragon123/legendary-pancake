@@ -78,7 +78,7 @@ function Blocker() {
       </div>}
       <div class="card sunk col small">
         <div class="row" style="gap:8px"><IcoPhoneOff size={40} /><b>On your phone</b></div>
-        <p class="muted">Phones don't allow apps to block each other from the web. Set a bedtime focus instead: <b>iPhone</b>: Settings › Screen Time › Downtime (match {fmtHM(b.start, s.settings.hour12)}–{fmtHM(b.end, s.settings.hour12)}). <b>Android</b>: Settings › Digital Wellbeing › Bedtime mode. Hoot Hollow also notes when you pick up your phone at night.</p>
+        <p class="muted">Phones don't allow apps to block each other from the web. Set a bedtime focus instead: <b>iPhone</b>: Settings › Screen Time › Downtime (match {fmtHM(b.start, s.settings.hour12)}–{fmtHM(b.end, s.settings.hour12)}). <b>Android</b>: Settings › Digital Wellbeing › Bedtime mode. Your owl also notes when you pick up your phone at night.</p>
       </div>
     </div>
   );

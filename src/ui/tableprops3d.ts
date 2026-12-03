@@ -92,7 +92,9 @@ function shoot(obj: THREE.Object3D, w: number, h: number, pitch: number, yaw: nu
   return fin.toDataURL('image/png');
 }
 
-async function candle(): Promise<THREE.Object3D> {
+/** [merge25] the brass chamberstick, also stood beside the owl's bed in the 3D bedtime room (world/bedside.ts);
+ * `light` adds its small warm point light (the offscreen renders only: a new light in the world recompiles its shaders) */
+export async function candle(light = true): Promise<THREE.Object3D> {
   const { root } = await instanceGLB(CANDLE_GLB, { shadows: false });
   root.traverse((n) => {
     const m = n as THREE.Mesh;
@@ -103,6 +105,7 @@ async function candle(): Promise<THREE.Object3D> {
   });
   const g = new THREE.Group();
   g.add(root);
+  if (!light) return g;
   const glow = new THREE.PointLight(0xffb060, 1.2, 1.5, 2);
   const b = new THREE.Box3().setFromObject(root);
   glow.position.set((b.min.x + b.max.x) / 2, b.max.y - 0.02, (b.min.z + b.max.z) / 2 + 0.05);
@@ -110,7 +113,8 @@ async function candle(): Promise<THREE.Object3D> {
   return g;
 }
 
-async function cup(drink: 'coffee' | 'tea'): Promise<THREE.Object3D> {
+/** [merge25] the china cup on its saucer (also in the 3D bedtime room) */
+export async function cup(drink: 'coffee' | 'tea'): Promise<THREE.Object3D> {
   const { root } = await instanceGLB(CUP_GLB, { shadows: false });
   root.updateMatrixWorld(true);
   const body = root.getObjectByName('tea_set_01_cup_small_01');

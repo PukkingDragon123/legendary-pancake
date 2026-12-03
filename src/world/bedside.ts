@@ -8,6 +8,8 @@ import { sound } from '../audio/sound.ts';
 import type { OwlLook } from '../owl/model.ts';
 import { at, Batch, bbox, cyl } from '../onboard/kit.ts';
 import { texCanvas } from '../ui/real/tex.ts';
+import { candle as bedCandle, cup as bedCup } from '../ui/tableprops3d.ts';
+import { save } from '../game/store.ts';
 import type { CamShot, Scene } from './scene.ts';
 
 const V = (x = 0, y = 0, z = 0) => new THREE.Vector3(x, y, z);
@@ -49,6 +51,10 @@ export class Bedside {
   private tweens: ((dt: number) => boolean)[] = [];
   private tick = (dt: number) => { for (let i = this.tweens.length - 1; i >= 0; i--) if (this.tweens[i](dt)) this.tweens.splice(i, 1); };
   private disposables: { dispose(): void }[] = [];
+  /** [merge25] the bedside things from the old bedtime table, now real models beside the owl's bed: the brass
+   * chamberstick and a cup of chamomile (coffee for a late drinker); their geometry is the shared GLB cache's */
+  private extras = new THREE.Group();
+  private gone = false;
 
   constructor(private scene: Scene) {
     const mat = (o: THREE.MeshStandardMaterialParameters) => { const m = new THREE.MeshStandardMaterial({ roughness: 0.6, ...o }); this.disposables.push(m); return m; };
@@ -105,6 +111,29 @@ export class Bedside {
     this.root.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { me.castShadow = true; me.receiveShadow = true; } });
     scene.scene.add(this.root);
     scene.tickers.add(this.tick);
+    this.extras.visible = false;
+    scene.scene.add(this.extras);
+    void Promise.all([bedCandle(false), bedCup(save.value.profile.caffeine === 'late' ? 'coffee' : 'tea')]).then(([c, u]) => {
+      if (this.gone) return;
+      c.position.set(0, 0, -0.03);
+      u.position.set(-0.15, 0, 0.06);
+      this.extras.add(c, u);
+      this.extras.traverse((o) => { const me = o as THREE.Mesh; if (me.isMesh) { me.castShadow = true; me.receiveShadow = true; } });
+      this.placeExtras();
+    }).catch((e) => console.warn('bedside props failed', e));
+  }
+
+  /** [merge25] stand the candle and the cup on the bed at the owl's other side (the phone's box comes on its right) */
+  private placeExtras() {
+    const sc = this.scene;
+    if (this.gone || !this.extras.children.length || sc.owlPlace !== 'bed') return;
+    const k = this.pipH() / PIP_REF, p = sc.owl.node.position, shot = this.director();
+    if (!shot) return;
+    const toCam = V(Math.sin(shot.yaw), 0, Math.cos(shot.yaw)), right = V(toCam.z, 0, -toCam.x);
+    this.extras.position.copy(p).addScaledVector(right, -0.34 * k).addScaledVector(toCam, 0.16 * k);
+    this.extras.rotation.y = Math.atan2(toCam.x, toCam.z) - 0.2;
+    this.extras.scale.setScalar(k * 1.3);
+    this.extras.visible = true;
   }
 
   /** the camera on Pip at his bed: 'room' a medium shot from the middle of the room, 'close' tight on him and the box */
@@ -137,7 +166,7 @@ export class Bedside {
   goToBed(): Promise<void> {
     const sc = this.scene;
     return new Promise((res) => {
-      const done = () => { sc.owl.pose = 'stand'; sc.owl.setMood('sleepy'); res(); };
+      const done = () => { sc.owl.pose = 'stand'; sc.owl.setMood('sleepy'); this.placeExtras(); res(); };
       try { if (sc.owlPlace === 'bed') done(); else sc.moveOwl('bed', done); } catch { done(); }
       setTimeout(done, 4000);
     });
@@ -223,6 +252,8 @@ export class Bedside {
   }
 
   dispose() {
+    this.gone = true;
+    this.scene.scene.remove(this.extras);
     if (this.scene.director === this.director) this.scene.director = null;
     this.scene.tickers.delete(this.tick);
     this.scene.scene.remove(this.root);
