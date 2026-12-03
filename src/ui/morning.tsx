@@ -29,7 +29,7 @@ import { playArrival } from '../world/cinematics.ts';
 import { playCine, worldCine } from '../world/cine/play.ts'; // [cine18]
 import type { CardAction } from '../world/cine/director.ts';
 import { giftBox, type GiftTone, type Reveal } from '../world/cine/props.ts';
-import { isWearable, showInRoom, tryOn } from './cinemoments.ts';
+import { isWearable, lookWith, showInRoom, tryOn } from './cinemoments.ts';
 import { STICKER_ICON } from './px/sleepprops.ts';
 /** [polish] the streak strip's marks are the realistic icons, not pixel stickers */
 import { injectSleepFrames, Paper } from './sleepkit.tsx';
@@ -222,7 +222,7 @@ export function Morning() {
         if (!f.dupe && item) actions.push({ label: 'Place it', tone: 'green', id: 'place' });
         actions.push({ label: last ? 'See it all' : 'Next gift', tone: 'gold', id: 'next' });
         const r = await playCine(sc, 'gift', {
-          chain: true, tone: f.rarity, light: 'dawn', reward: { kind: f.kind as Reveal['kind'], id: f.id },
+          chain: true, tone: f.rarity, light: 'dawn', reward: { kind: f.kind as Reveal['kind'], id: f.id }, newLook: wear ? lookWith(f.kind, f.id) ?? undefined : undefined, // [fix25] your own owl wears it
           card: { kicker: f.dupe ? 'Another one!' : RARITY_NAME[f.rarity], tone: RARITY_COLOR[f.rarity], title: name, sub: f.dupe ? 'It waits in your storage.' : item ? 'New furniture for the hollow.' : wear ? 'Something new to wear.' : 'A treasure for the shelf.', actions },
         });
         if (!live || r.how === 'cancel') break;

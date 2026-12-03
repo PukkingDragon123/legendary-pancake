@@ -1,6 +1,6 @@
 {
-  "name": "Hoot Hollow",
-  "short_name": "Hoot Hollow",
+  "name": "ฝันดี",
+  "short_name": "ฝันดี",
   "description": "A cozy sleep tracker where your owl goes on adventures while you sleep.",
   "start_url": "./",
   "scope": "./",

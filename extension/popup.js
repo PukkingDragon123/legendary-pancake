@@ -152,7 +152,7 @@ function render() {
     title = status.reason === 'sleep' ? 'Blocking: sleep mode' : 'Blocking now';
     sub = status.nextChange
       ? `Until ${timeLabel(status.nextChange)} · ${durationLabel(status.nextChange - now)}`
-      : 'Until Hoot Hollow says good morning';
+      : 'Until ฝันดี says good morning';
   } else if (status.reason === 'paused') {
     mode = 'paused';
     title = 'Paused for a moment';
@@ -162,7 +162,7 @@ function render() {
     sub = `In ${durationLabel(status.nextChange - now)}. ${status.blockedToday ? `${status.blockedToday} turned away today.` : 'Sweet dreams later.'}`;
   } else {
     title = cfg.duringSleepOnly ? 'Waiting for sleep mode' : 'No bedtime scheduled';
-    sub = cfg.duringSleepOnly ? 'Blocks while Hoot Hollow says you’re winding down or asleep.' : 'Pick at least one night below.';
+    sub = cfg.duringSleepOnly ? 'Blocks while ฝันดี says you’re winding down or asleep.' : 'Pick at least one night below.';
   }
   el.status.dataset.mode = mode;
   setText(el.statusTitle, title);
@@ -213,7 +213,7 @@ function render() {
     if (state.sleep?.active) el.appLine.append(document.createElement('br'), 'Sleep mode is on.');
     el.openApp.hidden = false;
   } else {
-    el.appLine.append(dot, 'Not paired yet. Open Hoot Hollow in this browser and your owl will find it.');
+    el.appLine.append(dot, 'Not paired yet. Open ฝันดี in this browser and your owl will find it.');
     el.openApp.hidden = true;
   }
 }

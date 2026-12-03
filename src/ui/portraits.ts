@@ -189,7 +189,28 @@ const owlIsIn = (look: OwlLook) => { const o = buildOwl({ ...look, outfit: {} })
 /** The shipped still of a look's model (no outfit), for the moments before its GLB is in. */
 function still(look: OwlLook, part: OwlShot): string {
   const id = modelIdOf(look), shot = part === 'face' ? 'face' : 'full';
-  return OWL_RIGS[id]?.shots?.includes(shot) ? modelUrl(`owls/${id}.${shot}.webp`) : '';
+  return OWL_RIGS[id]?.shots?.includes(shot) ? inkedStill(modelUrl(`owls/${id}.${shot}.webp`)) : '';
+}
+/** [fix25] the shipped stills get the same ink outline as every rendered portrait (the plain still meanwhile) */
+const stills = new Map<string, string>();
+function inkedStill(url: string): string {
+  const hit = stills.get(url);
+  if (hit) return hit;
+  if (!stills.has(url) && typeof Image !== 'undefined') {
+    stills.set(url, '');
+    const im = new Image();
+    im.onload = () => {
+      try {
+        const c = document.createElement('canvas');
+        c.width = im.naturalWidth; c.height = im.naturalHeight;
+        c.getContext('2d')!.drawImage(im, 0, 0);
+        stills.set(url, inked(c));
+        iconVersion.value++;
+      } catch { stills.delete(url); }
+    };
+    im.src = url;
+  }
+  return url;
 }
 const owlSync = (key: string, look: OwlLook, part: OwlShot) =>
   syncOrLater(key, () => owlIsIn(look) && piecesLoaded(look), () => Promise.all([owlReady(look), piecesReady(look)]), () => owlShotNow(look, part)) || still(look, part);
@@ -251,12 +272,13 @@ export const owlIconCached = (look: OwlLook, part: OwlShot = 'face') => cache.ge
 /** Preact hook: the portrait URL once rendered ('' until then). */
 export function useOwlIcon(look: OwlLook, part: OwlShot = 'face'): string {
   const key = (part === 'face' ? 'p:' : part === 'full' ? 'f:' : 'b:') + lookKey(look);
-  const [url, setUrl] = useState(() => cache.get(key) ?? '');
+  // [fix25] the shipped still of the species shows at once (not a spinner) until the rendered portrait is in
+  const [url, setUrl] = useState(() => cache.get(key) ?? still(look, part));
   useEffect(() => {
     let live = true;
     const hit = cache.get(key);
     if (hit) { setUrl(hit); return; }
-    setUrl('');
+    setUrl(still(look, part));
     void owlIconAsync(look, part).then((u) => { if (live) setUrl(u); });
     return () => { live = false; };
   }, [key]);

@@ -264,7 +264,7 @@ function Trends(p: { b: Brief; slide: SlideId; flat: boolean; onPick: (id: Slide
     <div class="bk2-sec">
       <p class="bk2-kicker">On the screen · last 14 nights</p>
       <div class="bk2-slides" role="radiogroup" aria-label="Slides">
-        {SLIDES.map((x, i) => <button class={'tag' + (x.id === p.slide ? ' on' : '')} role="radio" aria-checked={x.id === p.slide} onClick={() => p.onPick(x.id)}><small>{i + 1}</small>{x.name}</button>)}
+        {SLIDES.map((x) => <button class={'tag' + (x.id === p.slide ? ' on' : '')} role="radio" aria-checked={x.id === p.slide} onClick={() => p.onPick(x.id)}>{x.name}</button>)}
       </div>
       {p.flat && <CanvasPic class="bk2-slide" w={1600} h={1000} paint={(c) => { paintSlide(c, p.slide, p.b); }} dep={p.slide + p.b.range + p.b.nights.length} label={cur.title} />}
       <h2 class="bk2-h t3d-ink">{cur.title}</h2>

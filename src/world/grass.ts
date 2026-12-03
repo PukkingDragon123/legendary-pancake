@@ -101,7 +101,7 @@ void main() {
   bool bloom = (cellI > 2.5 && cellI < 10.5 && cellI != 9.0) || (cellI > 19.5 && cellI < 22.5);
   if (bloom && hb > uBloom) cellI = hb > 0.78 ? 24.0 : hb > 0.62 ? 19.0 : 13.0;
   if (cellI < 1.5 && hb < uLitter * 0.45) cellI = 24.0;
-  vUv = vec2((cellI + uv.x) / ${NCELL.toFixed(1)}, uv.y);
+  vUv = vec2((cellI + clamp(uv.x, 0.02, 0.98)) / ${NCELL.toFixed(1)}, clamp(uv.y, 0.0, 0.985));
   vW = w;
   vTint = iData.z;
   vH = h;
@@ -121,16 +121,17 @@ varying vec3 vW;
 varying float vTint;
 varying float vH;
 #include <fog_pars_fragment>
-float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
-float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
+  // [fix25] smooth blades: the atlas is sampled with linear filtering and the alpha edge is drawn as a contour one
+  // screen pixel wide (soft under MSAA via alpha-to-coverage), so the blades read as drawn shapes, not pixel steps
   vec4 t = texture2D(uMap, vUv);
-  if (t.a < 0.5) discard;
-  // dappled sun through the canopy: two drifting octaves of leafy noise, quantised like pixel art
+  float cover = clamp((t.a - 0.5) / max(fwidth(t.a), 1e-3) + 0.5, 0.0, 1.0);
+  if (cover <= 0.0) discard;
+  if (t.a > 0.004) t.rgb /= max(t.a, 0.35);
+  // dappled sun through the canopy: two drifting octaves of leafy noise
   vec2 sway = uWind * (sin(uTime * 0.9 + vW.x * 0.3) * 0.05 + sin(uTime * 1.7 + vW.z * 0.4) * 0.025);
   float n = texture2D(uCloud, vW.xz * 0.11 + sway).r * 0.65 + texture2D(uCloud, vW.xz * 0.31 - sway * 2.0 + 0.4).r * 0.35;
   float s = smoothstep(0.36, 0.46, n);
-  s = floor(s * 3.0 + bayer4(gl_FragCoord.xy) * 0.999) / 3.0;
   float sun = mix(1.0, mix(0.42, 1.0, s), uDapple);
   vec3 amb = mix(uGround, uSky, 0.3 + vH * 0.6) * 0.72;
   vec3 lit = amb + uKey * (0.62 * sun + 0.06);
@@ -139,13 +140,15 @@ void main() {
   vec3 tc = t.rgb * mix(1.0, 0.8, smoothstep(0.55, 0.85, dot(t.rgb, vec3(0.2126, 0.7152, 0.0722))));
   vec3 col = tc * uTint * vTint * lit * uBright * 0.86 * (1.0 + vec3(0.1, 0.04, -0.08) * pt * 2.0);
   col *= 1.0 - uWet * 0.18;
-  // frost and snow clinging to the lower blades
-  float frost = uSnow * step(vH, uSnow * 0.55 + fract(sin(dot(floor(vW.xz * 16.0), vec2(12.9898, 78.233))) * 43758.5453) * 0.35);
-  col = mix(col, vec3(0.92, 0.95, 1.0) * (amb * 1.25 + uKey * 0.55 * sun), frost);
+  // frost clinging to the lower blades: [fix25] lit like the blade itself (it used to take its own, much brighter
+  // light, so on a snowy night the grass glowed pale blue against the dark lawn), a soft rime rather than blocks
+  float rime = smoothstep(0.1, 0.0, vH - uSnow * 0.5);
+  float frost = uSnow * 0.4 * rime;
+  col = mix(col, vec3(0.30, 0.32, 0.34) * lit * uBright * 0.86, frost);
   vec3 V = normalize(vW - cameraPosition);
   float back = pow(max(dot(V, uSunDir), 0.0), 5.0);
   col += t.rgb * uKey * back * (0.35 + vH) * 1.1 * (0.25 + 0.75 * sun);
-  gl_FragColor = vec4(col, 1.0);
+  gl_FragColor = vec4(col, cover);
   #include <colorspace_fragment>
   #include <fog_fragment>
 }`;
@@ -159,16 +162,17 @@ let tex: THREE.Texture | null = null;
 export function makeGrass(items: GrassItem[], cell = 10): THREE.Group {
   const grp = new THREE.Group();
   if (!tex) {
-    // [look12] Moleforge's pixel-art atlas, crisp (the user asked for the old pixel grass back)
+    // [fix25] Moleforge's atlas, filtered smoothly (no pixel steps); mip levels stop before cells bleed together
     const t = new THREE.CanvasTexture(paintGrassAtlas());
-    t.magFilter = THREE.NearestFilter; t.minFilter = THREE.NearestFilter; t.generateMipmaps = false; t.colorSpace = THREE.SRGBColorSpace;
-    t.userData.crisp = true;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 4;
+    t.userData.smooth = true;
     tex = t;
   }
   if (!GRASS.uCloud.value) GRASS.uCloud.value = noiseTexture();
   const mat = new THREE.ShaderMaterial({
     uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uMap: { value: tex } }]),
-    vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: true,
+    vertexShader: VERT, fragmentShader: FRAG, side: THREE.DoubleSide, fog: true, alphaToCoverage: true,
   });
   // share the live uniforms (merge clones values, so re-link them)
   Object.assign(mat.uniforms, GRASS, { uMap: { value: tex } });

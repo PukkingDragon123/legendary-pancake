@@ -1,7 +1,7 @@
 // [ui5] Your owl, live, in a frame: the portrait on the name sign (and the previews in the dressing room and the
 // lodge store's frame wall) is the real 3D owl (species, skin and outfit) with its whole idle life from OwlActor:
 // breathing, blinking, glances and head turns, fidgets, a reaction when tapped, asleep at night. It is drawn small
-// and pixel-finished (a hard alpha, a coloured outline, chunky art pixels scaled up crisp) on one tiny WebGL canvas
+// and finished with the game's ink outline ([fix25]: it had none) on one tiny WebGL canvas
 // that moves to whichever portrait is on screen; it renders at about 24 fps and stops when no portrait is visible or
 // the page is hidden. The first paint never waits for it: the portrait shows the owl's still until the model is in,
 // and keeps the still if WebGL is unavailable.
@@ -195,6 +195,7 @@ function installStyles() {
 .lp-slot>img,.lp-slot>canvas{position:absolute;left:0;top:0;width:100%;height:100%}
 .lp-slot::after{content:'';position:absolute;inset:0;border-radius:50%;box-shadow:inset 0 3px 6px rgba(10,8,20,.45),inset 0 -2px 4px rgba(255,255,255,.12);pointer-events:none}
 .lp-slot>img.still{object-fit:cover;transform:translateY(6%) scale(1.08)}
+.lp-slot>canvas{filter:drop-shadow(1.2px 0 0 #1b130c) drop-shadow(-1.2px 0 0 #1b130c) drop-shadow(0 1.2px 0 #1b130c) drop-shadow(0 -1.2px 0 #1b130c)}
 .lp-slot.live>img.still{visibility:hidden}
 .lp-slot>img.photo{object-fit:cover}
 .lp-slot.photo>canvas{display:none}

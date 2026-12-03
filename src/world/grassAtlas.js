@@ -227,7 +227,37 @@ export function paintGrassAtlas() {
     for (let i = 0; i < 12; i++) blade(ox, 16 + rng.range(-3, 3), Math.round(rng.range(9, 16)), (i % 2 ? 1 : -1) * rng.range(0.5, 1.1), [0x2e5226, 0x3e6a2e, 0x5a8a3a, 0x7aa446], 2);
     for (let i = 0; i < 3; i++) { const x = Math.round(rng.range(10, 22)), h = Math.round(rng.range(16, 22)); const tx = stem(c, x, h, rng.range(-0.3, 0.3)); for (let k = 0; k < 4; k++) pc.set(ox + tx + rng.int(-2, 2), CELL - 1 - h + rng.int(0, 2), k % 2 ? 0x8a6a3a : 0x6a4a2a); }
   }
-  return pc.commit();
+  pc.commit();
+  return smoothUp(smoothUp(pc.canvas));
+}
+
+/**
+ * [fix25] Twice the size with the stair steps rounded off (Scale2x on the shape: a corner is filled from a
+ * neighbour where the outline runs diagonally), so the blades filter into smooth drawn strokes, not pixel blocks.
+ */
+function smoothUp(src) {
+  const w = src.width, h = src.height;
+  const s = new Uint32Array(src.getContext('2d').getImageData(0, 0, w, h).data.buffer);
+  const out = document.createElement('canvas');
+  out.width = w * 2; out.height = h * 2;
+  const octx = out.getContext('2d'), img = octx.createImageData(w * 2, h * 2), d = new Uint32Array(img.data.buffer);
+  const at = (x, y) => (x < 0 || y < 0 || x >= w || y >= h ? 0 : s[y * w + x]);
+  const on = (c) => (c >>> 24) > 127;
+  const eq = (a, b) => on(a) === on(b);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const P = s[y * w + x], A = at(x, y - 1), B = at(x + 1, y), C = at(x - 1, y), D = at(x, y + 1);
+    let e0 = P, e1 = P, e2 = P, e3 = P;
+    if (!eq(A, D) && !eq(C, B)) {
+      if (eq(C, A) && on(A) !== on(P)) e0 = on(A) ? (on(C) ? C : A) : 0;
+      if (eq(A, B) && on(A) !== on(P)) e1 = on(B) ? B : 0;
+      if (eq(D, C) && on(C) !== on(P)) e2 = on(C) ? C : 0;
+      if (eq(B, D) && on(D) !== on(P)) e3 = on(D) ? D : 0;
+    }
+    const o = y * 2 * w * 2 + x * 2;
+    d[o] = e0; d[o + 1] = e1; d[o + w * 2] = e2; d[o + w * 2 + 1] = e3;
+  }
+  octx.putImageData(img, 0, 0);
+  return out;
 }
 /** A hex colour scaled by f (clamped). */
 function fshadeHex(c, f) {

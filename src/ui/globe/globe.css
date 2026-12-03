@@ -161,7 +161,7 @@
 .gb-page header small { display: block; font: 600 var(--t1)/1.25 var(--font-small, serif); color: #6f6856; letter-spacing: 1px; text-transform: uppercase; }
 .gb-page header b { display: block; font-family: var(--font-display); font-size: var(--t2); color: #34493a; line-height: 1; }
 .gb-page header span { display: block; font: 600 var(--t1)/1.25 var(--font-small, serif); color: #6f553d; }
-.gb-page header .gb-close { right: -4px; top: -6px; background: #e9e3cf; }
+.gb-page header .gb-close { right: -4px; top: -6px; } /* [fix25] keeps the round cream button skin (a flat square showed) */
 .gb-stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px 4px; } /* [font6] three across on phones: each stamp at whole art pixels, lettering readable */
 .gb-st { position: relative; border: 0; background: none; padding: 2px 0 4px; display: flex; flex-direction: column; align-items: center; gap: 1px; min-width: 0; }
 .gb-st img { width: 108px; max-width: 100%; height: auto; aspect-ratio: 54 / 38; transform: translateX(var(--r)); }

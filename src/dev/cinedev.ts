@@ -15,6 +15,7 @@
 import * as THREE from 'three';
 import { h, render } from 'preact';
 import '../ui/style.css';
+import '../ui/sleep.css'; // the shared hh-btn-* buttons (the morning flow uses them)
 import { installArtPx } from '../gfx/artpx.ts';
 import { loadTextures } from '../ui/real/tex.ts';
 import { installRealSkin } from '../ui/real/skin.ts';

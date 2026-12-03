@@ -28,7 +28,7 @@ export interface SlotOpts {
   tick?: (o: THREE.Object3D, t: number, dt: number) => void;
 }
 export type SlotState = 'off' | 'on' | 'back';
-interface Slot { el: HTMLElement; obj: THREE.Object3D; cam: THREE.PerspectiveCamera; r: number; c: THREE.Vector3; bw: number; bd: number; bh: number; o: SlotOpts; sel: number; selV: number; born: number; home: THREE.Vector3; fits: number; fwd: number; want: number; hidden: boolean; shadow: THREE.Mesh | null; rect: { x: number; y: number; w: number; h: number } }
+interface Slot { el: HTMLElement; obj: THREE.Object3D; cam: THREE.PerspectiveCamera; r: number; c: THREE.Vector3; bw: number; bd: number; bh: number; o: SlotOpts; sel: number; selV: number; born: number; home: THREE.Vector3; fits: number; meshes: number; fwd: number; want: number; hidden: boolean; shadow: THREE.Mesh | null; rect: { x: number; y: number; w: number; h: number } }
 interface Moment { obj: THREE.Object3D; t: number; dur: number; f: (k: number, o: THREE.Object3D) => void; done?: () => void; persp: boolean }
 interface Actor { obj: THREE.Object3D; f: (dt: number, t: number) => void }
 /** a region of the canvas in device px (top-left origin) */
@@ -138,7 +138,10 @@ vec3 aces(vec3 c) {
 }
 vec3 srgb(vec3 c) { return mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)); }
 vec2 uvAt(vec2 o) { return vUv * uUse + o * uTex; }
-float cov(vec2 o) { return texture2D(tN, uvAt(o)).a; }
+// [fix25] only the texels this region drew count: past its edge the buffers hold stale pixels of an earlier, larger
+// region (an MSAA resolve copies only the scissored box), which inked stray black lines and corners on the paper
+bool inUse(vec2 p) { return p.x >= 0.0 && p.y >= 0.0 && p.x <= uUse.x && p.y <= uUse.y; }
+float cov(vec2 o) { vec2 p = uvAt(o); return inUse(p) ? texture2D(tN, p).a : 0.0; }
 void main() {
   vec4 c = texture2D(tC, uvAt(vec2(0.0)));
   vec4 n0 = texture2D(tN, uvAt(vec2(0.0)));
@@ -162,7 +165,9 @@ void main() {
     float z0 = n0.b / n0.a, e = 0.0;
     for (int i = 0; i < 4; i++) {
       vec2 d = i == 0 ? vec2(1.0, 0.0) : i == 1 ? vec2(-1.0, 0.0) : i == 2 ? vec2(0.0, 1.0) : vec2(0.0, -1.0);
-      vec4 m = texture2D(tN, uvAt(d * uLine));
+      vec2 mp = uvAt(d * uLine);
+      if (!inUse(mp)) continue;
+      vec4 m = texture2D(tN, mp);
       if (m.a < 0.5) continue;
       float z1 = m.b / m.a;
       vec3 N1 = vec3(m.xy / m.a * 2.0 - 1.0, 0.0); N1.z = sqrt(max(0.0, 1.0 - dot(N1.xy, N1.xy)));
@@ -189,6 +194,7 @@ function ndOf(src: THREE.Material): THREE.ShaderMaterial {
 const kindOf = (o: THREE.Mesh): number => {
   const mat = (Array.isArray(o.material) ? o.material[0] : o.material) as THREE.MeshBasicMaterial | undefined;
   if (!mat || mat.visible === false) return L_NONE; // framing helpers
+  if (o.userData.glass) return L_OVER; // [fix25] clear glass lies over the inked object (its dial keeps its lines)
   if (!mat.transparent || mat.depthWrite) return L_SOLID;
   if (o.renderOrder < 0) return L_UNDER;
   return mat.isMeshBasicMaterial ? L_OVER : L_SOLID;
@@ -303,7 +309,7 @@ export class Overlay3D {
     const cam = new THREE.PerspectiveCamera(26, 1, 0.01, 200);
     const shadow = o.shadow === false ? null : softShadow(0.55);
     if (shadow) { shadow.rotation.x = -Math.PI / 2; this.scene.add(shadow); }
-    const s: Slot = { el, obj, cam, r: 0, c: home.clone(), bw: 0, bd: 0, bh: 0, o, sel: 0, selV: 0, born: this.t, home, fits: 0, fwd: 0, want: 0, hidden: false, shadow, rect: { x: 0, y: 0, w: 0, h: 0 } };
+    const s: Slot = { el, obj, cam, r: 0, c: home.clone(), bw: 0, bd: 0, bh: 0, o, sel: 0, selV: 0, born: this.t, home, fits: 0, meshes: -1, fwd: 0, want: 0, hidden: false, shadow, rect: { x: 0, y: 0, w: 0, h: 0 } };
     this.fit(s);
     this.slots.set(id, s);
   }
@@ -463,7 +469,13 @@ export class Overlay3D {
       s.rect = { x: b.left, y: b.top, w: b.width, h: b.height };
       if (b.width < 4 || b.bottom < 0 || b.top > innerHeight || !s.el.isConnected) continue;
       // refit for the first seconds (and for as long as nothing has loaded): owls arrive late on slow devices
-      if (!s.o.focus && (s.r < 1e-4 || this.t - s.born < 8) && s.fits++ % 4 === 0) this.fit(s);
+      // [fix25] and whenever its meshes change (an owl's model replacing its stand-in after the first seconds left it
+      // framed for the stand-in: tiny, or out of its window altogether)
+      if (!s.o.focus && s.fits++ % 4 === 0) {
+        let n = 0;
+        s.obj.traverse((o) => { if ((o as THREE.Mesh).isMesh) n++; });
+        if (n !== s.meshes || s.r < 1e-4 || this.t - s.born < 8) { s.meshes = n; this.fit(s); }
+      }
       if (s.r < 1e-4) continue;
       // springy hop when picked; slide forward when chosen, step back when another is
       s.selV += (-s.sel * 120 - s.selV * 10) * dt; s.sel += s.selV * dt;

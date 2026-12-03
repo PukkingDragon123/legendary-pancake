@@ -110,9 +110,9 @@ async function boot() {
     if (ph === 'ringing' || ph === 'morning') { scene.setView('wake'); scene.shift = wide ? 0 : 0.42; sound.music(null); return; }
     if (b) { scene.shift = 0; return; }
     if (p === 'wardrobe' || p === 'decorate') { scene.shift = wide ? 0 : 0.5; return; }
-    if (p === 'map' || p === 'settings') { scene.shift = wide ? 0 : 0.3; return; }
+    if (p === 'map') { scene.shift = wide ? 0 : 0.3; return; }
     if (t === 'breathe') { if (scene.view !== 'home') scene.setView('home'); scene.shift = wide ? 0 : 0.5; }
-    else { if (scene.view !== 'home') scene.setView('home'); if (scene.owlPlace === 'log' || scene.owlPlace === 'away') scene.moveOwl('porch'); scene.shift = t === 'home' || wide ? 0 : 0.34; }
+    else { if (scene.view !== 'home') scene.setView('home'); if (scene.owlPlace === 'log' || scene.owlPlace === 'away') scene.moveOwl('porch'); scene.shift = wide ? 0 : p === 'quests' || p === 'settings' ? 0.52 : t === 'home' ? 0 : 0.34; } // [fix25] the owl stands whole above the quests and settings sheets
     sound.music(t === 'home' ? 'music_cozy' : null);
   });
 

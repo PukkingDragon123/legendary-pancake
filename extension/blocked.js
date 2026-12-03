@@ -503,18 +503,18 @@ function render() {
   el.breathe.className = mode === 'blocking' ? 'btn btn-primary' : 'btn btn-ghost';
   el.breathe.hidden = mode === 'awake';
   el.open.disabled = !paired;
-  el.open.title = paired ? state.app.origin : 'Open Hoot Hollow in this browser once to pair it';
+  el.open.title = paired ? state.app.origin : 'Open ฝันดี in this browser once to pair it';
 
   // note
   const bits = [];
   const cfg = s?.config;
-  if (mode === 'blocking' && s?.reason === 'sleep') bits.push('Sleep mode is on in Hoot Hollow.');
+  if (mode === 'blocking' && s?.reason === 'sleep') bits.push('Sleep mode is on in ฝันดี.');
   else if (cfg && !cfg.duringSleepOnly) bits.push(`Bedtime runs ${clockLabel(cfg.start)} – ${clockLabel(cfg.end)}.`);
   if (mode === 'blocking' && cfg?.strict) bits.push('Strict mode is on, so there’s no snoozing tonight.');
   if (tucked && mode === 'blocking') bits.push('This tab was tucked in when bedtime began; it’ll be right here in the morning.');
   const n = s?.blockedToday ?? 0;
   if (n > 0) bits.push(`${n} ${n === 1 ? 'visit' : 'visits'} gently turned away today.`);
-  if (!paired) bits.push('Open Hoot Hollow in this browser once and these buttons will lead back to it.');
+  if (!paired) bits.push('Open ฝันดี in this browser once and these buttons will lead back to it.');
   setText(el.note, bits.join(' '));
 }
 

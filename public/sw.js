@@ -1,4 +1,4 @@
-/* Hoot Hollow service worker.
+/* ฝันดี service worker.
  * - App shell: network-first for navigations (fresh when online, cached index when offline; falls back to the cache
  *   after 4 s on a flaky connection).
  * - Static assets (hashed JS/CSS, fonts, images, sounds): cache-first, filled at install from the URLs that index.html
@@ -97,7 +97,7 @@ async function navigationResponse(network) {
   if (res) return res;
   if (cached) return cached;
   return new Response(
-    '<!doctype html><meta charset="utf-8"><title>Hoot Hollow</title><p style="font-family:sans-serif">Hoot Hollow is offline. Reconnect once to finish installing.</p>',
+    '<!doctype html><meta charset="utf-8"><title>ฝันดี</title><p style="font-family:sans-serif">ฝันดี is offline. Reconnect once to finish installing.</p>',
     { status: 503, headers: { 'Content-Type': 'text/html; charset=utf-8' } },
   );
 }

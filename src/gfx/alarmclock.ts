@@ -74,7 +74,10 @@ export function rigAlarmClock(root: THREE.Object3D): AlarmClockModel {
     const mat = m.material as THREE.Material;
     (/glass/i.test(mat.name) ? glass : body).push(m);
   });
-  for (const g of glass) (g as THREE.Mesh).renderOrder = 2;
+  // [fix25] The model's glass is meant to take its transparency from the texture's alpha, but the packed (webp) texture
+  // has none, so the dome came out an opaque dark lid over the dial: the "black" clock face. Real clear glass instead.
+  const clear = new THREE.MeshStandardMaterial({ name: 'alarm_clock_glass_clear', color: 0xf4fbff, transparent: true, opacity: 0.12, roughness: 0.06, metalness: 0, depthWrite: false, envMapIntensity: 1.5 });
+  for (const g of glass) { const m = g as THREE.Mesh; m.material = clear; m.renderOrder = 2; m.castShadow = false; m.userData.glass = true; }
   const turn = (k: HandName, a: number) => { hands[k].rotation.z = -(a - zero[k]); };
   const set = (min: number, alarm?: number) => {
     const m12 = ((min % 720) + 720) % 720;

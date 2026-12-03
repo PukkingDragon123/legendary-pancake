@@ -447,42 +447,114 @@ for (const [k, c] of Object.entries(OBTN)) {
 }
 
 // ------------------------------------------------------------------ organic sprites: seal, pin, eyelet, stamp handle, rope, string
-function spriteBuf(w, h, fn) { const b = new Buf(w, h); fn(b); return toURL(b); }
-/** a red paper seal with a scalloped, hand-cut edge (stepped, a little lopsided), a darker rim, a highlight */
+// [fix25] the store's little things are painted smooth at 4x (paths and gradients), no longer pixel sprites.
+// Each keeps its old size in CSS px, so the stylesheet is unchanged.
+const SM = 4;
+function sm(w, h, fn) {
+  const c = document.createElement('canvas');
+  c.width = Math.round(w * SM); c.height = Math.round(h * SM);
+  const g = c.getContext('2d');
+  g.scale(SM, SM); g.lineCap = 'round'; g.lineJoin = 'round';
+  fn(g);
+  return c.toDataURL('image/png');
+}
+/** a red paper seal with a softly scalloped edge, a darker rim, a sheen, and a soft shadow */
 function sealURL(w, h, seed) {
-  return spriteBuf(w, h, (b) => {
-    const R = hramp('#c23a32', 7, 0.55, 0.45), cx = (w - 1) / 2, cy = (h - 2) / 2;
-    for (let y = 0; y < h - 1; y++) for (let x = 0; x < w; x++) {
-      const dx = (x - cx) / (w / 2 - 0.5), dy = (y - cy) / ((h - 1) / 2 - 0.5), a = Math.atan2(dy, dx);
-      const rr = 0.86 + Math.sin(a * 9 + seed) * 0.08 + n1(a * 3, seed) * 0.04;
-      const d = Math.hypot(dx, dy);
-      if (d > rr) continue;
-      let t = 4 + (dx < 0 && dy < 0 ? 0.6 : 0) - (dx + dy) * 0.6 + (hn(x, y, seed) > 0.9 ? -1 : 0);
-      if (d > rr - 0.14) t = dx + dy < 0 ? 2 : 0;
-      b.set(x, y, R[Math.max(0, Math.min(6, Math.round(t)))]);
-    }
-    for (let x = 2; x < w - 2; x++) b.set(x, h - 1, [30, 10, 6, 90]);
+  return sm(w, h, (g) => {
+    const cx = w / 2, cy = (h - 1.2) / 2, rx = w / 2 - 1.2, ry = (h - 1.2) / 2 - 1;
+    const path = () => {
+      g.beginPath();
+      for (let i = 0; i <= 96; i++) {
+        const a = (i / 96) * Math.PI * 2, rr = 0.9 + Math.sin(a * 9 + seed) * 0.06 + n1(a * 3, seed) * 0.03;
+        const x = cx + Math.cos(a) * rx * rr, y = cy + Math.sin(a) * ry * rr;
+        i ? g.lineTo(x, y) : g.moveTo(x, y);
+      }
+      g.closePath();
+    };
+    g.save(); g.shadowColor = 'rgba(30,10,6,.45)'; g.shadowBlur = 1.6 * SM; g.shadowOffsetY = 0.8 * SM;
+    path(); g.fillStyle = '#9a2a24'; g.fill(); g.restore();
+    const gr = g.createRadialGradient(cx - rx * 0.35, cy - ry * 0.4, 0, cx, cy, Math.max(rx, ry) * 1.05);
+    gr.addColorStop(0, '#e8665a'); gr.addColorStop(0.55, '#c23a32'); gr.addColorStop(1, '#8a2420');
+    path(); g.fillStyle = gr; g.fill();
+    g.lineWidth = 0.7; g.strokeStyle = 'rgba(90,20,16,.7)'; g.stroke();
+    g.save(); path(); g.clip();
+    g.strokeStyle = 'rgba(255,220,200,.35)'; g.lineWidth = 0.6;
+    g.beginPath(); g.ellipse(cx, cy, rx * 0.76, ry * 0.74, 0, Math.PI * 1.05, Math.PI * 1.6); g.stroke();
+    g.restore();
   });
 }
 /** a red-headed pushpin seen from the front-left, with its shadow */
-const PIN = ['..ooo..', '.oHhho.', 'oHhhhmo', 'ohhhmmo', 'ohmmmmo', '.ommmo.', '..ooo..', '...s...', '...s...'];
-function pinURL() { return spriteBuf(7, 10, (b) => { b.rows(0, 0, PIN, { o: '#5a1410', H: '#f4a08a', h: '#d0463c', m: '#9a2a24', s: '#8a8a80' }); b.set(4, 9, [30, 10, 6, 100]); b.set(5, 8, [30, 10, 6, 70]); }); }
-/** a brass eyelet punched in a tag: a stepped ring, lit top-left */
-function eyeletURL() { return spriteBuf(8, 8, (b) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const d = Math.hypot(x - 3.5, y - 3.5); if (d < 1.6) b.set(x, y, '#2a1e12'); else if (d < 3.6) b.set(x, y, x + y < 6 ? '#f0d48a' : x + y > 8 ? '#7a5a26' : '#c8a050'); } }); }
-/** the stamp's turned wooden handle: a knob, a neck, a collar */
-function handleURL() {
-  return spriteBuf(26, 16, (b) => {
-    const R = hramp('#9a6638', 7, 0.55, 0.5);
-    const prof = [5, 6, 7, 7, 6, 4, 3, 3, 3, 4, 7, 9, 10, 11, 11, 12];
-    for (let y = 0; y < 16; y++) { const half = prof[y]; for (let x = 13 - half; x < 13 + half; x++) { const t = 4 - ((x - (13 - half)) / (2 * half)) * 3.2 + (y < 6 ? 0.6 : 0) + (hn(x, y, 61) > 0.9 ? -1 : 0); b.set(x, y, (x === 13 - half || x === 12 + half) ? R[0] : R[Math.max(0, Math.min(6, Math.round(t)))]); } }
+function pinURL() {
+  return sm(7, 10, (g) => {
+    g.strokeStyle = '#8a8a80'; g.lineWidth = 0.55; g.beginPath(); g.moveTo(3.5, 5.6); g.lineTo(3.7, 9.2); g.stroke();
+    g.fillStyle = 'rgba(30,10,6,.28)'; g.beginPath(); g.ellipse(4.4, 9.3, 1.3, 0.45, 0, 0, Math.PI * 2); g.fill();
+    const gr = g.createRadialGradient(2.4, 2.2, 0.2, 3.5, 3.5, 3.4);
+    gr.addColorStop(0, '#ffc4b0'); gr.addColorStop(0.3, '#e05a4c'); gr.addColorStop(0.8, '#9a2a24'); gr.addColorStop(1, '#5a1410');
+    g.fillStyle = gr; g.beginPath(); g.arc(3.5, 3.5, 3.2, 0, Math.PI * 2); g.fill();
   });
 }
-/** a twisted rope (tiles along x) and a thin twisted string (tiles along y) */
-function ropeURL() { return spriteBuf(8, 6, (b) => { for (let x = 0; x < 8; x++) for (let y = 0; y < 5; y++) { const s = (x + y) % 4; b.set(x, y, y === 0 || y === 4 ? '#5e4424' : s === 0 ? '#e0c88e' : s === 1 ? '#c9a868' : s === 2 ? '#a8854c' : '#8a6a3a'); } for (let x = 0; x < 8; x++) b.set(x, 5, [30, 20, 10, 80]); }); }
-/** a hasty red-pencil strike: a wobbly double stroke that thickens in the middle */
-function strikeURL() { return spriteBuf(40, 7, (b) => { for (let x = 0; x < 40; x++) { const y = 3 + Math.round(n1(x * 0.25, 71) * 1.2 - (x - 20) * 0.08); const th = x > 4 && x < 36 ? 2 : 1; for (let k = 0; k < th; k++) b.set(x, y + k, k ? '#8e1c18' : '#d0362e'); if (hn(x, 3, 71) > 0.8) b.set(x, y - 1, '#e0605a'); } }); }
-function stringURL() { return spriteBuf(2, 4, (b) => { b.set(0, 0, '#e8d6a8').set(1, 0, '#b89a64').set(0, 1, '#c9ab74').set(1, 1, '#9c7c4c').set(0, 2, '#b89a64').set(1, 2, '#e8d6a8').set(0, 3, '#9c7c4c').set(1, 3, '#c9ab74'); }); }
-
+/** a brass eyelet punched in a tag, lit top-left */
+function eyeletURL() {
+  return sm(8, 8, (g) => {
+    const gr = g.createLinearGradient(1, 1, 7, 7);
+    gr.addColorStop(0, '#fbe6a8'); gr.addColorStop(0.45, '#d0a24e'); gr.addColorStop(1, '#6e4e1e');
+    g.fillStyle = gr; g.beginPath(); g.arc(4, 4, 3.6, 0, Math.PI * 2); g.arc(4, 4, 1.7, 0, Math.PI * 2, true); g.fill('evenodd');
+    const hole = g.createRadialGradient(4, 4.4, 0.2, 4, 4, 1.8); hole.addColorStop(0, '#120c06'); hole.addColorStop(1, '#3a2a16');
+    g.fillStyle = hole; g.beginPath(); g.arc(4, 4, 1.7, 0, Math.PI * 2); g.fill();
+    g.strokeStyle = 'rgba(40,24,8,.6)'; g.lineWidth = 0.3; g.beginPath(); g.arc(4, 4, 3.55, 0, Math.PI * 2); g.stroke();
+  });
+}
+/** the stamp's turned wooden handle: a knob, a neck, a collar */
+function handleURL() {
+  return sm(26, 16, (g) => {
+    const prof = [5, 6, 7, 7, 6, 4, 3, 3, 3, 4, 7, 9, 10, 11, 11, 12];
+    g.beginPath(); g.moveTo(13, 0);
+    prof.forEach((h, y) => g.lineTo(13 + h, y + 0.5));
+    g.lineTo(13 + 12, 16); g.lineTo(13 - 12, 16);
+    for (let y = prof.length - 1; y >= 0; y--) g.lineTo(13 - prof[y], y + 0.5);
+    g.closePath();
+    const gr = g.createLinearGradient(1, 0, 25, 0);
+    gr.addColorStop(0, '#5a3618'); gr.addColorStop(0.28, '#c08a52'); gr.addColorStop(0.4, '#e0b47a'); gr.addColorStop(0.7, '#8a5a30'); gr.addColorStop(1, '#4a2c14');
+    g.fillStyle = gr; g.fill();
+    g.strokeStyle = 'rgba(40,22,10,.55)'; g.lineWidth = 0.45; g.stroke();
+    g.strokeStyle = 'rgba(40,22,10,.35)'; g.lineWidth = 0.4; g.beginPath(); g.moveTo(13 - 9, 11.5); g.lineTo(13 + 9, 11.5); g.stroke();
+  });
+}
+/** a twisted rope (tiles along x) */
+function ropeURL() {
+  return sm(8, 6, (g) => {
+    g.save(); g.beginPath(); g.rect(0, 0, 8, 5); g.clip();
+    g.fillStyle = '#8a6a3a'; g.fillRect(0, 0.4, 8, 4.2);
+    for (let k = -2; k <= 2; k++) {
+      const x = k * 4;
+      const gr = g.createLinearGradient(x, 0, x + 4, 5); gr.addColorStop(0, '#f0dca4'); gr.addColorStop(0.5, '#c9a868'); gr.addColorStop(1, '#8a6a3a');
+      g.fillStyle = gr; g.beginPath(); g.moveTo(x, 0.4); g.bezierCurveTo(x + 1.6, 0.4, x + 3.4, 2.6, x + 4.2, 4.6); g.lineTo(x + 2.2, 4.6); g.bezierCurveTo(x + 1.6, 2.8, x + 0.6, 1.4, x - 1.6, 0.4); g.closePath(); g.fill();
+    }
+    g.restore();
+    g.strokeStyle = 'rgba(70,48,22,.75)'; g.lineWidth = 0.35; g.beginPath(); g.moveTo(0, 0.4); g.lineTo(8, 0.4); g.moveTo(0, 4.6); g.lineTo(8, 4.6); g.stroke();
+    g.fillStyle = 'rgba(30,20,10,.25)'; g.fillRect(0, 4.8, 8, 0.9);
+  });
+}
+/** a hasty red-pencil strike: a wobbly stroke that thickens in the middle */
+function strikeURL() {
+  return sm(40, 7, (g) => {
+    const y = (x) => 3.4 + n1(x * 0.25, 71) * 1.1 - (x - 20) * 0.07;
+    for (const [col, w, dy] of [['#8e1c18', 2.1, 0.5], ['#d0362e', 1.5, 0], ['rgba(240,120,110,.6)', 0.5, -0.5]]) {
+      g.strokeStyle = col; g.lineWidth = w; g.beginPath(); g.moveTo(1, y(1) + dy);
+      for (let x = 1.5; x <= 39; x += 0.5) g.lineTo(x, y(x) + dy);
+      g.stroke();
+    }
+  });
+}
+/** a thin twisted string (tiles along y) */
+function stringURL() {
+  return sm(2, 4, (g) => {
+    g.fillStyle = '#b89a64'; g.fillRect(0, 0, 2, 4);
+    g.strokeStyle = '#ead9ac'; g.lineWidth = 0.7;
+    g.beginPath(); for (const y0 of [-2, 0, 2, 4]) { g.moveTo(-0.2, y0); g.lineTo(2.2, y0 + 1.6); } g.stroke();
+    g.strokeStyle = 'rgba(110,84,44,.6)'; g.lineWidth = 0.3; g.beginPath(); g.moveTo(1.9, 0); g.lineTo(1.9, 4); g.stroke();
+  });
+}
 // ------------------------------------------------------------------ CSS
 
 const cv = new Map(), urls = new Map();
@@ -499,7 +571,7 @@ function frameCanvas(name, scale) {
   } else {
     const base = frameCanvas(name, 1);
     c = document.createElement('canvas'); c.width = f.w * scale; c.height = f.h * scale;
-    const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(base, 0, 0, c.width, c.height);
+    const x = c.getContext('2d'); x.imageSmoothingEnabled = true; x.imageSmoothingQuality = 'high'; x.drawImage(base, 0, 0, c.width, c.height); // [fix25] smooth, not pixel blocks
   }
   cv.set(key, c);
   return c;
@@ -516,7 +588,7 @@ export function lgStyle(name, scale = 2) {
   scale = normScale(scale);
   const f = LG_FRAMES[name], k = devK(), url = lgURL(name, scale * k);
   const [t, r, b, l] = f.slice.map((v) => v * scale), [st, sr, sb, sl] = f.slice.map((v) => v * scale * k);
-  return `border-style:solid;border-width:${t}px ${r}px ${b}px ${l}px;border-image-source:url("${url}");border-image-slice:${st} ${sr} ${sb} ${sl}${f.fill ? ' fill' : ''};border-image-width:${t}px ${r}px ${b}px ${l}px;border-image-repeat:${f.repeat};image-rendering:pixelated`;
+  return `border-style:solid;border-width:${t}px ${r}px ${b}px ${l}px;border-image-source:url("${url}");border-image-slice:${st} ${sr} ${sb} ${sl}${f.fill ? ' fill' : ''};border-image-width:${t}px ${r}px ${b}px ${l}px;border-image-repeat:${f.repeat}`;
 }
 
 // ------------------------------------------------------------------ tiling surface patterns
@@ -558,11 +630,15 @@ const PAT = {
   stripe: [8, 8, (x, y) => (x < 4 ? (hn(x, y, 1) > 0.9 ? '#d6ddb6' : C.sageLight) : x === 6 ? C.sage : (hn(x, y, 7) > 0.92 ? '#e2d6b8' : C.oat))],
 };
 function patCanvas(name, scale) {
+  // [fix25] painted at 1x, then enlarged smoothly with the tile wrapped round (no seams), not in pixel blocks
   const [w, h, fn] = PAT[name];
-  const b = new Buf(w * scale, h * scale);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = fn(x, y); if (c) b.rect(x * scale, y * scale, scale, scale, c); }
-  const c = document.createElement('canvas'); c.width = b.w; c.height = b.h;
-  c.getContext('2d').putImageData(new ImageData(b.d, b.w, b.h), 0, 0);
+  const b = new Buf(w, h);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const c = fn(x, y); if (c) b.set(x, y, c); }
+  const base = document.createElement('canvas'); base.width = w; base.height = h;
+  base.getContext('2d').putImageData(new ImageData(b.d, w, h), 0, 0);
+  const c = document.createElement('canvas'); c.width = w * scale; c.height = h * scale;
+  const g = c.getContext('2d'); g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high';
+  for (let j = -1; j <= 1; j++) for (let i = -1; i <= 1; i++) g.drawImage(base, i * w * scale, j * h * scale, w * scale, h * scale);
   return c.toDataURL('image/png');
 }
 export function patternURL(name, scale = 2) { const key = 'pat:' + name + scale; if (!urls.has(key)) urls.set(key, patCanvas(name, scale)); return urls.get(key); }
@@ -570,56 +646,57 @@ export function patternURL(name, scale = 2) { const key = 'pat:' + name + scale;
 // ------------------------------------------------------------------ painted canvases (sunbursts, stars, sparkles)
 
 function toURL(b) { const c = document.createElement('canvas'); c.width = b.w; c.height = b.h; c.getContext('2d').putImageData(new ImageData(b.d, b.w, b.h), 0, 0); return c.toDataURL('image/png'); }
-/** A pixel sunburst: hard-edged rays in two alpha steps, dithered out with distance. `off` shifts the rays by half a gap. */
+/** A soft sunburst: tapered rays that fade with distance. `off` shifts the rays by half a gap. [fix25] smooth */
 export function raysURL(off = 0, n = 18, size = 256) {
   const key = 'rays:' + off + ':' + n + ':' + size;
   if (urls.has(key)) return urls.get(key);
-  const b = new Buf(size, size), c = size / 2;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const dx = x + 0.5 - c, dy = y + 0.5 - c, r = Math.hypot(dx, dy) / c;
-    if (r > 1 || r < 0.08) continue;
-    const a = ((Math.atan2(dy, dx) / Math.PI / 2 + 1) * n + off * 0.5) % 1;
-    if (a > 0.42) continue;
-    const core = a > 0.08 && a < 0.34;
-    const alpha = (core ? 190 : 110) * (r > 0.8 ? 0.35 : r > 0.6 ? 0.6 : 1);
-    b.set(x, y, [255, 255, 255, Math.round(alpha)]);
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), m = size / 2;
+  const fade = g.createRadialGradient(m, m, size * 0.04, m, m, m);
+  fade.addColorStop(0, 'rgba(255,255,255,0)'); fade.addColorStop(0.12, 'rgba(255,255,255,.78)'); fade.addColorStop(0.6, 'rgba(255,255,255,.42)'); fade.addColorStop(1, 'rgba(255,255,255,0)');
+  g.fillStyle = fade; g.beginPath();
+  for (let i = 0; i < n; i++) {
+    const a0 = ((i - off * 0.5) / n) * Math.PI * 2, a1 = a0 + (0.42 / n) * Math.PI * 2, am = (a0 + a1) / 2;
+    g.moveTo(m + Math.cos(am) * m * 0.04, m + Math.sin(am) * m * 0.04);
+    g.lineTo(m + Math.cos(a0) * m, m + Math.sin(a0) * m);
+    g.arc(m, m, m, a0, a1);
+    g.closePath();
   }
-  urls.set(key, toURL(b));
+  g.fill();
+  urls.set(key, c.toDataURL('image/png'));
   return urls.get(key);
 }
-/** A pixel burst: concentric stepped rings and a 4-point star, white (tint with a filter or mix-blend) */
+/** A soft burst of light with a four-point glint, in `col`. [fix25] smooth */
 export function burstURL(size = 128, col = '#ffffff') {
-  const key = 'burst:' + size + col, k = CC(col), W = (a) => [k[0], k[1], k[2], a];
+  const key = 'burst:' + size + col, k = CC(col);
   if (urls.has(key)) return urls.get(key);
-  const b = new Buf(size, size), c = size / 2;
-  for (let y = 0; y < size; y++) for (let x = 0; x < size; x++) {
-    const r = Math.hypot(x + 0.5 - c, y + 0.5 - c) / c;
-    if (r < 0.22) b.set(x, y, [255, 250, 238, 255]);
-    else if (r < 0.34) b.set(x, y, W(255));
-    else if (r < 0.52) b.set(x, y, W(170));
-    else if (r < 0.7 && (x + y) % 2 === 0) b.set(x, y, W(120));
-    else if (r < 0.86 && (x % 2 === 0 && y % 2 === 0)) b.set(x, y, W(90));
-  }
-  for (let q = 0; q < c; q++) { const a = q < c * 0.6 ? 255 : 150; for (const [x, y] of [[c + q, c], [c - q - 1, c], [c, c + q], [c, c - q - 1]]) { b.set(x, y, q < c * 0.3 ? [255, 250, 238, 255] : W(a)); b.set(x + (y === c ? 0 : 1), y + (y === c ? 1 : 0), W(a)); } }
-  urls.set(key, toURL(b));
+  const c = document.createElement('canvas'); c.width = c.height = size;
+  const g = c.getContext('2d'), m = size / 2, rgb = `${k[0]},${k[1]},${k[2]}`;
+  const glow = g.createRadialGradient(m, m, 0, m, m, m);
+  glow.addColorStop(0, 'rgba(255,250,238,1)'); glow.addColorStop(0.18, `rgba(${rgb},.95)`); glow.addColorStop(0.42, `rgba(${rgb},.45)`); glow.addColorStop(0.72, `rgba(${rgb},.12)`); glow.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = glow; g.fillRect(0, 0, size, size);
+  g.fillStyle = `rgba(${rgb},.9)`;
+  g.beginPath(); g.moveTo(0, m); g.quadraticCurveTo(m, m - m * 0.035, size, m); g.quadraticCurveTo(m, m + m * 0.035, 0, m); g.fill();
+  g.beginPath(); g.moveTo(m, 0); g.quadraticCurveTo(m + m * 0.035, m, m, size); g.quadraticCurveTo(m - m * 0.035, m, m, 0); g.fill();
+  urls.set(key, c.toDataURL('image/png'));
   return urls.get(key);
 }
-/** A shooting star: a bright cross head and a stepped tail of pixels in the star's colour. */
+/** A shooting star: a glinting head and a tapering tail in the star's colour. [fix25] smooth */
 export function shootURL(col, len = 64) {
   const key = 'shoot:' + col + len;
   if (urls.has(key)) return urls.get(key);
-  const H = 11, b = new Buf(len + 8, H), cy = 5, k = CC(col);
-  for (let x = 0; x < len; x++) {
-    const t = x / len, th = t > 0.7 ? 2 : t > 0.35 ? 1 : 0;
-    const on = t > 0.45 || (x % Math.max(2, Math.round(6 - t * 8))) === 0;
-    if (!on) continue;
-    for (let j = -th; j <= th; j++) b.set(x, cy + j, [k[0], k[1], k[2], Math.round(70 + t * 185)]);
-    if (t > 0.6) b.set(x, cy, [255, 255, 255, 255]);
-  }
-  const hx = len + 2;
-  for (let j = -4; j <= 4; j++) { b.set(hx, cy + j, Math.abs(j) < 2 ? [255, 255, 255, 255] : [k[0], k[1], k[2], 220]); b.set(hx + j, cy, Math.abs(j) < 2 ? [255, 255, 255, 255] : [k[0], k[1], k[2], 220]); }
-  b.rect(hx - 1, cy - 1, 3, 3, [255, 255, 255, 255]);
-  urls.set(key, toURL(b));
+  const H = 11, W = len + 8, S = 3, k = CC(col), rgb = `${k[0]},${k[1]},${k[2]}`;
+  const c = document.createElement('canvas'); c.width = W * S; c.height = H * S;
+  const g = c.getContext('2d'); g.scale(S, S);
+  const cy = 5.5, hx = len + 2.5;
+  const tail = g.createLinearGradient(0, 0, hx, 0); tail.addColorStop(0, `rgba(${rgb},0)`); tail.addColorStop(0.6, `rgba(${rgb},.55)`); tail.addColorStop(1, 'rgba(255,255,255,.95)');
+  g.fillStyle = tail; g.beginPath(); g.moveTo(0, cy); g.lineTo(hx, cy - 1.6); g.lineTo(hx, cy + 1.6); g.closePath(); g.fill();
+  const head = g.createRadialGradient(hx, cy, 0, hx, cy, 4.5); head.addColorStop(0, 'rgba(255,255,255,1)'); head.addColorStop(0.35, `rgba(${rgb},.85)`); head.addColorStop(1, `rgba(${rgb},0)`);
+  g.fillStyle = head; g.beginPath(); g.arc(hx, cy, 4.5, 0, Math.PI * 2); g.fill();
+  g.fillStyle = 'rgba(255,255,255,.95)';
+  g.beginPath(); g.moveTo(hx - 4.5, cy); g.quadraticCurveTo(hx, cy - 0.4, hx + 4.5, cy); g.quadraticCurveTo(hx, cy + 0.4, hx - 4.5, cy); g.fill();
+  g.beginPath(); g.moveTo(hx, cy - 4.5); g.quadraticCurveTo(hx + 0.4, cy, hx, cy + 4.5); g.quadraticCurveTo(hx - 0.4, cy, hx, cy - 4.5); g.fill();
+  urls.set(key, c.toDataURL('image/png'));
   return urls.get(key);
 }
 

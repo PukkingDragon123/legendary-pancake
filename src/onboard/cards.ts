@@ -157,7 +157,8 @@ export class CardModels {
       const g = new THREE.Group();
       g.add(c.group);
       const dial = c.dial.clone();
-      return { obj: g, opts: { pitch: 0, yaw: 0, spin: 0, sway: 0, zoom: 1, shadow: false, focus: { c: dial, r: 0.13 }, tick: (_o, t, dt) => { c.at = this.clockAt; c.update(dt, t); } } };
+      // [fix25] framed a touch closer: at 0.13 the tips of the clock roof's eaves peeked into the window's top corners
+      return { obj: g, opts: { pitch: 0, yaw: 0, spin: 0, sway: 0, zoom: 1, shadow: false, focus: { c: dial, r: 0.118 }, tick: (_o, t, dt) => { c.at = this.clockAt; c.update(dt, t); } } };
     }
     if (key.startsWith('pillows:')) {
       // one pillow per hour, stacked into a slightly wobbly tower, each in its own pillowcase
