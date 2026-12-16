@@ -64,9 +64,9 @@ function installStyles() {
 .pl-tab{${nineCSS('tab')}}
 .pl-tab.on{${nineCSS('tab_active')}}
 .pl-well{${nineCSS('parchment_dark')}}
-.pl-token{${nineCSS('slot_brass')}}
-.pl-token.on{${nineCSS('slot_gold_active')}}
-.pl-token.locked{${nineCSS('slot_locked')}}
+.pl-token{${nineCSS('slot_brass')};border-width:7px 5px}
+.pl-token.on{${nineCSS('slot_gold_active')};border-width:7px 5px}
+.pl-token.locked{${nineCSS('slot_locked')};border-width:7px 5px}
 .pl-plaque{${nineCSS('ebony')};background:var(--tx-velvet-red) 0 0/240px,#5a1a22;background-clip:padding-box}
 .pl-bar{${nineCSS('bar_track')}}
 .pl-bar>i{${nineCSS('bar_fill_red')}}
@@ -321,9 +321,12 @@ export function PlayMode() {
     };
     const onResize = () => ink.resize();
     addEventListener('resize', onResize);
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') closeR.current(); };
+    addEventListener('keydown', onKey);
     (window as unknown as { hhPlay?: unknown }).hhPlay = { stage: st, ink, trace: (s: Shape) => traceR.current(s), emote: (id: EmoteId) => emoteR.current(id), command: () => commandR.current(), treat: () => treatR.current(), select: (t: TrickId) => setSel(t), mastery: (id: TrickId, n: number) => setMastery({ id, stars: n }), petAt: petAt };
     return () => {
       removeEventListener('resize', onResize);
+      removeEventListener('keydown', onKey);
       if (sc.interceptor) sc.interceptor = null;
       st.leave(); st.dispose(); ink.dispose();
       stageR.current = null; inkR.current = null;
@@ -485,6 +488,7 @@ export function PlayMode() {
     playTab.value = t;
   };
   const close = () => { if (leaving) return; snd('ui_close', 0.45); setLeaving(true); setTimeout(exitPlay, 260); };
+  const closeR = useRef(close); closeR.current = close;
   const cap = caption.value;
 
   return (

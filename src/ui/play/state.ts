@@ -1,5 +1,5 @@
 // [play27] Play mode's switches: whether it is open and which tab, and who may open it.
-import { signal } from '@preact/signals';
+import { effect, signal } from '@preact/signals';
 import { phase } from '../../game/night.ts';
 import { save } from '../../game/store.ts';
 import { breathing, panel, sceneRef, tab } from '../state.ts';
@@ -24,3 +24,9 @@ export function enterPlay(tab?: PlayTab): boolean {
   return true;
 }
 export function exitPlay() { playOn.value = false; }
+
+// anything else taking over the screen (a panel, a breathing session, another tab) closes Play
+effect(() => {
+  const away = !!panel.value || !!breathing.value || tab.value !== 'home';
+  if (away && playOn.peek()) playOn.value = false;
+});

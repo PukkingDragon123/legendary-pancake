@@ -71,7 +71,7 @@
 .pl-card { flex: none; width: 84px; min-height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 1px; scroll-snap-align: start; color: #3a2614; font-family: var(--font-display); transform: rotate(var(--tilt, 0deg)); filter: drop-shadow(0 2px 2px rgba(40, 24, 10, 0.35)); transition: transform 0.2s var(--pop), filter 0.2s; }
 .pl-card:nth-child(odd) { --tilt: -1.2deg; }
 .pl-card:nth-child(even) { --tilt: 1deg; }
-.pl-card b { font-size: 14px; line-height: 1.05; white-space: nowrap; }
+.pl-card b { font-size: 14px; line-height: 1; text-align: center; overflow-wrap: anywhere; }
 .pl-card.sel { --tilt: 0deg; transform: translateY(-3px); filter: drop-shadow(0 4px 5px rgba(40, 24, 10, 0.45)) drop-shadow(0 0 6px rgba(255, 214, 130, 0.55)); }
 .pl-card.locked { color: #6b5a48; }
 .pl-need { display: flex; align-items: center; gap: 2px; font-size: 11px; line-height: 1.05; text-align: center; white-space: normal; }
@@ -107,8 +107,9 @@
   .pl-tokens, .pl-magic .pl-tokens { grid-template-columns: repeat(7, 1fr); }
   .pl-tokens.tray { grid-template-rows: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 45px) / 10); }
   .pl-token { min-height: 70px; font-size: 14px; }
-  .pl-card { width: 84px; }
-  .pl-cards { justify-content: center; }
+  .pl-card { width: 80px; }
+  .pl-cards { gap: 5px; justify-content: safe center; }
+  .pl-token { font-size: 13px; }
   .pl-mastery { top: calc(140px + var(--safe-t)); }
 }
 
