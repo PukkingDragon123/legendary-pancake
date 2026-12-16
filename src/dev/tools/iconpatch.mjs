@@ -46,6 +46,7 @@ if (all) {
   process.exit(0);
 }
 const cells = await page.evaluate(() => window.__cells ?? {});
+const xlCells = await page.evaluate(() => window.__xlCells ?? {});
 await browser.close();
 
 // the atlas index: { hd: [px, cells per row, y0], icons: { name: cell } }
@@ -58,6 +59,17 @@ for (const [name, url] of Object.entries(cells)) {
   const f = join(dir, `${name}.png`);
   writeFileSync(f, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
   jobs.push(`${f}:${(i % cols) * n}:${y0 + Math.floor(i / cols) * n}`);
+}
+// [trans27] the big (xl) drawings go into their own block under the cells
+if (idx.xl && idx.xlIcons) {
+  const [xn, xcols, xy0] = idx.xl;
+  for (const [name, url] of Object.entries(xlCells)) {
+    const k = idx.xlIcons[name];
+    if (k === undefined) continue;
+    const f = join(dir, `${name}-xl.png`);
+    writeFileSync(f, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
+    jobs.push(`${f}:${(k % xcols) * xn}:${xy0 + Math.floor(k / xcols) * xn}`);
+  }
 }
 const atlas = here('../../../public/img/ui3d.webp');
 execFileSync('python3', ['-I', '-c', `

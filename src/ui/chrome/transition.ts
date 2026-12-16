@@ -392,3 +392,15 @@ export function directorBlend(scene: Scene, to: CamShot, ms = 1200, o: { hold?: 
     };
   });
 }
+
+// dev: play any kind over a real change of place (window.hhTrans.run('page', 'book')), for looking at it in the game
+if (import.meta.env.DEV && typeof window !== 'undefined') {
+  const w = window as unknown as { hhTrans?: Record<string, unknown> };
+  const put = () => {
+    w.hhTrans ??= {};
+    w.hhTrans.run = (kind: TransitionKind, to: Panel, o: TransitionOpts = {}) => transition(kind, () => { panel.value = to; }, o);
+    w.hhTrans.pick = panelTransition;
+  };
+  put();
+  setTimeout(put, 0);
+}

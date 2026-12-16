@@ -275,7 +275,7 @@ export function SleepScreen() {
   const inRoom = step === 'room';
   return (
     <div class={'bd bd-3d sf' + (inRoom ? '' : ' cine') + (ready ? ' ready' : '') + (flat ? ' flat' : '') + (wide ? ' wide' : '')} role="dialog" aria-label="Bedtime">
-      <div class="bd-veil" aria-hidden="true"><i /></div>
+      <div class="bd-veil" aria-hidden="true"><Px name="moon" size={56} class="bd-veil-moon" /></div>
       {inRoom && <>
         <header class="bd-top">
           <button class="bd-back" aria-label="Back to the hollow" onClick={close}><Px name="arrow_left" size={30} /></button>
@@ -486,7 +486,7 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
         <h1>{a?.title ?? 'The woods'}</h1>
         <p>Your owl will explore while you sleep, and be home with treasures by morning. The night starts in a moment.</p>
         <button class="bd-go btn pillow night" onClick={() => { tap('ui_confirm', 0.5); p.onArrive(); }} disabled={p.arriving}>
-          <span class="bd-go-moon" aria-hidden="true" />
+          <Px name="moon" size={34} class="bd-go-moon" />
           <span class="bd-go-txt"><b>Goodnight</b><small>Start the night</small></span>
         </button>
       </div>}

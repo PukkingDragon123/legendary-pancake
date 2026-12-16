@@ -112,7 +112,7 @@ export function shot(): Shot { return { canvas: document.createElement('canvas')
  * (or now, drawing a frame, if the world has not drawn lately); with no world, from the #world canvas as it is.
  * `done` runs once it is in.
  */
-export function take(s: Shot, k: number, done?: () => void) {
+export function take(s: Shot, k: number, done?: () => void, budget = 45) {
   s.ready = false;
   hook();
   const W = Math.max(2, Math.round(innerWidth * k)), H = Math.max(2, Math.round(innerHeight * k));
@@ -124,7 +124,7 @@ export function take(s: Shot, k: number, done?: () => void) {
     if (src && src.width > 0) {
       try { g.imageSmoothingQuality = 'medium'; g.drawImage(src, 0, 0, W, H); } catch { /* */ }
     }
-    try { drawDom(g, k); } catch (e) { console.warn('transition: interface shot failed', e); }
+    try { drawDom(g, k, budget); } catch (e) { console.warn('transition: interface shot failed', e); }
     s.ready = true; s.ver++;
     done?.();
   };
@@ -291,7 +291,6 @@ function paintText(g: CanvasRenderingContext2D, n: Text, cs: CSSStyleDeclaration
   g.shadowColor = 'transparent'; g.shadowBlur = 0; g.shadowOffsetX = 0; g.shadowOffsetY = 0;
 }
 
-/** draw the interface (#ui) over the canvas: k canvas pixels per CSS pixel; gives up after ~14 ms */
 /** a pseudo-element's box in its element's box (absolutely placed ones with art only) */
 const pseudoCs = new WeakMap<Element, [CSSStyleDeclaration, CSSStyleDeclaration]>();
 function pseudo(el: Element, which: '::before' | '::after') {
@@ -304,14 +303,19 @@ function pseudo(el: Element, which: '::before' | '::after') {
   if (!(w > 0.5 && h > 0.5) || isNaN(x) || isNaN(y)) return null;
   return { cs, x, y, w, h };
 }
-function drawDom(g: CanvasRenderingContext2D, k: number) {
+/**
+ * Draw the interface (#ui) over the canvas: k canvas pixels per CSS pixel. It gives up after `budget` ms (a slow device
+ * would rather lose a corner of the interface than stall): the old place's still is taken as a transition starts, so
+ * it gets a short budget, the new place's while the screen is covered, so it gets a long one.
+ */
+function drawDom(g: CanvasRenderingContext2D, k: number, budget: number) {
   const ui = document.getElementById('ui');
   if (!ui) return;
   const t0 = performance.now();
   g.save(); g.scale(k, k);
   const walk = (el: Element, op: number) => {
     for (const c of el.children) {
-      if (performance.now() - t0 > 14) return;
+      if (performance.now() - t0 > budget) return;
       const cs = getComputedStyle(c);
       if (cs.display === 'none') continue;
       const o = op * (parseFloat(cs.opacity) || 0);

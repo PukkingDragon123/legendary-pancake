@@ -206,7 +206,7 @@ export function GlobePick(p: { onBack: () => void; onGo: () => void }) {
       <p class="gp-hint">Tap a place to fly down and see what your owl could find there</p>
       <footer class="bd-foot">
         <button class="bd-go btn pillow night" onClick={() => go()} disabled={!a || !areaOpen(sel)}>
-          <span class="bd-go-moon" aria-hidden="true" />
+          <Px name="moon" size={34} class="bd-go-moon" />
           <span class="bd-go-txt"><b>Fly to {a?.title ?? '…'}</b><small>{a ? `${a.country} · a five-minute breathing flight` : ''}</small></span>
         </button>
       </footer>

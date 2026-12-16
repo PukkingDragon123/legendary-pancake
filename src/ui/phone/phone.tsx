@@ -11,6 +11,7 @@ import { sound } from '../../audio/sound.ts';
 import { crispText } from '../../onboard/tex.ts';
 import { fontAt, fontReady } from '../font.ts';
 import { Real, bevel, box, deviceK, metal } from '../real/paint.ts';
+import { iconCanvas } from '../chrome/iconset.ts';
 
 export const SW = 68, SH = 146;
 /** the film's length (seconds) and its beats */
@@ -52,7 +53,8 @@ const glyphs: Record<string, (g: G) => void> = {
   news: (g) => { g.fillStyle = W; rr(g, 3, 3, 9, 9, 1.2); g.fill(); g.fillStyle = '#5a5a6a'; g.fillRect(4.5, 4.6, 6, 1.2); for (const y of [6.8, 8.4, 10]) g.fillRect(4.5, y, 3.4, 0.75); g.fillStyle = '#9a9aac'; g.fillRect(8.6, 6.8, 1.9, 3.95); },
   clock: (g) => { g.strokeStyle = W; g.lineWidth = 1.05; g.beginPath(); g.arc(7.5, 7.5, 4.3, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(7.5, 4.9); g.lineTo(7.5, 7.5); g.lineTo(9.5, 8.6); g.stroke(); },
   call: (g) => { g.strokeStyle = W; g.lineWidth = 2.1; g.beginPath(); g.moveTo(4.7, 4.2); g.quadraticCurveTo(4.4, 10, 10.8, 10.4); g.stroke(); disc(g, 4.9, 4.1, 1.45, W); disc(g, 10.9, 10.2, 1.45, W); },
-  moon: (g) => { disc(g, 7.2, 7.7, 4.5, '#f8e6a0'); g.globalCompositeOperation = 'destination-out'; disc(g, 9.6, 5.8, 3.7, '#000'); g.globalCompositeOperation = 'source-over'; disc(g, 10.6, 9.6, 0.5, W); disc(g, 11.4, 3.4, 0.45, W); },
+  // [trans27] our own app wears the game's moon (the baked lunar crescent), once the icons are in
+  moon: (g) => { const ic = iconCanvas('moon', Math.round(11.5 * g.getTransform().a)); if (ic) { g.drawImage(ic, 1.8, 1.8, 11.5, 11.5); return; } disc(g, 7.2, 7.7, 4.5, '#f8e6a0'); g.globalCompositeOperation = 'destination-out'; disc(g, 9.6, 5.8, 3.7, '#000'); g.globalCompositeOperation = 'source-over'; disc(g, 10.6, 9.6, 0.5, W); disc(g, 11.4, 3.4, 0.45, W); },
   cam: (g) => { g.fillStyle = W; rr(g, 5, 3.8, 3.4, 1.8, 0.7); g.fill(); rr(g, 2, 5, 11, 7, 2); g.fill(); disc(g, 7.5, 8.5, 2.3, '#4a4a5a'); disc(g, 7.5, 8.5, 1, '#c8ccd8'); },
 };
 export const APPS: App[] = [
