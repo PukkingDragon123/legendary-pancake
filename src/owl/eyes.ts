@@ -237,6 +237,13 @@ export class Eye {
       g.globalCompositeOperation = 'source-over';
       // sleepy: a heavy lid line drooping over the half dot
       if (mode === 'half') stroke([[inner * R0 * 1.15, top + R0 * 0.05], [0, top + R0 * 0.08], [-inner * R0 * 1.25, top - R0 * 0.3]], W * 0.8, ink);
+      // the old face's tiny glint up and to the left (gone when the lid is half down)
+      if (lid < 0.5 && !this.cols.glow) {
+        g.beginPath();
+        g.arc(ox - rx * 0.36, oy + ry * 0.38 * (1 - lid), Math.max(1.2, R0 * 0.2), 0, Math.PI * 2);
+        g.fillStyle = '#f3efe6';
+        g.fill();
+      }
     } else if (mode === 'closed') {
       // a gentle downward arc: asleep, or the bottom of a blink
       stroke(arc(0, R0 * 0.35, R0 * 1.05, R0 * 0.62, Math.PI * 1.08, Math.PI * 1.92), W, ink);
