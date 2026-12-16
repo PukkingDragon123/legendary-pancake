@@ -18,7 +18,8 @@ export type QuestEv =
   | 'buy' | 'wish' | 'gift' | 'shop'
   | 'globe' | 'visit' | 'explore'
   | 'note' | 'mood' | 'book' | 'clock'
-  | 'claim' | 'login' | 'tour';
+  | 'claim' | 'login' | 'tour'
+  | 'spell' | 'train' | 'learn'; // [play27] Play mode: a spell cast, a training try, a trick's first star
 /** @deprecated older name for QuestEv */
 export type QuestKind = QuestEv;
 
@@ -70,6 +71,8 @@ export const DAILY: QuestDef[] = [
   D('gift', 'gift', 1, "Collect Barnaby's free gift", 'satchel', 20, 8, 'The parcel on the counter'),
   D('globe', 'visit', 2, 'Look at 2 places on the globe', 'map', 20, 10, 'Map: tap a pin'),
   D('clock', 'clock', 1, 'Check your alarm clock', 'alarm', 15, 6, 'Tap Clock'),
+  D('spell', 'spell', 2, 'Draw 2 magic runes for your owl', 'sparkle', 20, 10, 'Tap your owl, then Magic'), // [play27]
+  D('train', 'train', 3, 'Practise tricks with your owl 3 times', 'medal', 20, 10, 'Tap your owl, then Train'),
 ];
 
 export const WEEKLY: QuestDef[] = [
@@ -88,6 +91,7 @@ export const WEEKLY: QuestDef[] = [
   W('claim8', 'claim', 8, 'Claim 8 daily quests', 'clipboard', { coins: 180, gems: 12, xp: 80 }),
   W('fireflies15', 'catch', 15, 'Catch 15 fireflies', 'lantern', { coins: 120, xp: 60 }),
   W('pets15', 'pet', 15, 'Give your owl 15 head scratches', 'heart', { coins: 100, xp: 50 }),
+  W('train12', 'train', 12, 'Train with your owl 12 times', 'medal', { coins: 160, gems: 8, xp: 70 }), // [play27]
 ];
 
 export const STORY: QuestDef[] = [
@@ -98,6 +102,7 @@ export const STORY: QuestDef[] = [
   S('night1', 1, { stat: 'nights' }, 1, 'Track your first night', 'moon', { coins: 120, gems: 10, xp: 60 }),
   S('dress1', 1, { ev: 'dress' }, 1, 'Dress your owl up for the first time', 'tophat', { coins: 60, xp: 30 }),
   S('breathe1', 1, { ev: 'breathe' }, 1, 'Your first breathing session', 'jar', { coins: 60, xp: 30 }),
+  S('trick1', 1, { ev: 'learn' }, 1, 'Teach your owl its first trick', 'medal', { coins: 100, gems: 5, xp: 50 }, 'Tap your owl, then Train'), // [play27]
   // 2. Sleeping well
   S('streak3', 2, { stat: 'streak' }, 3, 'Sleep well 3 nights in a row', 'calendar', { coins: 200, gems: 15, xp: 100, item: 'candles' }),
   S('early5', 2, { ev: 'early' }, 5, 'Go to bed on time 5 times', 'candle', { coins: 200, gems: 10, xp: 100 }),
