@@ -120,10 +120,12 @@ vec3 eyeGlow = vec3(0.0);
   vec3 lidc = uLidCol * (0.7 + 0.55 * fe);
   float sw = dU > 0.0 ? ess(0.0, 0.5, dU) : ess(0.0, 0.32, dL);   // 0 at the margin .. 1 up on the swell
   lidc *= mix(0.52, 1.08, sw) * (dU > 0.0 ? mix(1.0, 0.86, ess(0.2, 0.95, q.y)) : 1.0);
-  float rim = max(ess(0.08, 0.02, abs(dU)) * step(-0.02, dU), ess(0.065, 0.015, abs(dL)) * step(-0.02, dL));
-  lidc = mix(lidc, uRimCol, rim * 0.9);
+  // (the margin line thickens as a lid comes over, so a smile or a blink still reads at a glance on a pale face)
+  float rw = 1.0 + 0.6 * max(uLid, uLow);
+  float rim = max(ess(0.08 * rw, 0.02, abs(dU)) * step(-0.02, dU), ess(0.07 * rw, 0.015, abs(dL)) * step(-0.02, dL));
+  lidc = mix(lidc, uRimCol, rim * 0.92);
   // the closed lids' seam: a soft dark crease where they meet
-  lidc = mix(lidc, uRimCol * 0.8, ess(0.07, 0.0, abs(q.y - up)) * ess(0.8, 1.0, uLid) * 0.75);
+  lidc = mix(lidc, uRimCol * 0.8, ess(0.1, 0.0, abs(q.y - up)) * ess(0.8, 1.0, uLid) * 0.85);
   // the outer ring where the dome meets the disc: the disc's colour
   lidc = mix(lidc, uLidCol * 0.78, ess(0.93, 1.0, rr));
 

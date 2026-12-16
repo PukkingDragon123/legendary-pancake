@@ -287,7 +287,8 @@ function eyeLookFor(id: string, look: OwlLook, species: SpeciesDef): OwlEyeLook 
 /** [owl27] Eye size: the dome's radius as a share of the head's width (huge, soft, owlet eyes). */
 export const EYE_SHARE = 0.134;
 /** how far the dome's centre sits behind the disc, in eye radii */
-const EYE_SINK = 0.36;
+const EYE_SINK = 0.3;
+const EYE_DROP = 0.16;
 
 // ------------------------------------------------------------------ the model
 export function buildOwl(look: OwlLook): OwlModel {
@@ -329,6 +330,9 @@ export function buildOwl(look: OwlLook): OwlModel {
       const ax = new THREE.Vector3(...e.axis).normalize();
       // the dome's centre sits inside the head: its front stands a little proud of the disc
       m.position.set((e.at[0] - hp[0]) * MM_WORLD, (e.at[1] - hp[1]) * MM_WORLD, (e.at[2] - hp[2]) * MM_WORLD).addScaledVector(ax, -eyeR * EYE_SINK);
+      // (a touch low and apart: the brow feathers then frame the dome instead of cutting its top flat, which reads cross)
+      m.position.y -= eyeR * EYE_DROP;
+      m.position.x += Math.sign(e.at[0]) * eyeR * 0.05;
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
     }
     bones.head.add(m);
