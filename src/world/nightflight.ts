@@ -326,7 +326,7 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
     const perchPos = orbit(head, a0, 3.9 * zoom, -0.02, V());
     // it sits high in the frame on phones (the choice lies below it), to the left on wide screens (the choice is right)
     const right = V().copy(head).sub(perchPos).cross(UP).normalize();
-    const perchAim = head.clone().add(V(0, ph ? -1.25 : wd ? -0.15 : -0.6, 0)).addScaledVector(right, wd ? 1.05 : 0);
+    const perchAim = head.clone().add(V(0, ph ? -1.02 : wd ? -0.15 : -0.6, 0)).addScaledVector(right, wd ? 1.05 : 0);
     if (since < 0) { wantPos.copy(perchPos); wantAt.copy(perchAim); blur = 0.42; return; }
     // the look out: round behind its shoulder, looking past it toward the moon over the woods
     const fw = V(Math.sin(HEADING), 0, Math.cos(HEADING));
