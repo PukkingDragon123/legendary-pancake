@@ -3,7 +3,7 @@
 // over an enamel dial. Wood, paper and velvet are the interface's own scanned materials (ui/real/tex.ts).
 import * as THREE from 'three';
 import { cloth } from '../paint3d.ts';
-import { texCanvas, type TexName } from '../../real/tex.ts';
+import { texCanvas, texReady, type TexName } from '../../real/tex.ts';
 import { brass, clamp01, done, ease, hh, hide, hvAt, hwAt, instanced, type Kit, patch, place, rig, type Set3D, smooth, TAU } from './kit.ts';
 import { passPose, passSet, screenPass, SCREEN_LIB } from './screen.ts';
 
@@ -22,7 +22,9 @@ function photo(n: TexName, tint?: string, fb = '#7a5236'): THREE.Texture {
   }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4;
-  if (texCanvas(n, tint)) photos.set(key, t);
+  photos.set(key, t);
+  // a set built before the tiles were in swaps its stand-in for the real tile once they are
+  if (!texCanvas(n, tint)) { const off = texReady.subscribe((ok) => { const r = ok ? texCanvas(n, tint) : null; if (r) { t.image = r; t.needsUpdate = true; queueMicrotask(() => off()); } }); }
   return t;
 }
 const shotU = (k: Kit) => ({ tOld: k.shots.tOld, tNew: k.shots.tNew, uHasOld: k.shots.uHasOld, uHasNew: k.shots.uHasNew, uRes: k.shots.uRes, tNoise: k.shots.tNoise });
@@ -139,7 +141,8 @@ export function shutters(k: Kit): Set3D {
   const scene = new THREE.Scene();
   rig(scene, k, { key: 0xffe2b8, keyI: 2.4, fill: 0.85, rimI: 0.9 });
   const D = 6;
-  const wood = new THREE.MeshStandardMaterial({ map: photo('walnut'), roughness: 0.48, metalness: 0, envMap: k.env, envMapIntensity: 0.45 });
+  // oiled walnut: the tile darkened to a deep brown (it reads orange under the warm key as it is)
+  const wood = new THREE.MeshStandardMaterial({ map: photo('walnut'), color: 0x9a7a66, roughness: 0.52, metalness: 0, envMap: k.env, envMapIntensity: 0.4 });
   const MAXP = 220;
   const pieces = instanced(new THREE.BoxGeometry(1, 1, 1), wood, MAXP);
   const metal = brass(k, 0.26);
@@ -205,11 +208,11 @@ void main(){ vec2 uv = gl_FragCoord.xy / uRes; vec3 s = uSide < 0.5 ? blurOld(uv
       const hw = hwAt(k, D), hv = hvAt(k, D);
       if (k.cam.aspect !== aspect) { aspect = k.cam.aspect; build(hw, hv); }
       const W = hw + 0.012, H = hv * 2 + 0.3;
-      const OPEN = 1.85;
+      const OPEN = 1.52; // just short of edge-on: the leaves are in sight (slivers at the sides) from the first frame
       const th = [0, 0];
       for (let leaf = 0; leaf < 2; leaf++) {
         const lag = leaf === (k.run.rev ? 0 : 1) ? 0.1 : 0;
-        const e = T < 1 ? clamp01((T - lag) / 0.9) : clamp01((T - 1 - lag) / 0.9);
+        const e = T < 1 ? clamp01((T - lag) / 0.88) : clamp01((T - 1 - lag) / 0.88);
         th[leaf] = OPEN * (T < 1 ? ang(e, false) : ang(e, true));
         const sx = leaf === 0 ? 1 : -1;
         hingeM[leaf].makeRotationY(-sx * th[leaf]).setPosition(-sx * hw, 0, -D);
@@ -357,39 +360,44 @@ void drape(vec3 pos, out vec3 P, out vec3 N){
 
 export function iris(k: Kit): Set3D {
   return passSet(k, /* glsl */ `
-    float cl = T < 1.0 ? ease(T) : 1.0 - ease((T - 1.0) / 0.95);
+    // a camera's diaphragm: nine curved blades of blued steel, each lying over the next, swinging in to a point
+    float cl = T < 1.0 ? 1.0 - pow(1.0 - T, 2.4) : 1.0 - ease((T - 1.0) / 0.95);
+    cl = T < 1.0 ? mix(cl, ease(T), 0.35) : cl;
     float far = length(vec2(max(c.x + uAspect * 0.5, uAspect * 0.5 - c.x), max(c.y + 0.5, 0.5 - c.y)));
-    float r = mix(far * 1.08, -0.02, cl);
+    float r = mix(far * 1.06, -0.03, cl);
     vec2 d = p - c; float rho = length(d);
-    float rot = cl * 1.1 + (T < 1.0 ? 0.0 : 0.0);
-    float best = -1e9, second = -1e9; float bi = 0.0;
+    float rot = cl * 1.25;
+    float best = -1e9, second = -1e9; float bi = 0.0, si = 0.0;
     for (int i = 0; i < 9; i++) {
-      float ph = float(i) / 9.0 * TAU + rot + rho * 1.6;
-      vec2 u = vec2(cos(ph), sin(ph));
-      float di = dot(d, u) - r;
-      if (di > best) { second = best; best = di; bi = float(i); } else if (di > second) second = di;
+      float ph = float(i) / 9.0 * TAU + rot + rho * 1.7;
+      float di = dot(d, vec2(cos(ph), sin(ph))) - r;
+      if (di > best) { second = best; si = bi; best = di; bi = float(i); } else if (di > second) { second = di; si = float(i); }
     }
     if (best <= 0.0) {
-      // the frame through the aperture, with the blades' soft shadow round its edge
-      col = vec3(0.0); a = (1.0 - smoothstep(0.0, 0.05, -best)) * 0.5 * smoothstep(0.0, 0.05, cl);
+      // the frame through the aperture, darkened a little round its edge (the blades' shade)
+      col = vec3(0.0); a = (1.0 - smoothstep(0.0, 0.06, -best)) * 0.55 * smoothstep(0.0, 0.05, cl);
     } else {
-      // a blade: dark blued steel brushed along its length, a polished brass leading edge, seams in shadow
-      float ph = bi / 9.0 * TAU + rot + rho * 1.6;
+      float ph = bi / 9.0 * TAU + rot + rho * 1.7;
       vec2 u = vec2(cos(ph), sin(ph)), t = vec2(-u.y, u.x);
       float along = dot(d, t), across = best;
-      float brush = fbmA(vec2(along * 0.6, across * 40.0 + bi * 3.1)) * 0.5 + fbmB(vec2(along * 2.0, across * 140.0)) * 0.5;
-      float sheen = pow(0.5 + 0.5 * cos(atan(t.y, t.x) * 2.0 - 1.9), 3.0);
-      vec3 steel = mix(vec3(0.020, 0.024, 0.032), vec3(0.11, 0.12, 0.14), sheen) * (0.75 + 0.5 * brush);
-      steel += vec3(0.25, 0.27, 0.3) * pow(sheen, 6.0) * (0.4 + 0.6 * brush) * 0.5;
-      float edge = 1.0 - smoothstep(0.004, 0.012, across);
-      vec3 gold = vec3(0.95, 0.66, 0.28) * (0.5 + 0.7 * pow(0.5 + 0.5 * cos(atan(u.y, u.x) - 2.2), 2.0));
-      vec3 bc = mix(steel, gold, edge * 0.85);
-      float seam = 1.0 - smoothstep(0.0, 0.012, best - second);
-      bc *= 1.0 - 0.55 * seam;
-      bc *= 1.0 - 0.35 * smoothstep(0.03, 0.0, across) * (1.0 - edge);
-      col = bc; a = 1.0;
-      // the blades come in over the screen as a ring, softly shadowed at their outer reach
-      a *= smoothstep(0.0, 0.004, across);
+      // blued steel, brushed along the blade; each blade's long curve catches the light at its own angle
+      float brush = fbmA(vec2(along * 0.5, across * 46.0 + bi * 3.1)) * 0.55 + fbmB(vec2(along * 1.7, across * 150.0 + bi)) * 0.45;
+      float tilt = dot(t, normalize(vec2(-0.62, 0.78)));
+      float sheen = pow(0.5 + 0.5 * tilt, 5.0);
+      float curve = 0.55 + 0.45 * smoothstep(0.0, 0.22, across) * (1.0 - smoothstep(0.22, 0.6, across));
+      vec3 steel = vec3(0.018, 0.024, 0.042) * (0.8 + 0.5 * brush);
+      steel += vec3(0.30, 0.36, 0.50) * sheen * curve * (0.55 + 0.45 * brush);
+      steel += vec3(0.85, 0.9, 1.0) * pow(sheen, 14.0) * curve * 0.35;
+      // the blade's polished leading edge: a fine bright bevel, warm where it faces the light
+      float bev = 1.0 - smoothstep(0.0025, 0.008, across);
+      float fl = 0.5 + 0.5 * dot(-u, normalize(vec2(-0.62, 0.78)));
+      steel = mix(steel, mix(vec3(0.25, 0.27, 0.32), vec3(1.0, 0.86, 0.62), fl) * (0.35 + 0.9 * fl), bev);
+      // where the next blade lies over this one: its edge throws a soft shadow; where this one lies over the next, a lit lip
+      float seam = best - second;
+      float over = mod(si - bi + 9.0, 9.0) < 1.5 ? 1.0 : 0.0;
+      steel *= 1.0 - over * 0.75 * (1.0 - smoothstep(0.0, 0.035, seam));
+      steel += (1.0 - over) * vec3(0.5, 0.55, 0.65) * (1.0 - smoothstep(0.0, 0.004, seam)) * 0.35;
+      col = steel; a = smoothstep(0.0, 0.0025, across);
     }`, {
     px: 1.5,
     game: (T, f) => { const c = T < 1 ? ease(T) : 1 - ease((T - 1) / 0.95); f.zoom = 0.22 * c; },
@@ -488,96 +496,180 @@ void main(){
   };
 }
 
-// ------------------------------------------------------------------ clock: a brass hand sweeping a guilloche dial
+// ------------------------------------------------------------------ clock: blued-steel hands sweep an enamel dial in
 
-function handGeo(): THREE.BufferGeometry {
+/** an antique enamel dial (ivory, a railway minute track, radial Roman numerals in thick-and-thin strokes): the circle fills the canvas */
+function dialTex(): THREE.Texture {
+  const N = 1024;
+  const c = document.createElement('canvas'); c.width = c.height = N;
+  const g = c.getContext('2d')!;
+  const R = N / 2, C = N / 2;
+  const en = g.createRadialGradient(C - R * 0.2, C - R * 0.25, R * 0.05, C, C, R);
+  en.addColorStop(0, '#fbf6ea'); en.addColorStop(0.7, '#f3ead6'); en.addColorStop(1, '#e8dcc0');
+  g.fillStyle = en; g.beginPath(); g.arc(C, C, R, 0, TAU); g.fill();
+  // the enamel's faint grain
+  for (let i = 0; i < 9000; i++) {
+    const a = hh(i, 1) * TAU, r = Math.sqrt(hh(i, 2)) * R * 0.99;
+    g.fillStyle = hh(i, 3) < 0.5 ? 'rgba(120,96,60,0.05)' : 'rgba(255,255,255,0.12)';
+    g.fillRect(C + Math.cos(a) * r, C + Math.sin(a) * r, 1.4, 1.4);
+  }
+  const ink = '#1d1813';
+  g.strokeStyle = ink; g.fillStyle = ink;
+  // the centre: engine-turned rings inside a fine border
+  for (let r = R * 0.02; r < R * 0.5; r += R * 0.0125) { g.lineWidth = 1; g.strokeStyle = `rgba(110,88,56,${0.07 + 0.05 * Math.sin(r * 0.7)})`; g.beginPath(); g.arc(C, C, r, 0, TAU); g.stroke(); }
+  g.strokeStyle = ink;
+  g.lineWidth = R * 0.006; g.beginPath(); g.arc(C, C, R * 0.53, 0, TAU); g.stroke();
+  g.lineWidth = R * 0.0025; g.beginPath(); g.arc(C, C, R * 0.545, 0, TAU); g.stroke();
+  // the railway minute track
+  const r0 = R * 0.875, r1 = R * 0.94;
+  g.lineWidth = R * 0.006; g.beginPath(); g.arc(C, C, r1, 0, TAU); g.stroke();
+  g.lineWidth = R * 0.0035; g.beginPath(); g.arc(C, C, r0, 0, TAU); g.stroke();
+  for (let m = 0; m < 60; m++) {
+    const a = (m / 60) * TAU, five = m % 5 === 0;
+    g.lineWidth = five ? R * 0.011 : R * 0.0045;
+    g.beginPath(); g.moveTo(C + Math.sin(a) * r0, C - Math.cos(a) * r0); g.lineTo(C + Math.sin(a) * r1, C - Math.cos(a) * r1); g.stroke();
+    if (five) { g.beginPath(); g.arc(C + Math.sin(a) * R * 0.965, C - Math.cos(a) * R * 0.965, R * 0.009, 0, TAU); g.fill(); }
+  }
+  // Roman numerals, radial (their feet towards the centre), engraved thick and thin with fine serifs
+  const NUM = ['XII', 'I', 'II', 'III', 'IIII', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
+  const h = R * 0.15, tw = h * 0.2, tn = h * 0.075, sw = h * 0.3, sh = h * 0.05;
+  const width = (ch: string) => (ch === 'I' ? tw : h * 0.62);
+  const serif = (x: number, y: number, w: number) => g.fillRect(x - w / 2, y - sh / 2, w, sh);
+  const line = (x0: number, y0: number, x1: number, y1: number, w: number) => { g.lineWidth = w; g.lineCap = 'butt'; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke(); };
+  for (let n = 0; n < 12; n++) {
+    const s = NUM[n], gap = h * 0.09;
+    const W = [...s].reduce((t, ch) => t + width(ch), 0) + gap * (s.length - 1);
+    g.save(); g.translate(C, C); g.rotate((n / 12) * TAU); g.translate(0, -R * 0.735);
+    let x = -W / 2;
+    const top = -h / 2, bot = h / 2;
+    for (const ch of s) {
+      const w = width(ch);
+      if (ch === 'I') { g.fillRect(x, top, tw, h); serif(x + tw / 2, top + sh / 2, sw); serif(x + tw / 2, bot - sh / 2, sw); }
+      else if (ch === 'V') {
+        line(x + tw * 0.45, top, x + w / 2, bot, tw); line(x + w - tn * 0.5, top, x + w / 2, bot, tn);
+        serif(x + tw * 0.45, top + sh / 2, sw * 0.9); serif(x + w - tn * 0.5, top + sh / 2, sw * 0.7);
+      } else {
+        line(x + tw * 0.4, top, x + w - tw * 0.4, bot, tw); line(x + w - tn * 0.6, top, x + tn * 0.6, bot, tn);
+        serif(x + tw * 0.4, top + sh / 2, sw * 0.8); serif(x + w - tn * 0.6, top + sh / 2, sw * 0.7);
+        serif(x + w - tw * 0.4, bot - sh / 2, sw * 0.8); serif(x + tn * 0.6, bot - sh / 2, sw * 0.7);
+      }
+      x += w + gap;
+    }
+    g.restore();
+  }
+  // a small fleur at each half hour, between the numerals
+  for (let n = 0; n < 12; n++) {
+    const a = ((n + 0.5) / 12) * TAU, x = C + Math.sin(a) * R * 0.81, y = C - Math.cos(a) * R * 0.81;
+    g.save(); g.translate(x, y); g.rotate(a);
+    g.beginPath(); g.moveTo(0, -R * 0.03); g.quadraticCurveTo(R * 0.012, 0, 0, R * 0.03); g.quadraticCurveTo(-R * 0.012, 0, 0, -R * 0.03); g.fill();
+    g.restore();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return t;
+}
+
+/** a Breguet hand: a slender tapered blade, an open eccentric 'moon' near the tip, a fine point, a short tail; length 1 along +y */
+function breguetGeo(o: { w0: number; w1: number; ring: number; rr: number; hole: number; tail: number }): THREE.BufferGeometry {
   const sh: THREE.Shape[] = [];
   const poly = (pts: [number, number][]) => { const s = new THREE.Shape(); pts.forEach(([x, y], i) => (i ? s.lineTo(x, y) : s.moveTo(x, y))); s.closePath(); sh.push(s); };
-  // shaft (tapered), a Breguet moon near the tip, the spear point, a counterweight and the boss
-  poly([[-0.024, -0.16], [0.024, -0.16], [0.013, 0.74], [-0.013, 0.74]]);
-  const ring = new THREE.Shape(); ring.absarc(0, 0.79, 0.068, 0, TAU, false);
-  const hole = new THREE.Path(); hole.absarc(0, 0.79, 0.044, 0, TAU, true); ring.holes.push(hole); sh.push(ring);
-  poly([[-0.026, 0.85], [0.026, 0.85], [0.0, 1.0]]);
-  const cw = new THREE.Shape(); cw.absarc(0, -0.17, 0.058, 0, TAU, false); sh.push(cw);
-  const boss = new THREE.Shape(); boss.absarc(0, 0, 0.055, 0, TAU, false); sh.push(boss);
-  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.012, bevelEnabled: true, bevelThickness: 0.008, bevelSize: 0.006, bevelSegments: 3, curveSegments: 28 });
+  poly([[-o.w0 * 0.8, -o.tail], [o.w0 * 0.8, -o.tail], [o.w0, 0], [o.w1, o.ring - o.rr * 0.9], [-o.w1, o.ring - o.rr * 0.9], [-o.w0, 0]]);
+  const ring = new THREE.Shape(); ring.absarc(0, o.ring, o.rr, 0, TAU, false);
+  const hole = new THREE.Path(); hole.absarc(0, o.ring + o.rr * 0.12, o.hole, 0, TAU, true); ring.holes.push(hole); sh.push(ring);
+  poly([[-o.w1, o.ring + o.rr * 0.9], [o.w1, o.ring + o.rr * 0.9], [o.w1 * 0.12, 1.0], [-o.w1 * 0.12, 1.0]]);
+  const cw = new THREE.Shape(); cw.absarc(0, -o.tail, o.w0 * 1.6, 0, TAU, false); sh.push(cw);
+  const boss = new THREE.Shape(); boss.absarc(0, 0, o.w0 * 2.0, 0, TAU, false); sh.push(boss);
+  const g = new THREE.ExtrudeGeometry(sh, { depth: 0.01, bevelEnabled: true, bevelThickness: 0.006, bevelSize: 0.004, bevelSegments: 2, curveSegments: 40 });
   g.computeVertexNormals();
   return g;
 }
 
 export function clock(k: Kit): Set3D {
   const D = 8;
-  const hu = { uPhi: { value: 0 }, uLen: { value: 1 } };
+  const hu = { uPhi: { value: 0 }, uRd: { value: 0.2 }, uHand: { value: new THREE.Vector4() }, uHandA: { value: 1 }, tDial: { value: dialTex() }, tWood: { value: photo('walnut') } };
   const set = passSet(k, /* glsl */ `
     float phi = uPhi;
-    vec2 d = p - c; float r = length(d);
+    vec2 d = p - c; float r = length(d); vec2 dn = d / max(r, 1e-4);
     float ang = atan(d.x, d.y); if (ang < 0.0) ang += TAU;
     if (uRev > 0.5) ang = TAU - ang;
-    float aa = 1.5 / (uRes.y * max(r, 0.02));
-    float swept = smoothstep(phi + aa, phi - aa, ang) * step(0.0005, phi);
-    if (phi >= TAU - 0.0001) swept = 1.0;
-    float Rd = 0.42 * min(uAspect, 1.0);
-    vec3 g;
-    vec3 GOLD = vec3(1.0, 0.70, 0.30);
-    float lightA = 5.2;
-    if (r < Rd) {
-      // guilloche enamel: midnight blue, engine-turned waves, a radial sheen that swings with the light
-      float th = atan(d.y, d.x);
-      float sheen = pow(0.5 + 0.5 * cos(2.0 * (th - lightA)), 3.0);
-      float wav = sin(r / Rd * 210.0 + sin(th * 24.0) * 2.4);
-      g = vec3(0.006, 0.012, 0.05) * (0.55 + 1.6 * sheen) * (0.86 + 0.14 * wav) + vec3(0.04, 0.07, 0.2) * pow(sheen, 8.0) * 0.6;
-      // minute track and hour batons, gilt
-      float rr = r / Rd;
-      float a60 = fract(th / TAU * 60.0 + 0.5) - 0.5, a12 = fract(th / TAU * 12.0 + 0.5) - 0.5;
-      float track = smoothstep(0.004, 0.0, abs(rr - 0.9)) + smoothstep(0.004, 0.0, abs(rr - 0.955)) ;
-      float tick = step(0.9, rr) * step(rr, 0.955) * smoothstep(0.012, 0.004, abs(a60) * r * TAU / 60.0 * 60.0 / Rd);
-      float bat = step(0.66, rr) * step(rr, 0.86) * smoothstep(0.016, 0.01, abs(a12) * TAU * r / 12.0 * 12.0 / Rd);
-      float bs = 0.6 + 0.4 * sign(a12) * sin(th - lightA);
-      g = mix(g, GOLD * (0.55 + 0.45 * sheen), clamp(track + tick, 0.0, 1.0) * 0.9);
-      g = mix(g, GOLD * bs, bat);
-    } else if (r < Rd * 1.07) {
-      // the polished bezel
-      float t = (r - Rd) / (Rd * 0.07);
-      float th = atan(d.y, d.x);
-      float prof = sin(t * PI);
-      g = GOLD * (0.25 + 0.75 * prof * (0.55 + 0.45 * cos(th - 2.3))) + vec3(1.0, 0.9, 0.7) * pow(prof, 12.0) * 0.4;
-    } else {
-      // clous de Paris: a hobnail grid in blue-black, each pyramid catching the light
-      vec2 q = mat2(0.7071, -0.7071, 0.7071, 0.7071) * d * 60.0;
-      vec2 f = fract(q) - 0.5;
-      vec2 nn = abs(f.x) > abs(f.y) ? vec2(sign(f.x), 0.0) : vec2(0.0, sign(f.y));
-      vec2 nW = mat2(0.7071, 0.7071, -0.7071, 0.7071) * nn;
-      float lit = 0.5 + 0.5 * dot(nW, normalize(vec2(-0.6, 0.8)));
-      g = vec3(0.008, 0.012, 0.03) * (0.5 + 1.4 * lit) + vec3(0.05, 0.08, 0.16) * pow(lit, 6.0) * 0.5;
-    }
-    // the hand's shadow
-    vec2 sd = d - vec2(0.012, -0.016);
-    float ha = (uRev > 0.5 ? -1.0 : 1.0) * phi;
-    vec2 hd = vec2(sin(ha), cos(ha));
-    float along = dot(sd, hd), across = abs(dot(sd, vec2(-hd.y, hd.x)));
-    float shd = smoothstep(0.045, 0.008, across) * step(-0.05, along) * step(along, uLen) * 0.55;
+    float aa = 1.2 / (uRes.y * max(r, 0.01));
+    float swept = phi >= TAU - 1e-4 ? 1.0 : smoothstep(phi + aa, phi - aa, ang) * step(1e-4, phi);
     float dial = T < 1.0 ? swept : 1.0 - swept;
+    float Rd = uRd, rr = r / Rd;
+    const vec2 LD = vec2(-0.6, 0.8);
+    vec3 L = normalize(vec3(-0.45, 0.55, 0.7)), H = normalize(L + vec3(0.0, 0.0, 1.0));
+    vec3 g;
+    if (rr < 1.0) {
+      // the enamel, a little sunk behind its bezel (its rim shaded on the side the light comes from), under glass
+      g = texture2D(tDial, d / (2.0 * Rd) + 0.5).rgb;
+      g *= 0.9 + 0.12 * dot(d / Rd, LD);
+      g *= 1.0 - 0.32 * smoothstep(0.86, 1.0, rr) * (0.55 + 0.45 * dot(dn, LD));
+      float band = dot(d / Rd, normalize(vec2(1.0, 1.0)));
+      g += vec3(1.0, 0.98, 0.94) * 0.05 * smoothstep(0.32, 0.0, abs(band - 0.42)) * (1.0 - smoothstep(0.8, 0.98, rr));
+    } else if (rr < 1.09) {
+      // the bezel: a polished brass bead
+      float t = (rr - 1.0) / 0.09;
+      vec3 N = normalize(vec3(-dn * cos(PI * t) * 1.1, 0.7));
+      float df = max(dot(N, L), 0.0), sp = pow(max(dot(N, H), 0.0), 50.0);
+      g = vec3(0.62, 0.40, 0.14) * (0.18 + 0.9 * df) + vec3(1.0, 0.86, 0.6) * sp * 1.3;
+      g *= 1.0 - 0.5 * smoothstep(0.05, 0.0, abs(t - 0.52)) * 0.4;
+    } else {
+      // the walnut case round it, with a turned groove, darkened where the bezel stands over it
+      vec3 w = texture2D(tWood, vec2(p.x * 0.9, p.y * 0.55) + 0.31).rgb * vec3(0.66, 0.52, 0.44);
+      float e = r - Rd * 1.09;
+      w *= 1.0 - 0.6 * exp(-e / 0.018) * (0.55 + 0.45 * dot(dn, -LD));
+      float gr = (rr - 1.26) / 0.012;
+      w *= 1.0 - 0.45 * exp(-gr * gr) ; w += vec3(0.35, 0.24, 0.12) * 0.35 * exp(-(gr + 1.6) * (gr + 1.6)) * max(dot(dn, LD), 0.0);
+      w *= 0.8 + 0.25 * dot(normalize(p + vec2(0.0001)), LD) * smoothstep(0.0, 0.6, length(p));
+      g = w;
+    }
+    // the hands' soft shadows (down and to the right of each)
+    vec2 sd = d - vec2(0.006, -0.009);
+    float shd = 0.0;
+    for (int i = 0; i < 2; i++) {
+      float ha = i == 0 ? uHand.x : uHand.y, hl = i == 0 ? uHand.z : uHand.w;
+      vec2 hd = vec2(sin(ha), cos(ha));
+      float along = dot(sd, hd), across = abs(dot(sd, vec2(-hd.y, hd.x)));
+      float wdt = hl * (i == 0 ? 0.035 : 0.06) + 0.004;
+      shd += smoothstep(wdt + 0.012, wdt * 0.3, across) * smoothstep(-0.22 * hl - 0.01, -0.2 * hl, along) * smoothstep(hl + 0.01, hl * 0.9, along);
+    }
+    shd = min(shd, 1.0) * 0.42 * uHandA;
+    // the dial's leading edge stands a little proud of the screen: a fine lit bevel on it, a soft shadow off it
+    float a0 = T < 1.0 ? phi : 0.0, a1 = T < 1.0 ? TAU : phi;
+    float off = min(abs(ang - a0), abs(a1 - ang)) * r;
+    float edge = (1.0 - dial) * exp(-off / 0.014) * 0.55 * step(1e-4, phi) * step(phi, TAU - 1e-4);
+    g += vec3(1.0, 0.9, 0.7) * 0.25 * dial * exp(-min(abs(ang - phi), abs(ang)) * r / 0.003) * step(1e-4, phi) * step(phi, TAU - 1e-4);
     col = g * (1.0 - shd); a = dial;
-    shadeIn(col, a, shd * (1.0 - dial) * step(0.001, phi));`, { px: 1.5, uniforms: hu, head: 'uniform float uPhi; uniform float uLen;' });
-  rig(set.scene, k, { key: 0xfff0d8, keyI: 2.6, fill: 0.6, rimI: 1.2 });
-  const hm = brass(k, 0.26); hm.color.set(0xe0a848); hm.envMapIntensity = 1.6;
-  const hand = new THREE.Mesh(handGeo(), hm);
-  hand.frustumCulled = false;
-  set.scene.add(hand);
+    shadeIn(col, a, clamp(edge + shd, 0.0, 0.8));`, { px: 1.5, uniforms: hu, head: 'uniform float uPhi; uniform float uRd; uniform vec4 uHand; uniform float uHandA; uniform sampler2D tDial; uniform sampler2D tWood;' });
+  rig(set.scene, k, { key: 0xfff0d8, keyI: 2.4, fill: 0.7, rimI: 1.0 });
+  const blued = new THREE.MeshStandardMaterial({ color: 0x3550b8, metalness: 1, roughness: 0.3, envMap: k.env, envMapIntensity: 1.7, transparent: true });
+  const minute = new THREE.Mesh(breguetGeo({ w0: 0.034, w1: 0.016, ring: 0.74, rr: 0.068, hole: 0.046, tail: 0.2 }), blued);
+  const hour = new THREE.Mesh(breguetGeo({ w0: 0.05, w1: 0.028, ring: 0.66, rr: 0.12, hole: 0.085, tail: 0.18 }), blued);
+  const collet = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32), brass(k, 0.22));
+  collet.rotation.x = Math.PI / 2;
+  for (const m of [minute, hour, collet]) { m.frustumCulled = false; set.scene.add(m); }
   const pose0 = set.pose;
   set.pose = (T, time) => {
-    // the sweep: round once covering, once more uncovering (at T = 1 the dial is whole and the hand at twelve)
-    const phi = (T < 1 ? ease(T) : ease((T - 1) / 0.95)) * TAU;
-    hu.uPhi.value = phi;
-    const hw = hwAt(k, D), hv = hvAt(k, D);
-    const x = (k.run.cx - 0.5) * 2 * hw, y = (0.5 - k.run.cy) * 2 * hv;
-    const L = Math.max(Math.hypot(hw + Math.abs(x), hv + Math.abs(y)), 0.5) * 1.04;
-    hu.uLen.value = (L / (2 * hv)) * 1.0;
+    // the minute hand sweeps once round covering and once more uncovering; the hour hand creeps from ten to midnight on
+    const ph = (T < 1 ? ease(T) : ease((T - 1) / 0.95)) * TAU;
+    const hw = hwAt(k, D), hv = hvAt(k, D), wpp = 2 * hv; // world units a screen height
+    const Rd = 0.43 * Math.min(k.cam.aspect, 1.15);
+    const sg = k.run.rev ? -1 : 1;
+    const hourA = (T < 1 ? (10 / 12) * TAU + ph / 12 : (11 / 12) * TAU + ph / 12);
+    const Lm = Rd * 0.9, Lh = Rd * 0.6;
+    const fade = T < 1 ? smooth(T / 0.06) : 1 - smooth((T - 1.8) / 0.15);
+    hu.uPhi.value = ph; hu.uRd.value = Rd; hu.uHandA.value = fade;
+    hu.uHand.value.set(sg * ph, sg * hourA, Lm, Lh);
     pose0(T, time);
-    hand.position.set(x, y, -D + 0.25);
-    hand.rotation.set(0, 0, (k.run.rev ? 1 : -1) * phi);
-    hand.scale.set(L * 0.55, L, L * 0.6);
-    hand.visible = T > 0.002 && T < 1.998;
+    const x = (k.run.cx - 0.5) * 2 * hw, y = (0.5 - k.run.cy) * 2 * hv;
+    minute.position.set(x, y, -D + 0.06); minute.rotation.set(0, 0, -sg * ph); minute.scale.set(Lm * wpp, Lm * wpp, Lm * wpp * 0.6);
+    hour.position.set(x, y, -D + 0.04); hour.rotation.set(0, 0, -sg * hourA); hour.scale.set(Lh * wpp, Lh * wpp, Lh * wpp * 0.6);
+    const cr = Lm * wpp * 0.05;
+    collet.position.set(x, y, -D + 0.07); collet.scale.set(cr, 0.012, cr);
+    blued.opacity = fade;
+    const vis = T > 0.002 && T < 1.97;
+    minute.visible = hour.visible = collet.visible = vis && fade > 0.01;
+    (collet.material as THREE.MeshStandardMaterial).transparent = true; (collet.material as THREE.MeshStandardMaterial).opacity = fade;
   };
   return set;
 }

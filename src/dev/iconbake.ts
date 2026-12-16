@@ -1080,7 +1080,7 @@ const ICONS: Record<string, Spec> = {
       ...([[-0.52, 0.66, C.green()], [0, 1.06, C.gold()], [0.52, 1.46, C.blue()]] as [number, number, THREE.Material][]).map(([x, h, m]) => at(ext(shape(rrectPts(0.34, h, 0.1)), 0.32, m, 0.04, 2), x, -0.74 + h / 2, 0)),
       at(ext(shape(strokePts([[-0.7, -0.1], [-0.2, 0.3], [0.15, 0.1], [0.66, 0.66]], 0.1)), 0.06, C.red(), 0.03, 2), 0, 0.1, 0.3), at(ext(shape([[0.5, 0.74], [0.82, 0.84], [0.74, 0.52]]), 0.06, C.red(), 0.03, 2), 0, 0.06, 0.3)), yaw: 0.42, pitch: 0.24,
   },
-  nights: { make: () => grp(at(moonCrescent(0.68, 0.56, [0.3, 0.18]), -0.2, 0, 0), at(goldStar(0.3, 0.13), 0.62, 0.55, 0), at(goldStar(0.21, 0.09), 0.72, -0.35, 0)), yaw: 0.24, pitch: 0.24 },
+  nights: { make: () => grp(at(moonCrescent(0.68, 0.56, [0.3, 0.18]), -0.2, 0, 0), at(goldStar(0.3, 0.13), 0.62, 0.55, 0), at(goldStar(0.21, 0.09), 0.72, -0.35, 0)), yaw: 0.1, pitch: 0.06 },
   things: {
     make: () => { const wood = M(0xc8783a, { tex: 'grain', rough: 0.55 }), band = M(0x6a5a5a, { metal: 0.6, rough: 0.4, tex: null });
       const lidG = new THREE.CylinderGeometry(0.42, 0.42, 1.3, 24, 1, false, 0, Math.PI); lidG.rotateZ(Math.PI / 2);
@@ -1277,9 +1277,9 @@ function lunarCraters(): Crater[] {
 }
 /** the near side's seas: centre (as seen face on), radii (x, y), darkness */
 const MARIA: [number, number, number, number, number][] = [
-  [-0.56, 0.12, 0.3, 0.46, 0.9], [-0.25, 0.47, 0.27, 0.22, 1], [0.2, 0.45, 0.16, 0.15, 1], [0.34, 0.14, 0.2, 0.17, 0.95], [0.71, 0.34, 0.11, 0.1, 1],
-  [0.59, -0.15, 0.14, 0.17, 0.85], [0.4, -0.31, 0.09, 0.09, 0.8], [-0.2, -0.36, 0.17, 0.14, 0.8], [-0.5, -0.39, 0.1, 0.09, 0.9], [0.0, 0.76, 0.36, 0.07, 0.75],
-  [0.04, 0.24, 0.08, 0.07, 0.8], [0.0, 0.04, 0.1, 0.08, 0.6],
+  [-0.6, 0.08, 0.34, 0.52, 0.85], [-0.3, 0.45, 0.31, 0.25, 1], [0.05, 0.25, 0.13, 0.1, 0.75], [0.22, 0.42, 0.18, 0.17, 1], [0.38, 0.12, 0.25, 0.21, 0.95],
+  [0.72, 0.3, 0.12, 0.11, 1], [0.6, -0.12, 0.15, 0.21, 0.85], [0.42, -0.3, 0.1, 0.1, 0.8], [-0.2, -0.36, 0.21, 0.17, 0.8], [-0.52, -0.38, 0.11, 0.1, 0.9],
+  [-0.38, -0.1, 0.17, 0.15, 0.7], [0.0, 0.79, 0.44, 0.09, 0.5],
 ];
 const MARIA_D = MARIA.map(([x, y, rx, ry, k]) => ({ d: onDisc(x, y), rx: Math.asin(Math.min(0.99, rx)), ry: Math.asin(Math.min(0.99, ry)), k }));
 const _t = new THREE.Vector3(), _b = new THREE.Vector3();
@@ -1291,30 +1291,33 @@ function mare(dir: THREE.Vector3): number {
     _t.set(0, 1, 0).cross(s.d).normalize(); _b.copy(s.d).cross(_t);
     const e = -dir.dot(_t), n = dir.dot(_b), front = dir.dot(s.d);
     if (front < 0.3) continue;
-    const q = Math.hypot(e / s.rx, n / s.ry) + (fbm(dir.x * 6 + 3, dir.y * 6 + dir.z * 4, 7, 4) - 0.5) * 0.7;
-    m = Math.max(m, (1 - Math.min(1, Math.max(0, (q - 0.75) / 0.35))) * s.k);
+    const q = Math.hypot(e / s.rx, n / s.ry) + (fbm(dir.x * 5 + 3, dir.y * 5 + dir.z * 4, 7, 4) - 0.5) * 0.75 + (fbm(dir.x * 16, dir.y * 16 + dir.z * 11, 8, 3) - 0.5) * 0.25;
+    const f = 1 - Math.min(1, Math.max(0, (q - 0.55) / 0.6));
+    m = Math.max(m, f * f * (3 - 2 * f) * s.k);
   }
-  return m;
+  // a sea is never flat: paler flows and darker basalt within it
+  return m * (0.78 + 0.32 * fbm(dir.x * 11 + 5, dir.y * 11 + dir.z * 8, 13, 3));
 }
 /** the surface at a direction: height (relative to the radius) and the colour's brightness and sea */
 function lunar(dir: THREE.Vector3, fine: boolean): { h: number; l: number; sea: number } {
   const sea = mare(dir);
   let h = -sea * 0.006 + (fbm(dir.x * 9 + 1, dir.y * 9 + dir.z * 7, 3, 3) - 0.5) * 0.008;
-  let l = 0.88 - sea * 0.4 + (fbm(dir.x * 22, dir.y * 22 + dir.z * 15, 5, 3) - 0.5) * (0.16 - sea * 0.08) + (fbm(dir.x * 70, dir.y * 70 + dir.z * 50, 9, 2) - 0.5) * 0.08;
+  let l = 0.88 - sea * 0.32 + (fbm(dir.x * 22, dir.y * 22 + dir.z * 15, 5, 3) - 0.5) * (0.16 - sea * 0.08) + (fbm(dir.x * 70, dir.y * 70 + dir.z * 50, 9, 2) - 0.5) * 0.08;
   for (const c of lunarCraters()) {
     const cd = dir.dot(c.d);
     if (cd < c.cosReach) continue;
     if (!fine && c.r < 0.03) continue;
     const ang = Math.acos(Math.min(1, cd)), a = ang / c.r;
-    if (a < 1) { h -= (1 - a * a) * c.r * 0.22 * c.k; l += (c.fresh * 0.1 - 0.05) * (1 - a) + (a > 0.75 ? 0.05 : 0); }
-    else if (a < 1.5) { const w = Math.sin(((a - 1) / 0.5) * Math.PI); h += w * c.r * 0.07 * c.k; l += w * 0.07; }
+    if (a < 1) { h -= (1 - a * a) * c.r * 0.22 * c.k; l += (c.fresh * 0.08 - 0.035) * (1 - a); }
+    else if (a < 1.5) { const w = Math.sin(((a - 1) / 0.5) * Math.PI); h += w * c.r * 0.07 * c.k; l += w * (0.02 + c.fresh * 0.03); }
     if (c.ray > 0 && a > 0.9) {
       // bright rays thrown out along great circles, thinning with distance
       _t.copy(dir).addScaledVector(c.d, -cd).normalize();
       _b.set(0, 1, 0).cross(c.d).normalize();
       const th = Math.atan2(_t.dot(_b.clone().cross(c.d)), _t.dot(_b));
-      const ray = Math.pow(fbm(Math.cos(th) * 9 + 50, Math.sin(th) * 9 + 50, 11, 2), 4) * 5;
-      l += c.ray * Math.min(0.35, ray * 0.28) * Math.max(0, 1 - (a - 1) / 8) + c.ray * 0.12 * Math.max(0, 1 - (a - 1) / 1.5);
+      // soft streaks, not scratches: a low-frequency fan, blurred along its length by the noise of the ground
+      const ray = Math.pow(fbm(Math.cos(th) * 4.5 + 50, Math.sin(th) * 4.5 + 50, 11, 2), 2.2) * 2.2 * (0.6 + 0.4 * fbm(dir.x * 30, dir.y * 30, 3, 2));
+      l += c.ray * Math.min(0.16, ray * 0.12) * Math.max(0, 1 - (a - 1) / 7) ** 1.5 + c.ray * 0.09 * Math.max(0, 1 - (a - 1) / 1.6);
     }
   }
   return { h, l: Math.max(0.28, Math.min(1.12, l)), sea };
@@ -1357,9 +1360,11 @@ function moonBall(): O {
     v.fromBufferAttribute(p, i).normalize();
     const s = lunar(v, false);
     [uv[i * 2], uv[i * 2 + 1]] = lunarUV(v);
+    // a little limb darkening, so the full face still reads as a globe
+    const limb = 0.8 + 0.2 * Math.pow(Math.max(0, v.z), 0.6);
     v.multiplyScalar(R * (1 + s.h));
     p.setXYZ(i, v.x, v.y, v.z);
-    colA[i * 3] = colA[i * 3 + 1] = colA[i * 3 + 2] = 1;
+    colA[i * 3] = colA[i * 3 + 1] = colA[i * 3 + 2] = limb;
   }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
   geo.setAttribute('color', new THREE.BufferAttribute(colA, 3));
@@ -1401,7 +1406,8 @@ function moonCrescent(R: number, cut: number, off: [number, number]): O {
       const k = Math.min(1, Math.max(0, (Math.hypot(x - ox, y - oy) - cut) / (R * 0.32)));
       const lit = 0.22 + 0.78 * Math.pow(k, 0.85);
       cols.push(lit, lit, lit);
-    } else cols.push(0.13, 0.14, 0.18); // the night side, lit only by the earth
+    } else if (part === 'back') cols.push(0.13, 0.14, 0.18); // the night side, lit only by the earth
+    else cols.push(0.3, 0.3, 0.32); // the cut edge, in the terminator's half light
   };
   const sheet = (part: 'face' | 'back') => {
     const base = pos.length / 3;

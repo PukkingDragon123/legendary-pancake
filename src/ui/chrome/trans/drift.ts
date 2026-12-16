@@ -115,10 +115,23 @@ export function leaves(k: Kit): Set3D {
     float r = length(p * vec2(1.0, 0.85));
     float edgeN = (fbmA(p * 1.4 + T * 0.3) - 0.5) * 0.35 + (fbmB(p * 4.0 + 0.4) - 0.5) * 0.12;
     float m = smoothstep(R - 0.05, R + 0.05, r + edgeN);
-    // deep inside the crown: layered shade, leaf masses catching light, a few pin-holes of sky
-    float d1 = fbmA(p * 1.1 + vec2(0.0, T * 0.2)), d2 = fbmB(p * 3.3 - vec2(T * 0.15, 0.0));
-    vec3 g = mix(vec3(0.002, 0.007, 0.002), vec3(0.022, 0.048, 0.012), d1 * 0.7 + d2 * 0.3);
-    g += vec3(0.12, 0.2, 0.04) * pow(d2, 3.0) * 0.25;
+    // deep inside the crown: three depths of leaf masses, each lit along its sunward edge and darker further in,
+    // with the sun breaking through the gaps in warm flecks
+    vec3 g = vec3(0.003, 0.009, 0.003);
+    for (int L = 0; L < 3; L++) {
+      float fl = float(L);
+      vec2 q = p * (1.3 + fl * 1.2) + vec2(fl * 3.1, T * (0.25 + 0.2 * fl));
+      vec2 q2 = q + vec2(0.035, -0.045);
+      float n = fbmA(q * 0.8) * 0.6 + fbmB(q * 2.3 + 0.7) * 0.4;
+      float n2 = fbmA(q2 * 0.8) * 0.6 + fbmB(q2 * 2.3 + 0.7) * 0.4;
+      float mk = smoothstep(0.47, 0.53, n);
+      float lit = clamp(0.5 + (n - n2) * 11.0, 0.0, 1.0);
+      vec3 lc = mix(vec3(0.012, 0.03, 0.008), vec3(0.15, 0.25, 0.045), lit) * (0.45 + 0.3 * fl);
+      lc += vec3(0.25, 0.32, 0.06) * smoothstep(0.53, 0.5, n) * mk * lit * 0.5;
+      g = mix(g, lc, mk);
+    }
+    float fleck = smoothstep(0.8, 0.88, fbmB(p * 5.5 + vec2(T * 0.4, 1.3))) * (1.0 - smoothstep(0.4, 0.6, fbmA(p * 1.7 + 4.0)));
+    g += vec3(1.0, 0.82, 0.45) * fleck * 0.35;
     // the edge of the closing foliage catches a little light
     g += vec3(0.2, 0.28, 0.08) * smoothstep(0.12, 0.0, abs(r + edgeN - R)) * 0.25;
     col = g; a = m;`);

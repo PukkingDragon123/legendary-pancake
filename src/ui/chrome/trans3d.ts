@@ -232,7 +232,7 @@ export function animate3D(kind: Kind3D, half: 'in' | 'out', ms: number, o?: Opts
     const seek = () => (dev && typeof dev.seek === 'number' ? Math.max(0, Math.min(1, dev.seek - (half === 'in' ? 0 : 1))) : -1);
     const step = (now: number) => {
       if (over) return;
-      if (last) { dts.push(now - last); adapt(tr, dts); }
+      if (last && seek() < 0) { dts.push(now - last); adapt(tr, dts); } // (a dev clock set by hand is not a slow device)
       last = now;
       const sk = seek();
       const k = sk >= 0 ? sk : Math.min(1, (now - t0) / ms);

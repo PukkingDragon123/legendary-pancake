@@ -127,6 +127,62 @@ function settled(): Promise<void> {
   });
 }
 
+/** loading veils a new place shows until its 3D is in (the bedroom's night veil) */
+const VEILS = '.bd-veil';
+const veiled = () => {
+  for (const e of document.querySelectorAll<HTMLElement>(VEILS)) {
+    if (!e.isConnected || !e.getClientRects().length) continue;
+    const s = getComputedStyle(e);
+    if (s.visibility !== 'hidden' && s.display !== 'none' && Number(s.opacity) > 0.02) return true;
+  }
+  return false;
+};
+const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+/**
+ * While the new place is still loading (a 3D stage whose models are not in, or a loading veil), stay covered, up to
+ * 4 s: the still taken for the reveal is then of the place itself, not of its empty set or its veil.
+ */
+async function unveiled(): Promise<void> {
+  const t0 = performance.now();
+  let waited = false;
+  try {
+    const st = (sceneRef.current as unknown as { stage?: { ready?: Promise<unknown> } } | null)?.stage;
+    if (st?.ready) {
+      let done = false;
+      void st.ready.then(() => { done = true; }, () => { done = true; });
+      await Promise.resolve();
+      if (!done) { waited = true; await Promise.race([st.ready.catch(() => undefined), wait(3500)]); }
+    }
+  } catch { /* no scene */ }
+  while (veiled() && performance.now() - t0 < 4000) { waited = true; await wait(60); }
+  if (waited) await settled();
+  await camStill();
+}
+/**
+ * The new place often swings its camera to a view of its own as it opens: wait (up to 0.9 s) until the world's camera
+ * has come to rest, so the still taken for the reveal matches the live world it hands over to (no jump, no doubled edges).
+ */
+function camStill(): Promise<void> {
+  const cam = (sceneRef.current as unknown as { stage?: { camera?: { matrixWorld: { elements: ArrayLike<number> } } } | null; camera?: { matrixWorld: { elements: ArrayLike<number> } } } | null);
+  const get = () => (cam?.stage?.camera ?? cam?.camera)?.matrixWorld.elements;
+  if (!get()) return Promise.resolve();
+  return new Promise((res) => {
+    const t0 = performance.now();
+    let prev = Array.from(get()!), calm = 0;
+    const step = () => {
+      const e = get();
+      if (!e) { res(); return; }
+      let d = 0;
+      for (let i = 0; i < 16; i++) d = Math.max(d, Math.abs(e[i] - prev[i]) * (i >= 12 ? 1 : 4));
+      prev = Array.from(e);
+      calm = d < 0.004 ? calm + 1 : 0;
+      if (calm >= 3 || performance.now() - t0 > 900) res(); else requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+    setTimeout(res, 1000);
+  });
+}
+
 const o3 = (o: TransitionOpts): Opts3D => ({ rev: o.reverse, x: o.x, y: o.y, rect: o.rect });
 const play = (kind: TransitionKind) => { const s = SOUND[canon3D(kind)]; if (s) try { sound.play(s[0], { volume: s[1], rate: s[2] ?? 1, gap: 80 }); } catch { /* not ready */ } };
 
@@ -143,6 +199,7 @@ export async function transition(kind: TransitionKind, mid?: () => void | Promis
         try { await mid?.(); } catch (e) { console.warn('transition mid failed', e); }
         preloadDom(); // the new place's images, decoded for its still while it settles
         await settled();
+        await unveiled();
         if (canon3D(kind) === 'page') try { sound.play('ui_page', { volume: 0.35, gap: 80 }); } catch { /* */ }
         await animate3D(kind, 'out', dout);
         return;
