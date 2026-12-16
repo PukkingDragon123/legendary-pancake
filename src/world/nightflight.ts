@@ -376,14 +376,18 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
     const fov = ph ? (close ? 50 : 56) : close ? 38 : 44;
     // look where the shot wants, but focus on your owl: the target is on the line of sight, at its depth
     const dir = camAt.clone().sub(camPos).normalize();
-    // the framing guard: however the springs lag, your owl stays well inside the frame (a narrow phone included)
-    {
-      const toOwl = V(pos.x, pos.y + 0.7, pos.z).sub(camPos).normalize();
+    // the framing guard: however the springs lag, all of your owl stays inside the frame (a narrow phone included);
+    // up on the perch the shot is composed round the choice, and left as it is
+    if (since >= 0) {
+      const toOwl = V(pos.x, pos.y + 0.7, pos.z).sub(camPos);
+      const near = toOwl.length();
+      toOwl.normalize();
       const rt = V().crossVectors(dir, UP).normalize(), up = V().crossVectors(rt, dir);
       const vf = THREE.MathUtils.degToRad(fov / 2), hf = Math.atan(Math.tan(vf) * scene.camera.aspect);
+      const lx = Math.max(hf * 0.15, hf * 0.84 - Math.atan(0.85 / near)), ly = Math.max(vf * 0.15, vf * 0.86 - Math.atan(0.95 / near));
       const fz = Math.max(1e-3, toOwl.dot(dir));
       const ox = Math.atan2(toOwl.dot(rt), fz), oy = Math.atan2(toOwl.dot(up), fz);
-      const cx = ox - THREE.MathUtils.clamp(ox, -hf * 0.6, hf * 0.6), cy = oy - THREE.MathUtils.clamp(oy, -vf * 0.62, vf * 0.62);
+      const cx = ox - THREE.MathUtils.clamp(ox, -lx, lx), cy = oy - THREE.MathUtils.clamp(oy, -ly, ly);
       if (cx || cy) {
         dir.applyAxisAngle(up, -cx).applyAxisAngle(rt, cy).normalize();
         camAt.copy(camPos).addScaledVector(dir, Math.max(1, camAt.distanceTo(camPos)));
