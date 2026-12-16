@@ -46,7 +46,7 @@ Plain language works too; the skills trigger on any game/art request.
 |---|---|
 | `skills/forge/` | the brain: how you prompt and judge (`me.md`), options → pick → lock loop, credit rules, build + toolchain refs |
 | `skills/art-director/` | style picker, invent-a-style, reference study, anti-AI rules, gate, `critic.md` rubric, `styles/*.md` (DNA tables per style) |
-| `skills/codex/` | `codex.py` search engine + `data/models.jsonl` (5,079 refs: your collections + seed artists) + taste log |
+| `skills/codex/` | `codex.py` search engine + `data/models.jsonl` (6,861 refs: your collections + seed artists) + taste log |
 | `skills/blender/` | `turntable.py` gate sheet, `bake_maps.py`, `paint_composite.py`, `apply_paint.py`, `export.py` |
 | `skills/blockbench/` | `bb_analyze.py`, `bb_build.py`, `bb_to_blend.py` (render any .bbmodel without a GPU) |
 | `skills/pixel-art/` | organic/lit icon generators, polish, outline, quantize, preview |

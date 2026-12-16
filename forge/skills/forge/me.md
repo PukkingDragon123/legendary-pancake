@@ -21,7 +21,8 @@ handpainted · painterly (Arcane-like technique) · blocky-mc · blockbench-hd �
 ## Taste anchors (what "good" means to them)
 - Quality bar: SuperSushi food cart (codex 9a1da5e235) — 13k tris, 1 material, 2K, reads without lighting, every surface tells a story.
 - Hand-painted: AntijnvanderGun. Main target: flioink "Stylized Goodness" collection.
-- Lo-fi: bevanmckechnie (low-poly + pixel textures). Blockbench: Company0fWolves collection, Grafisch, NopesCreations. Monsters: Met_Sammer collection. Realistic: dragonfire7479 favs.
+- Lo-fi: bevanmckechnie + his collections "Low poly & pixel art texture" and "Interesting Aesthetic". Blockbench: Company0fWolves collections (BlockBench, Horror, Mech, Voxel, PSX, Flat Color, Gradient Flat, Cute Flat, Toon, Stylized Characters), Grafisch, NopesCreations.
+- Creature anatomy: flioink "Animals" collection. Met_Sammer Objects + Architecture. Monsters: Met_Sammer collection. Realistic: dragonfire7479 favs.
 - Their own uploads (pixel ore/gem sheet, fish set, medieval UI kits, Blockbench boards, creature sheet, anime .bbmodel, Roblox face pack) outrank all of the above once provided.
 
 ## Hard rules they set

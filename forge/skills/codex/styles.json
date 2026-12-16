@@ -218,6 +218,48 @@
    ],
    "match": [],
    "rules": "art-director/styles/flat-creature.md"
+  },
+  "flat-color": {
+   "look": "3D with flat or gradient colour textures, no painted detail, bold clean shapes (cute flat / low-poly flat)",
+   "keywords": [
+    "flat color",
+    "flat colour",
+    "gradient texture",
+    "cute flat",
+    "flat shaded stylized",
+    "color palette texture",
+    "low poly flat",
+    "toon flat",
+    "minimal stylized",
+    "gradient flat"
+   ],
+   "match": [
+    "flat color",
+    "flat colour",
+    "flatcolor",
+    "gradient",
+    "palette texture",
+    "colour palette"
+   ],
+   "rules": "art-director/styles/flat-creature.md"
+  },
+  "creatures": {
+   "look": "Real and fantasy animal anatomy: skeleton, mass, posture — base for believable stylized creatures",
+   "keywords": [
+    "animal",
+    "creature anatomy",
+    "dinosaur",
+    "extinct animal",
+    "beast",
+    "wildlife",
+    "fantasy animal"
+   ],
+   "match": [
+    "anatomy",
+    "dinosaur",
+    "extinct"
+   ],
+   "rules": "art-director/styles/flat-creature.md"
   }
  },
  "subjects": {
@@ -530,6 +572,179 @@
    "style": "blocky-mc",
    "limit": 144,
    "why": "Fill MC blocky"
+  },
+  {
+   "sid": "cw-psx",
+   "kind": "collection",
+   "id": "58c571e801e84be080077eaf6426498b",
+   "style": "lowpoly-pixeltex",
+   "why": "Company0fWolves PSX"
+  },
+  {
+   "sid": "cw-psx-char",
+   "kind": "collection",
+   "id": "6bbfe1a4b21f44afb77d1655ba03d27b",
+   "style": "lowpoly-pixeltex",
+   "why": "Company0fWolves PSX characters"
+  },
+  {
+   "sid": "cw-flat-lowpoly",
+   "kind": "collection",
+   "id": "614db5e1911540a596ed4866d1f4c82f",
+   "style": "flat-color",
+   "why": "Company0fWolves Flat Color and Low-Poly"
+  },
+  {
+   "sid": "cw-flat-tex",
+   "kind": "collection",
+   "id": "3485eecd7f6f4022ad39d7fe4df9e464",
+   "style": "flat-color",
+   "why": "Company0fWolves Flat Color Textures"
+  },
+  {
+   "sid": "cw-gradient",
+   "kind": "collection",
+   "id": "14fad35914f0423c9b428c27a5aeba70",
+   "style": "flat-color",
+   "why": "Company0fWolves Gradient Flat Textures"
+  },
+  {
+   "sid": "cw-cute-flat",
+   "kind": "collection",
+   "id": "af515116074546a8bf49daf2e7b97416",
+   "style": "flat-color",
+   "why": "Company0fWolves Cute Flat Design"
+  },
+  {
+   "sid": "cw-toon",
+   "kind": "collection",
+   "id": "4f7b02277d7941e2a7c53669a4559906",
+   "style": "stylized",
+   "why": "Company0fWolves Toon - Blender"
+  },
+  {
+   "sid": "cw-stylized-chars",
+   "kind": "collection",
+   "id": "59a57b6582054d3f8c8342ba2be5eda6",
+   "style": "stylized",
+   "why": "Company0fWolves Stylized Characters"
+  },
+  {
+   "sid": "cw-bb-horror",
+   "kind": "collection",
+   "id": "21ec7600001e455497dc2fc6703ad432",
+   "style": "blockbench-hd",
+   "why": "Company0fWolves Blockbench Horror"
+  },
+  {
+   "sid": "cw-bb-mech",
+   "kind": "collection",
+   "id": "7e00632ab4de4667962da5febe799d79",
+   "style": "blockbench-hd",
+   "why": "Company0fWolves Blockbench Mech"
+  },
+  {
+   "sid": "cw-voxel",
+   "kind": "collection",
+   "id": "7e4ba6371e1749dabfe3152db83cdec2",
+   "style": "blocky-mc",
+   "why": "Company0fWolves Voxel"
+  },
+  {
+   "sid": "cw-props",
+   "kind": "collection",
+   "id": "6507392f32a94f89aaddb6bb4ddf2aa9",
+   "style": "stylized",
+   "why": "Company0fWolves Props Inspiration"
+  },
+  {
+   "sid": "bevan-pixeltex",
+   "kind": "collection",
+   "id": "31f061f8de2546fa99e876385ed6d0aa",
+   "style": "lowpoly-pixeltex",
+   "why": "bevanmckechnie Low poly & pixel art texture"
+  },
+  {
+   "sid": "bevan-aesthetic",
+   "kind": "collection",
+   "id": "0d9325e660a74c819e9079673a79d731",
+   "style": "lowpoly-pixeltex",
+   "why": "bevanmckechnie Interesting Aesthetic"
+  },
+  {
+   "sid": "sammer-objects",
+   "kind": "collection",
+   "id": "ebafe01b580044d486696009750a1416",
+   "style": "stylized",
+   "why": "Met_Sammer Objects"
+  },
+  {
+   "sid": "sammer-arch",
+   "kind": "collection",
+   "id": "da7881a4e79140d4ba039f64f82c638f",
+   "style": "stylized",
+   "why": "Met_Sammer Architecture"
+  },
+  {
+   "sid": "flioink-animals",
+   "kind": "collection",
+   "id": "c5023bc7176246d4a647b843ca54958d",
+   "style": "creatures",
+   "why": "flioink Animals (creature anatomy refs)"
+  },
+  {
+   "sid": "grafisch-city",
+   "kind": "collection",
+   "id": "160eac67bc304b4887d40bb35c401329",
+   "style": "lowpoly",
+   "why": "Grafisch Lowpoly city"
+  },
+  {
+   "sid": "grafisch-vehicles",
+   "kind": "collection",
+   "id": "5d907d6a08fa4767add223630274199e",
+   "style": "lowpoly",
+   "why": "Grafisch Lowpoly vehicles"
+  },
+  {
+   "sid": "q-pixel-item",
+   "kind": "search",
+   "id": "pixel art sword",
+   "style": "pixel-items-ui",
+   "why": "3D pixel-art items",
+   "limit": 96
+  },
+  {
+   "sid": "q-pixel-fish",
+   "kind": "search",
+   "id": "pixel fish",
+   "style": "pixel-items-ui",
+   "why": "pixel fish",
+   "limit": 96
+  },
+  {
+   "sid": "q-stylized-fish",
+   "kind": "search",
+   "id": "stylized fish",
+   "style": "handpainted",
+   "why": "stylized fish",
+   "limit": 96
+  },
+  {
+   "sid": "q-ore",
+   "kind": "search",
+   "id": "stylized ore crystal",
+   "style": "handpainted",
+   "why": "ores & crystals",
+   "limit": 96
+  },
+  {
+   "sid": "q-anime-bb",
+   "kind": "search",
+   "id": "anime blockbench",
+   "style": "blockbench-hd",
+   "why": "anime Blockbench chars",
+   "limit": 96
   }
  ]
 }

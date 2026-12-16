@@ -16,6 +16,8 @@ description: Art direction and quality gate for all game art. Use before making 
 | realistic, PBR, photoreal, scan | realistic | [styles/realistic.md](styles/realistic.md) |
 | pixel items, icons, ores, gems, fish, pixel UI, 9-slice | pixel-items-ui | [styles/pixel-items-ui.md](styles/pixel-items-ui.md) |
 | creature sheet, flat bold colour, monster design 2D | flat-creature | [styles/flat-creature.md](styles/flat-creature.md) |
+| flat colour 3D, gradient textures, cute flat, Firewatch-like | flat-color | [styles/flat-creature.md](styles/flat-creature.md) shape/colour + lowpoly budgets from [styles/lowpoly-pixeltex.md](styles/lowpoly-pixeltex.md) |
+| creature anatomy, real/extinct/fantasy animals | creatures | codex refs for skeleton + mass; rules from the locked style |
 | anything new or mixed | custom-<name> | §3, from [styles/_template.md](styles/_template.md) |
 Tool skill: mesh/texture/render → `blender` · cubes/.bbmodel → `blockbench` · 2D/pixel/UI/painting → `pixel-art`.
 

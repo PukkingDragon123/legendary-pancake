@@ -1,6 +1,6 @@
 ---
 name: codex
-description: The reference vault and search engine (5,000+ curated Sketchfab refs tagged by style, subject, tools, poly count, plus the user's own uploads and taste log). Use whenever art needs references, style keywords, a style comparison sheet, or to record what the user picked or rejected.
+description: The reference vault and search engine (6,800+ curated Sketchfab refs tagged by style, subject, tools, poly count, plus the user's own uploads and taste log). Use whenever art needs references, style keywords, a style comparison sheet, or to record what the user picked or rejected.
 ---
 
 # Codex
