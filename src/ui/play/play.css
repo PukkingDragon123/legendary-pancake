@@ -53,7 +53,7 @@
 .pl-token:active { transform: scale(0.94); }
 .pl-token:disabled { cursor: default; }
 .pl-token > span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
-.pl-token.locked { color: #6b5a48; }
+.pl-token.locked { color: #d8c8a8; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
 .pl-token.locked > span { font-size: 10px; line-height: 1; white-space: normal; text-align: center; }
 .pl-token .pl-lock { opacity: 0.85; }
 .pl-token.new::after { content: ''; position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(#fff6d0, #e8b040 60%, rgba(232, 176, 64, 0)); box-shadow: 0 0 6px 2px rgba(255, 210, 120, 0.6); animation: plGlint 1.8s ease-in-out infinite; }
