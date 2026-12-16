@@ -243,20 +243,20 @@ export function fireflies(k: Kit): Set3D {
     vec3 pool = vec3(0.0), glow = vec3(0.0);
     for (int i = 0; i < ${NF}; i++) {
       vec4 f = uF[i]; vec2 d = p - f.xy; float r2 = dot(d, d);
-      pool += f.z * 0.0035 / (r2 + 0.0035);
+      pool += f.z * exp(-r2 / 0.006);  // a small warm pool round each (a long tail would light the whole screen back up)
       float sz = f.w;
-      glow += f.z * (exp(-r2 / (sz * sz * 0.02)) * 1.6 + exp(-r2 / (sz * sz * 0.5)) * 0.22);
+      glow += f.z * (exp(-r2 / (sz * sz * 0.02)) * 1.6 + exp(-r2 / (sz * sz * 0.5)) * 0.04);
     }
-    g += s * pool * vec3(1.0, 0.72, 0.32) * dusk * 1.05;
+    g += s * min(pool, 1.5) * vec3(1.0, 0.72, 0.32) * dusk * 0.9;
     // the night closes in round the gathered swarm: a deep blue dark with a warm lantern pool of light at its heart
     float fill = T < 1.0 ? smoothstep(0.6, 1.0, T) : 1.0 - smoothstep(1.0, 1.45, T);
     float dc = length(p - c);
     float wv = smoothstep(fill * 2.6, fill * 0.6, dc) * fill;
-    vec3 dark = vec3(0.006, 0.009, 0.02) + vec3(0.02, 0.03, 0.06) * fbmA(p * 0.8 + uTime * 0.01);
+    vec3 dark = vec3(0.003, 0.005, 0.012) + vec3(0.009, 0.014, 0.032) * fbmA(p * 0.8 + uTime * 0.01);
     dark += vec3(1.0, 0.6, 0.24) * (exp(-dc * 5.0) * 0.2 + exp(-dc * 1.6) * 0.012);
     g = mix(g, dark, wv);
-    g += glow * vec3(0.95, 1.0, 0.5) * (1.0 - 0.6 * fill);
-    g += vec3(1.0, 0.82, 0.5) * exp(-dc * 22.0) * fill * 0.8;
+    g += min(glow, vec3(3.0)) * vec3(0.95, 1.0, 0.5) * (1.0 - 0.45 * fill);
+    g += vec3(1.0, 0.82, 0.5) * exp(-dc * 18.0) * fill * 0.12;
     col = g;
     a = T < 1.0 ? smoothstep(0.0, 0.15, T) : 1.0 - smoothstep(0.85, 1.0, T - 1.0);`, {
     px: 1.25, head: `uniform vec4 uF[${NF}];`, uniforms: { uF: { value: F } },
@@ -274,7 +274,7 @@ export function fireflies(k: Kit): Set3D {
       let x = wx, y = wy, b = 0;
       if (T < 1) {
         const g = ease(clamp01((T - hh(i, 5) * 0.2) / 0.75)), ang = (1 - g) * 2.2 + ph;
-        const r = (1 - g) * Math.hypot(wx - cx, wy - cy) + g * 0.025 * (0.5 + hh(i, 6));
+        const r = (1 - g) * Math.hypot(wx - cx, wy - cy) + g * 0.085 * (0.35 + hh(i, 6));  // a loose swarm, each still its own spark
         const a0 = Math.atan2(wy - cy, wx - cx) + ang * g;
         x = (1 - g) * wx + g * (cx + Math.cos(a0) * r); y = (1 - g) * wy + g * (cy + Math.sin(a0) * r);
         b = clamp01(T / 0.3 - hh(i, 7)) * (0.55 + 0.45 * Math.sin(time * 5 + ph));
