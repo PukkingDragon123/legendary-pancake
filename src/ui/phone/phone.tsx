@@ -11,6 +11,7 @@ import { sound } from '../../audio/sound.ts';
 import { crispText } from '../../onboard/tex.ts';
 import { fontAt, fontReady } from '../font.ts';
 import { Real, bevel, box, deviceK, metal } from '../real/paint.ts';
+import { iconCanvas } from '../chrome/iconset.ts';
 
 export const SW = 68, SH = 146;
 /** the film's length (seconds) and its beats */
@@ -52,7 +53,8 @@ const glyphs: Record<string, (g: G) => void> = {
   news: (g) => { g.fillStyle = W; rr(g, 3, 3, 9, 9, 1.2); g.fill(); g.fillStyle = '#5a5a6a'; g.fillRect(4.5, 4.6, 6, 1.2); for (const y of [6.8, 8.4, 10]) g.fillRect(4.5, y, 3.4, 0.75); g.fillStyle = '#9a9aac'; g.fillRect(8.6, 6.8, 1.9, 3.95); },
   clock: (g) => { g.strokeStyle = W; g.lineWidth = 1.05; g.beginPath(); g.arc(7.5, 7.5, 4.3, 0, Math.PI * 2); g.stroke(); g.beginPath(); g.moveTo(7.5, 4.9); g.lineTo(7.5, 7.5); g.lineTo(9.5, 8.6); g.stroke(); },
   call: (g) => { g.strokeStyle = W; g.lineWidth = 2.1; g.beginPath(); g.moveTo(4.7, 4.2); g.quadraticCurveTo(4.4, 10, 10.8, 10.4); g.stroke(); disc(g, 4.9, 4.1, 1.45, W); disc(g, 10.9, 10.2, 1.45, W); },
-  moon: (g) => { disc(g, 7.2, 7.7, 4.5, '#f8e6a0'); g.globalCompositeOperation = 'destination-out'; disc(g, 9.6, 5.8, 3.7, '#000'); g.globalCompositeOperation = 'source-over'; disc(g, 10.6, 9.6, 0.5, W); disc(g, 11.4, 3.4, 0.45, W); },
+  // [trans27] our own app wears the game's moon (the baked lunar crescent), once the icons are in
+  moon: (g) => { const ic = iconCanvas('moon', Math.round(11.5 * g.getTransform().a)); if (ic) { g.drawImage(ic, 1.8, 1.8, 11.5, 11.5); return; } disc(g, 7.2, 7.7, 4.5, '#f8e6a0'); g.globalCompositeOperation = 'destination-out'; disc(g, 9.6, 5.8, 3.7, '#000'); g.globalCompositeOperation = 'source-over'; disc(g, 10.6, 9.6, 0.5, W); disc(g, 11.4, 3.4, 0.45, W); },
   cam: (g) => { g.fillStyle = W; rr(g, 5, 3.8, 3.4, 1.8, 0.7); g.fill(); rr(g, 2, 5, 11, 7, 2); g.fill(); disc(g, 7.5, 8.5, 2.3, '#4a4a5a'); disc(g, 7.5, 8.5, 1, '#c8ccd8'); },
 };
 export const APPS: App[] = [
@@ -133,11 +135,14 @@ function wallpaper() {
   const halo = g.createRadialGradient(50, 90, 7, 50, 90, 20);
   halo.addColorStop(0, 'rgba(190,190,240,0.42)'); halo.addColorStop(1, 'rgba(190,190,240,0)');
   g.fillStyle = halo; g.fillRect(28, 68, 44, 44);
-  const mb = g.createRadialGradient(48, 88, 1, 50, 90, 8.6);
-  mb.addColorStop(0, '#fffaea'); mb.addColorStop(0.7, '#f2e4bc'); mb.addColorStop(1, '#d8c494');
-  disc(g, 50, 90, 8.4, '#000'); g.fillStyle = mb; g.fill();
-  for (const [x, y, r] of [[47.5, 88, 2.6], [52.5, 92.5, 2.1], [51.5, 86.5, 1.3]] as const) { g.globalAlpha = 0.16; disc(g, x, y, r, '#8a7a5a'); }
-  g.globalAlpha = 1;
+  // [trans27] the game's own moon (the baked lunar globe), clipped inside its ink line to sit in the painted sky
+  const MS = 8.4 / 0.45, mic = iconCanvas('moon_full', Math.round(MS * S2));
+  if (mic) { g.save(); disc(g, 50, 90, 8.4, '#000'); g.clip(); g.drawImage(mic, 50 - MS / 2, 90 - MS / 2, MS, MS); g.restore(); }
+  else {
+    const mb = g.createRadialGradient(48, 88, 1, 50, 90, 8.6);
+    mb.addColorStop(0, '#fffaea'); mb.addColorStop(0.7, '#f2e4bc'); mb.addColorStop(1, '#d8c494');
+    disc(g, 50, 90, 8.4, '#000'); g.fillStyle = mb; g.fill();
+  }
   // hills of pines, back to front
   const hill = (base: number, amp: number, col: string, seed: number) => {
     g.fillStyle = col;
@@ -161,7 +166,8 @@ function wallpaper() {
   win.addColorStop(0, 'rgba(255,210,120,0.55)'); win.addColorStop(1, 'rgba(255,190,100,0)');
   g.fillStyle = win; g.fillRect(13, 123, 8, 8);
   g.fillStyle = '#ffcf78'; rr(g, 16.1, 126, 1.8, 1.8, 0.3); g.fill();
-  return (wallC = c);
+  if (mic) wallC = c; // (painted again once the moon's drawing is in)
+  return c;
 }
 
 // ------------------------------------------------------------------ the screen

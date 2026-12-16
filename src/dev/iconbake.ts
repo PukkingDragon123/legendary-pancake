@@ -405,25 +405,6 @@ function simpleDial(root: O): O {
   return root;
 }
 const V2c = (x: number, y: number) => new THREE.Vector2(x, y);
-/** the moon's face: pale gold with soft craters (laid flat on the crescent) */
-function moonFace(): THREE.MeshStandardMaterial {
-  const R = [hex('#b87a2e'), hex('#d89c40'), hex('#ecbe5c'), hex('#f6d47a'), hex('#fde8a8')];
-  const cr: [number, number, number][] = [[0.3, 0.32, 0.09], [0.22, 0.62, 0.07], [0.42, 0.78, 0.05], [0.16, 0.44, 0.04], [0.36, 0.5, 0.05]];
-  const t = paintTex('moonface', 64, 64, (x, y) => {
-    const u = x / 63, v = 1 - y / 63;
-    let k = 3;
-    for (const [cx, cy, r] of cr) { const d = Math.hypot(u - cx, v - cy) / r; if (d < 1) k = Math.min(k, d < 0.7 ? 1 : 2); else if (d < 1.3) k = Math.max(k, 3); }
-    return R[k];
-  });
-  const m = new THREE.MeshStandardMaterial({ map: t, roughness: 0.4, emissive: 0x6a4010, emissiveIntensity: 0.15 });
-  return m;
-}
-/** a crescent moon jewel: its face planar-mapped so the craters sit on the front */
-function moonJewel(R: number, cut: number, off: [number, number]): THREE.Group {
-  const j = jewel(crescentPts(R, cut, off), moonFace(), { depth: 0.2, bevel: 0.14, rimM: M(0xc08a30, { metal: 0.6, rough: 0.35, tex: null }) });
-  planarUV((j.children[0] as THREE.Mesh).geometry);
-  return j;
-}
 /** [icons9] a glossy acorn (the packs, heaps): the currency's acorn, smaller; scales only where they can show */
 function acorn(s = 1, tilt = 0): THREE.Group { return acorn9(s * 0.7, tilt, s >= 0.5); }
 /** a lobed oak leaf blade, base at the origin pointing up, bent a little (veins painted in its texture) */
@@ -958,7 +939,7 @@ const ICONS: Record<string, Spec> = {
   star: { make: () => grp(goldStar(0.98, 0.44), at(ext(shape(offsetPts(starPts(0.98, 0.44), 0.05)), 0.06, M(0xb07a2a, { metal: 0.6, rough: 0.35, tex: null }), 0.02, 1), 0, 0, -0.06)), yaw: 0.22, pitch: 0.22 },
   heart: { make: () => jewel(HEART, glaze(0xcc4060), { depth: 0.2, bevel: 0.16 }), yaw: 0.28, pitch: 0.26 },
   sparkle: { make: () => grp(goldStar(0.98, 0.26, 4), at(goldStar(0.34, 0.12, 4, M(0xfff0c0, { metal: 0.3, rough: 0.3, tex: null, glow: 0.25 })), 0.64, 0.62, 0.12)), yaw: 0.22, pitch: 0.22 },
-  moon: { make: () => moonJewel(0.86, 0.72, [0.38, 0.22]), yaw: 0.28, pitch: 0.26 },
+  moon: { make: () => moonCrescent(0.9, 0.74, [0.4, 0.24]), yaw: 0, pitch: 0 },
   sun: { make: () => { const g = grp(facetSolid(circlePts(0.52, 16), 0.16, 0.14, C.gold())); for (let i = 0; i < 10; i++) { const a = (i / 10) * Math.PI * 2; g.add(at(facetSolid([[-0.14, 0], [0.14, 0], [0, 0.34]], 0.08, 0.08, M(0xe89a38, { metal: 0.5, rough: 0.3, tex: null }), 0, 0.1), Math.cos(a) * 0.62, Math.sin(a) * 0.62, -0.02, 0, 0, a - Math.PI / 2)); } return g; }, yaw: 0.22, pitch: 0.22 },
   shield: { make: () => { const pts = roundPoly([[-0.7, 0.78], [0.7, 0.78], [0.7, 0.06], [0.48, -0.44], [0, -0.88], [-0.48, -0.44], [-0.7, 0.06]], 0.1); return grp(jewel(pts, glaze(0x3462a8), { rimM: M(0xd6a040, { metal: 0.65, rough: 0.3, tex: null }), rim: 0.1 }), at(goldStar(0.4, 0.18), 0, 0.06, 0.2)); }, yaw: 0.26, pitch: 0.24 },
   zzz: { make: () => { const Z = (s: number) => strokePts([[-0.45 * s, 0.4 * s], [0.42 * s, 0.4 * s], [-0.42 * s, -0.4 * s], [0.45 * s, -0.4 * s]], 0.17 * s, 6); const m = glaze(0x4a8ac4), r = C.silver(); return grp(at(jewel(Z(0.92), m, { rimM: r, rim: 0.05 }), -0.52, -0.48, 0), at(jewel(Z(0.64), m, { rimM: r, rim: 0.04 }), 0.2, 0.18, 0), at(jewel(Z(0.44), m, { rimM: r, rim: 0.035 }), 0.74, 0.72, 0)); }, yaw: 0.26, pitch: 0.2 },
@@ -1099,7 +1080,7 @@ const ICONS: Record<string, Spec> = {
       ...([[-0.52, 0.66, C.green()], [0, 1.06, C.gold()], [0.52, 1.46, C.blue()]] as [number, number, THREE.Material][]).map(([x, h, m]) => at(ext(shape(rrectPts(0.34, h, 0.1)), 0.32, m, 0.04, 2), x, -0.74 + h / 2, 0)),
       at(ext(shape(strokePts([[-0.7, -0.1], [-0.2, 0.3], [0.15, 0.1], [0.66, 0.66]], 0.1)), 0.06, C.red(), 0.03, 2), 0, 0.1, 0.3), at(ext(shape([[0.5, 0.74], [0.82, 0.84], [0.74, 0.52]]), 0.06, C.red(), 0.03, 2), 0, 0.06, 0.3)), yaw: 0.42, pitch: 0.24,
   },
-  nights: { make: () => grp(at(moonJewel(0.65, 0.55, [0.3, 0.18]), -0.2, 0, 0), at(goldStar(0.3, 0.13), 0.62, 0.55, 0), at(goldStar(0.21, 0.09), 0.72, -0.35, 0)), yaw: 0.24, pitch: 0.24 },
+  nights: { make: () => grp(at(moonCrescent(0.68, 0.56, [0.3, 0.18]), -0.2, 0, 0), at(goldStar(0.3, 0.13), 0.62, 0.55, 0), at(goldStar(0.21, 0.09), 0.72, -0.35, 0)), yaw: 0.1, pitch: 0.06 },
   things: {
     make: () => { const wood = M(0xc8783a, { tex: 'grain', rough: 0.55 }), band = M(0x6a5a5a, { metal: 0.6, rough: 0.4, tex: null });
       const lidG = new THREE.CylinderGeometry(0.42, 0.42, 1.3, 24, 1, false, 0, Math.PI); lidG.rotateZ(Math.PI / 2);
@@ -1260,43 +1241,196 @@ function planTile(): O {
   const pins = [[-0.68, 0.64], [0.68, 0.64], [-0.68, -0.64], [0.68, -0.64]].map(([x, y]) => at(lathe(smoothProfile([[0, 0.05], [0.07, 0.04], [0.07, 0], [0, 0]], 2), C.brass(), 16), x, y, 0.04, Math.PI / 2));
   return grp(sheet, ...pins);
 }
-/** a lunar globe: craters pressed into it, dark seas painted on it, in a warm moonlight colour */
-function moonBall(): O {
-  const geo = new THREE.IcosahedronGeometry(0.9, 24);
-  const craters: [THREE.Vector3, number, number][] = [];
-  for (let i = 0; i < 60; i++) {
-    const v = new THREE.Vector3(h2(i, 1, 7) * 2 - 1, h2(i, 2, 7) * 2 - 1, h2(i, 3, 7) * 2 - 1).normalize();
-    if (i < 14) v.z = Math.abs(v.z) + 0.3; // more on the side that shows
-    craters.push([v.normalize(), 0.05 + h2(i, 4, 7) ** 2 * 0.2, 0.3 + h2(i, 5, 7) * 0.5]);
+// ------------------------------------------------------------------ [trans27] the moon: one lunar globe for every moon
+// The full moon and the crescent (and the nights icon) are the same lunar globe: the near side's real seas (Procellarum,
+// Imbrium, Serenitatis, Tranquillitatis, Crisium, Nubium...), its famous rayed craters (Tycho, Copernicus, Kepler,
+// Aristarchus) and a few hundred smaller ones pressed into the surface, in a warm moonlight cream. Smooth normals and a
+// 1024 px map: no facets, no pixels. The crescent is the lit part of that globe seen face on, its terminator softening
+// into the night side.
+type Crater = { d: THREE.Vector3; r: number; k: number; ray: number; cosR: number; cosReach: number; fresh: number };
+const onDisc = (x: number, y: number) => new THREE.Vector3(x, y, Math.sqrt(Math.max(0, 1 - x * x - y * y))).normalize();
+let craters: Crater[] | null = null;
+function lunarCraters(): Crater[] {
+  if (craters) return craters;
+  const mk = (d: THREE.Vector3, r: number, k: number, ray = 0, fresh = 0): Crater => ({ d, r, k, ray, fresh, cosR: Math.cos(r * 1.5), cosReach: Math.cos(ray > 0 ? r * 9 : r * 1.5) });
+  craters = [
+    mk(onDisc(-0.13, -0.71), 0.05, 1, 1, 1), // Tycho
+    mk(onDisc(-0.31, 0.17), 0.055, 1, 0.75, 0.8), // Copernicus
+    mk(onDisc(-0.56, 0.13), 0.032, 0.9, 0.5, 0.8), // Kepler
+    mk(onDisc(-0.7, 0.4), 0.025, 0.9, 0.45, 1), // Aristarchus
+    mk(onDisc(-0.08, 0.83), 0.055, 0.5), // Plato
+    mk(onDisc(-0.2, -0.88), 0.11, 0.7), // Clavius
+    mk(onDisc(0.43, -0.2), 0.055, 1, 0.15, 0.4), // Theophilus
+    mk(onDisc(0.84, -0.16), 0.06, 0.9), // Langrenus
+    mk(onDisc(-0.9, -0.06), 0.075, 0.5), // Grimaldi
+    mk(onDisc(0.17, -0.45), 0.08, 0.6), // Albategnius
+    mk(onDisc(-0.05, -0.3), 0.07, 0.5), // Ptolemaeus
+  ];
+  for (let i = 0; i < 300; i++) {
+    const d = new THREE.Vector3(h2(i, 1, 17) * 2 - 1, h2(i, 2, 17) * 2 - 1, h2(i, 3, 17) * 2 - 1);
+    if (d.lengthSq() < 0.01) continue;
+    d.normalize();
+    if (i % 3 !== 0) d.z = Math.abs(d.z); // most on the side that shows
+    craters.push(mk(d.normalize(), 0.01 + h2(i, 4, 17) ** 3 * 0.075, 0.5 + h2(i, 5, 17) * 0.6, h2(i, 6, 17) > 0.96 ? 0.25 : 0, h2(i, 7, 17) > 0.8 ? 0.6 : 0));
   }
+  return craters;
+}
+/** the near side's seas: centre (as seen face on), radii (x, y), darkness */
+const MARIA: [number, number, number, number, number][] = [
+  [-0.6, 0.08, 0.34, 0.52, 0.85], [-0.3, 0.45, 0.31, 0.25, 1], [0.05, 0.25, 0.13, 0.1, 0.75], [0.22, 0.42, 0.18, 0.17, 1], [0.38, 0.12, 0.25, 0.21, 0.95],
+  [0.72, 0.3, 0.12, 0.11, 1], [0.6, -0.12, 0.15, 0.21, 0.85], [0.42, -0.3, 0.1, 0.1, 0.8], [-0.2, -0.36, 0.21, 0.17, 0.8], [-0.52, -0.38, 0.11, 0.1, 0.9],
+  [-0.38, -0.1, 0.17, 0.15, 0.7], [0.0, 0.79, 0.44, 0.09, 0.5],
+];
+const MARIA_D = MARIA.map(([x, y, rx, ry, k]) => ({ d: onDisc(x, y), rx: Math.asin(Math.min(0.99, rx)), ry: Math.asin(Math.min(0.99, ry)), k }));
+const _t = new THREE.Vector3(), _b = new THREE.Vector3();
+/** how much of a sea covers the point (0..1) */
+function mare(dir: THREE.Vector3): number {
+  let m = 0;
+  for (const s of MARIA_D) {
+    // offsets along the sea's own east and north on the sphere
+    _t.set(0, 1, 0).cross(s.d).normalize(); _b.copy(s.d).cross(_t);
+    const e = -dir.dot(_t), n = dir.dot(_b), front = dir.dot(s.d);
+    if (front < 0.3) continue;
+    const q = Math.hypot(e / s.rx, n / s.ry) + (fbm(dir.x * 5 + 3, dir.y * 5 + dir.z * 4, 7, 4) - 0.5) * 0.75 + (fbm(dir.x * 16, dir.y * 16 + dir.z * 11, 8, 3) - 0.5) * 0.25;
+    const f = 1 - Math.min(1, Math.max(0, (q - 0.55) / 0.6));
+    m = Math.max(m, f * f * (3 - 2 * f) * s.k);
+  }
+  // a sea is never flat: paler flows and darker basalt within it
+  return m * (0.78 + 0.32 * fbm(dir.x * 11 + 5, dir.y * 11 + dir.z * 8, 13, 3));
+}
+/** the surface at a direction: height (relative to the radius) and the colour's brightness and sea */
+function lunar(dir: THREE.Vector3, fine: boolean): { h: number; l: number; sea: number } {
+  const sea = mare(dir);
+  let h = -sea * 0.006 + (fbm(dir.x * 9 + 1, dir.y * 9 + dir.z * 7, 3, 3) - 0.5) * 0.008;
+  let l = 0.88 - sea * 0.32 + (fbm(dir.x * 22, dir.y * 22 + dir.z * 15, 5, 3) - 0.5) * (0.16 - sea * 0.08) + (fbm(dir.x * 70, dir.y * 70 + dir.z * 50, 9, 2) - 0.5) * 0.08;
+  for (const c of lunarCraters()) {
+    const cd = dir.dot(c.d);
+    if (cd < c.cosReach) continue;
+    if (!fine && c.r < 0.03) continue;
+    const ang = Math.acos(Math.min(1, cd)), a = ang / c.r;
+    if (a < 1) { h -= (1 - a * a) * c.r * 0.22 * c.k; l += (c.fresh * 0.08 - 0.035) * (1 - a); }
+    else if (a < 1.5) { const w = Math.sin(((a - 1) / 0.5) * Math.PI); h += w * c.r * 0.07 * c.k; l += w * (0.02 + c.fresh * 0.03); }
+    if (c.ray > 0 && a > 0.9) {
+      // bright rays thrown out along great circles, thinning with distance
+      _t.copy(dir).addScaledVector(c.d, -cd).normalize();
+      _b.set(0, 1, 0).cross(c.d).normalize();
+      const th = Math.atan2(_t.dot(_b.clone().cross(c.d)), _t.dot(_b));
+      // soft streaks, not scratches: a low-frequency fan, blurred along its length by the noise of the ground
+      const ray = Math.pow(fbm(Math.cos(th) * 4.5 + 50, Math.sin(th) * 4.5 + 50, 11, 2), 2.2) * 2.2 * (0.6 + 0.4 * fbm(dir.x * 30, dir.y * 30, 3, 2));
+      l += c.ray * Math.min(0.16, ray * 0.12) * Math.max(0, 1 - (a - 1) / 7) ** 1.5 + c.ray * 0.09 * Math.max(0, 1 - (a - 1) / 1.6);
+    }
+  }
+  return { h, l: Math.max(0.28, Math.min(1.12, l)), sea };
+}
+let lunarMat: THREE.MeshStandardMaterial | null = null;
+/** the lunar material: a 1024 x 512 colour map and a matching relief (bump) map, sampled smoothly */
+function lunarMaterial(): THREE.MeshStandardMaterial {
+  if (lunarMat) return lunarMat;
+  const W = 1024, H = 512, dir = new THREE.Vector3();
+  const col = new Uint8ClampedArray(new ArrayBuffer(W * H * 4)), hgt = new Uint8ClampedArray(new ArrayBuffer(W * H * 4));
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    const lon = ((x + 0.5) / W - 0.5) * Math.PI * 2, lat = (0.5 - (y + 0.5) / H) * Math.PI;
+    dir.set(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
+    const s = lunar(dir, true), o = (y * W + x) * 4;
+    // highlands a warm cream, the seas a soft warm grey
+    const r = (0.98 - s.sea * 0.3) * s.l, g = (0.93 - s.sea * 0.3) * s.l, b = (0.8 - s.sea * 0.22) * s.l;
+    col[o] = r * 255; col[o + 1] = g * 255; col[o + 2] = b * 255; col[o + 3] = 255;
+    const hv = Math.max(0, Math.min(255, 128 + s.h * 2600));
+    hgt[o] = hgt[o + 1] = hgt[o + 2] = hv; hgt[o + 3] = 255;
+  }
+  const tex = (d: Uint8ClampedArray<ArrayBuffer>, data: boolean) => {
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    c.getContext('2d')!.putImageData(new ImageData(d, W, H), 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = data ? THREE.NoColorSpace : THREE.SRGBColorSpace;
+    t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 8; t.wrapS = THREE.RepeatWrapping;
+    return t;
+  };
+  lunarMat = new THREE.MeshStandardMaterial({ map: tex(col, false), bumpMap: tex(hgt, true), bumpScale: 1.4, roughness: 0.95, metalness: 0, vertexColors: true, emissive: 0x2a2418, emissiveIntensity: 0.12 });
+  return lunarMat;
+}
+/** the lunar surface's uv for a direction (equirectangular, the near side in the middle) */
+const lunarUV = (d: THREE.Vector3): [number, number] => [0.5 + Math.atan2(d.x, d.z) / (Math.PI * 2), 0.5 + Math.asin(Math.max(-1, Math.min(1, d.y))) / Math.PI];
+/** the full moon: the globe, its larger craters pressed into it (smooth normals) */
+function moonBall(): O {
+  const R = 0.9, geo = new THREE.SphereGeometry(R, 256, 160);
   const p = geo.attributes.position as THREE.BufferAttribute, v = new THREE.Vector3();
+  const uv = new Float32Array(p.count * 2), colA = new Float32Array(p.count * 3);
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i).normalize();
-    let d = (fbm(v.x * 5 + 9, v.y * 5 + v.z * 3, 4) - 0.5) * 0.012;
-    for (const [c, r, k] of craters) {
-      const a = v.angleTo(c) / r;
-      if (a < 1) d -= (1 - a * a) * r * 0.16 * k; else if (a < 1.45) d += Math.sin(((a - 1) / 0.45) * Math.PI) * r * 0.05 * k;
-    }
-    v.multiplyScalar(0.9 + d);
+    const s = lunar(v, false);
+    [uv[i * 2], uv[i * 2 + 1]] = lunarUV(v);
+    // a little limb darkening, so the full face still reads as a globe
+    const limb = 0.8 + 0.2 * Math.pow(Math.max(0, v.z), 0.6);
+    v.multiplyScalar(R * (1 + s.h));
     p.setXYZ(i, v.x, v.y, v.z);
+    colA[i * 3] = colA[i * 3 + 1] = colA[i * 3 + 2] = limb;
   }
-  geo.computeVertexNormals();
-  const tex = paintTex('lunar10', 256, 128, (x, y) => {
-    const lon = (x / 256) * Math.PI * 2, lat = (0.5 - y / 128) * Math.PI, dir = new THREE.Vector3(Math.cos(lat) * Math.sin(lon), Math.sin(lat), Math.cos(lat) * Math.cos(lon));
-    const sea = fbm(dir.x * 1.6 + 3, dir.y * 1.6 + dir.z * 1.3 + 1, 4);
-    let l = 0.82 - Math.max(0, sea - 0.5) * 1.3 + (fbm(dir.x * 14, dir.y * 14 + dir.z * 9, 3) - 0.5) * 0.12;
-    for (const [c, r] of craters) { const a = dir.angleTo(c) / r; if (a > 0.85 && a < 1.25) l += 0.06; else if (a < 0.85) l -= 0.03; }
-    l = Math.max(0.3, Math.min(1, l));
-    return [Math.round(236 * l), Math.round(226 * l), Math.round(200 * l)] as RGB;
-  });
-  tex.wrapS = THREE.RepeatWrapping;
-  const m = new THREE.MeshStandardMaterial({ map: tex, roughness: 0.92, emissive: 0x3a3020, emissiveIntensity: 0.18 });
-  // a sphere's own UVs for the painted seas (the bake keeps a borrowed model's coordinates; this one is marked as such)
-  const me = mesh(geo, m);
-  const uv = new Float32Array(p.count * 2);
-  for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).normalize(); uv[i * 2] = 0.5 + Math.atan2(v.x, v.z) / (Math.PI * 2); uv[i * 2 + 1] = 0.5 + Math.asin(Math.max(-1, Math.min(1, v.y))) / Math.PI; }
   geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-  const g = grp(me);
+  geo.setAttribute('color', new THREE.BufferAttribute(colA, 3));
+  geo.computeVertexNormals();
+  const g = grp(mesh(geo, lunarMaterial()));
+  g.userData.glb = true; // keep its own coordinates
+  return g;
+}
+/**
+ * The crescent: the lit part of the same globe seen face on (radius R), cut by a circle of radius `cut` whose centre is
+ * `off` from the globe's; its inner edge softens into the night side (a little earthshine), and a thin dark back closes
+ * it, so it stays a solid if it is turned a little.
+ */
+function moonCrescent(R: number, cut: number, off: [number, number]): O {
+  const [ox, oy] = off, d = Math.hypot(ox, oy), ux = ox / d, uy = oy / d;
+  // where the two circles cross (in the frame along the offset)
+  const a = (d * d + R * R - cut * cut) / (2 * d), hh = Math.sqrt(Math.max(0, R * R - a * a));
+  const phiOut = Math.atan2(hh, a), phiIn = Math.atan2(hh, a - d); // angles of the crossings on each circle (frame)
+  const NS = 200, NT = 44, rot = Math.atan2(uy, ux), cr = Math.cos(rot), sr = Math.sin(rot);
+  const pos: number[] = [], uvs: number[] = [], cols: number[] = [], idx: number[] = [];
+  const v = new THREE.Vector3();
+  /** the point s (0..1 from one horn to the other) of the way along, t (0 the outer limb .. 1 the inner edge) across */
+  const at2 = (s: number, t: number): [number, number] => {
+    // the outer arc runs the long way round (away from the cut), the inner arc the short way (inside the globe)
+    const po = phiOut + s * (Math.PI * 2 - 2 * phiOut), pi = phiIn + s * (Math.PI * 2 - 2 * phiIn);
+    const fx = Math.cos(po) * R + (d + Math.cos(pi) * cut - Math.cos(po) * R) * t, fy = Math.sin(po) * R + (Math.sin(pi) * cut - Math.sin(po) * R) * t;
+    return [fx * cr - fy * sr, fx * sr + fy * cr];
+  };
+  /** one vertex: on the lit face (displaced like the globe), on the thin back, or on the wall at the inner edge */
+  const vert = (x: number, y: number, part: 'face' | 'back' | 'wallF' | 'wallB') => {
+    const zr = Math.sqrt(Math.max(0, R * R - x * x - y * y));
+    v.set(x, y, zr).normalize();
+    const [u0, v0] = lunarUV(v);
+    if (part === 'face' || part === 'wallF') { v.multiplyScalar(R * (1 + lunar(v, false).h)); pos.push(v.x, v.y, v.z); }
+    else pos.push(x, y, -zr * 0.16);
+    uvs.push(u0, v0);
+    if (part === 'face') {
+      // the terminator: the last stretch before the inner edge falls into the night side
+      const k = Math.min(1, Math.max(0, (Math.hypot(x - ox, y - oy) - cut) / (R * 0.32)));
+      const lit = 0.22 + 0.78 * Math.pow(k, 0.85);
+      cols.push(lit, lit, lit);
+    } else if (part === 'back') cols.push(0.13, 0.14, 0.18); // the night side, lit only by the earth
+    else cols.push(0.3, 0.3, 0.32); // the cut edge, in the terminator's half light
+  };
+  const sheet = (part: 'face' | 'back') => {
+    const base = pos.length / 3;
+    for (let i = 0; i <= NS; i++) for (let j = 0; j <= NT; j++) { const [x, y] = at2(i / NS, j / NT); vert(x, y, part); }
+    for (let i = 0; i < NS; i++) for (let j = 0; j < NT; j++) {
+      const q = base + i * (NT + 1) + j, r = q + NT + 1;
+      if (part === 'face') idx.push(q, r, q + 1, q + 1, r, r + 1); else idx.push(q, q + 1, r, q + 1, r + 1, r);
+    }
+  };
+  sheet('face'); sheet('back');
+  // the wall along the inner edge, between the lit face and the back (its own vertices: a crisp edge)
+  const w0 = pos.length / 3;
+  for (let i = 0; i <= NS; i++) { const [x, y] = at2(i / NS, 1); vert(x, y, 'wallF'); vert(x, y, 'wallB'); }
+  for (let i = 0; i < NS; i++) { const q = w0 + i * 2; idx.push(q, q + 1, q + 2, q + 2, q + 1, q + 3); }
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
+  geo.setAttribute('color', new THREE.Float32BufferAttribute(cols, 3));
+  geo.setIndex(idx);
+  geo.computeVertexNormals();
+  const m = lunarMaterial().clone();
+  m.side = THREE.DoubleSide;
+  const g = grp(mesh(geo, m));
   g.userData.glb = true;
   return g;
 }

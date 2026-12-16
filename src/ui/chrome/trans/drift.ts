@@ -108,20 +108,54 @@ export function leaves(k: Kit): Set3D {
   const mat = translucent(leafAtlas(), 2, 2, { trans: 1.3 });
   const mesh = instanced(geo, mat, N);
   tint(mesh, OAK, 5, 0.18);
-  // the canopy closing round the lens: deep green, layered leaf shapes, sun breaking through, light through leaves
+  // the canopy closing round the lens: the dark of the crown, and over it three layers of whole leaves, each with a
+  // tone of its own, folded along its midrib and lit on its sunward half; they come in leaf by leaf from the edges
   const canopy = screenPass(k, /* glsl */ `
     float cl = T < 1.0 ? ease(T / 0.95) : 1.0 - ease((T - 1.0) / 0.9);
-    float R = mix(1.3, -0.25, cl);
+    float R = mix(1.3, -0.5, cl);
     float r = length(p * vec2(1.0, 0.85));
     float edgeN = (fbmA(p * 1.4 + T * 0.3) - 0.5) * 0.35 + (fbmB(p * 4.0 + 0.4) - 0.5) * 0.12;
-    float m = smoothstep(R - 0.05, R + 0.05, r + edgeN);
-    // deep inside the crown: layered shade, leaf masses catching light, a few pin-holes of sky
-    float d1 = fbmA(p * 1.1 + vec2(0.0, T * 0.2)), d2 = fbmB(p * 3.3 - vec2(T * 0.15, 0.0));
-    vec3 g = mix(vec3(0.002, 0.007, 0.002), vec3(0.022, 0.048, 0.012), d1 * 0.7 + d2 * 0.3);
-    g += vec3(0.12, 0.2, 0.04) * pow(d2, 3.0) * 0.25;
-    // the edge of the closing foliage catches a little light
-    g += vec3(0.2, 0.28, 0.08) * smoothstep(0.12, 0.0, abs(r + edgeN - R)) * 0.25;
-    col = g; a = m;`);
+    float A = max(smoothstep(R + 0.06, R + 0.18, r + edgeN), smoothstep(0.92, 1.0, cl));
+    vec3 g = vec3(0.005, 0.013, 0.004) + vec3(0.016, 0.034, 0.007) * fbmA(p * 2.0 + 0.3);
+    float fleck = smoothstep(0.78, 0.88, fbmB(p * 5.5 + vec2(T * 0.4, 1.3))) * (1.0 - smoothstep(0.4, 0.6, fbmA(p * 1.7 + 4.0)));
+    g += vec3(1.0, 0.8, 0.42) * fleck * 0.3;
+    vec2 sun = normalize(vec2(-0.5, 0.85));
+    for (int L = 0; L < 3; L++) {
+      float fl = float(L), S = 11.0 - fl * 2.6, zoom = 1.0 + T * 0.1 * (1.0 + fl);
+      vec2 sh0 = vec2(fl * 7.3, fl * 3.1);
+      vec2 q = p * S / zoom + sh0;
+      vec2 id = floor(q), f = fract(q);
+      float best = -1.0; vec3 lcol = vec3(0.0); float lm = 0.0;
+      for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+        vec2 cc = id + vec2(float(i), float(j));
+        vec2 h = h22(cc + fl * 17.0); float h3 = h21(cc * 1.7 + fl * 5.0);
+        vec2 ctr = vec2(float(i), float(j)) + 0.15 + 0.7 * h;
+        vec2 pc = (id + ctr - sh0) * zoom / S;
+        if (length(pc * vec2(1.0, 0.85)) < R + (h3 - 0.5) * 0.14 + 0.05 * fl) continue;
+        float ang = h.x * 6.2832 + sin(uTime * 1.1 + h3 * 30.0) * 0.06;
+        float ca = cos(ang), sa = sin(ang);
+        vec2 d = f - ctr; d = vec2(ca * d.x + sa * d.y, -sa * d.x + ca * d.y);
+        float u = d.x / 0.72, v = d.y / 0.34, w = 1.0 - u * u;
+        if (w <= 0.0) continue;
+        float shp = abs(v) / pow(w, 0.75);
+        float mk = smoothstep(1.0, 0.86, shp);
+        if (mk <= 0.0 || h3 < best) continue;
+        best = h3;
+        // which half it is on decides how it faces the sun
+        vec2 nrm = vec2(-sa, ca) * sign(v);
+        float lit = 0.62 + 0.38 * dot(nrm, sun);
+        vec3 base = mix(vec3(0.028, 0.066, 0.011), vec3(0.085, 0.15, 0.028), h.y) * (0.6 + 0.22 * fl);
+        base = mix(base, vec3(0.2, 0.31, 0.045), step(0.82, h3) * 0.55);
+        vec3 lc = base * lit * (0.7 + 0.3 * (1.0 - shp * shp));
+        float rib = smoothstep(0.07, 0.0, abs(v)) * step(abs(u), 0.92);
+        float vein = smoothstep(0.82, 1.0, sin((u * 3.4 - abs(v) * 1.7) * 6.2832)) * (1.0 - shp) * step(abs(u), 0.85);
+        lc += base * (rib * 0.55 + vein * 0.22);
+        lcol = lc; lm = mk;
+      }
+      g = mix(g, lcol, lm);
+      A = max(A, lm);
+    }
+    col = g; a = A;`);
   scene.add(canopy, mesh);
   return {
     scene, px: 1.25,

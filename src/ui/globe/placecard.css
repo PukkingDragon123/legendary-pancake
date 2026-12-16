@@ -50,9 +50,7 @@
 .pk-nowtx small { font: 700 11.5px/1.1 var(--font-body); letter-spacing: 0.14em; text-transform: uppercase; color: #8a6a3a; }
 .pk-clock { font: 700 36px/1 var(--font-display); color: #2a1a0c; letter-spacing: 0.02em; }
 .pk-dn { display: flex; align-items: center; gap: 6px; font: 700 14px/1.2 var(--font-body); color: #4a3620; }
-.pk-dn i { flex: none; width: 13px; height: 13px; border-radius: 50%; }
-.pk-dn i.sun { background: radial-gradient(circle at 40% 35%, #fff2b8, #e8a62a 70%); box-shadow: 0 0 0 2px rgba(232, 166, 42, 0.25), 0 0 6px rgba(232, 166, 42, 0.6); }
-.pk-dn i.moon { background: transparent; box-shadow: inset -4px -1px 0 0 #c9a04a; transform: rotate(-20deg); }
+.pk-dn .px { flex: none; }
 .pk-diff { font: var(--w-paper, 400) 14px/1.2 var(--font-body); color: #6a5236; }
 .pk-ledger { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 8px 0 0; padding-top: 10px; border-top: 1px solid rgba(120, 84, 40, 0.3); }
 .pk-ledger div { min-width: 0; }
@@ -126,9 +124,7 @@ button.pk-tr { cursor: pointer; }
 .pk-go .t b { font: 700 18px/1.05 var(--font-display); color: #fff4dc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .pk-go .t small { font: 700 12px/1.15 var(--font-body); color: #d4d8f4; }
 .pk-go.honey .t b { color: #3a2408; } .pk-go.honey .t small { color: #5a3c12; }
-.pk-moon { position: relative; flex: none; width: 28px; height: 28px; border-radius: 50%; overflow: hidden; background: radial-gradient(circle at 38% 34%, #fff8e4, #f2d9a0 55%, #c79c52); box-shadow: 0 0 14px rgba(255, 226, 160, 0.75); }
-.pk-moon::after { content: ''; position: absolute; width: 25px; height: 25px; border-radius: 50%; left: 9px; top: -4px; background: #26305e; }
-.pk-go.honey .pk-moon::after { background: #b88a30; }
+.pk-moon { flex: none; filter: drop-shadow(0 0 8px rgba(255, 226, 160, 0.6)); }
 .pk-lock { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; padding: 6px 10px; border-radius: 6px; color: #f4e4bc; background: rgba(0, 0, 0, 0.22); box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.45), 0 1px 0 rgba(255, 220, 160, 0.2); }
 .pk-lock > div { flex: 1; min-width: 0; display: grid; gap: 3px; }
 .pk-lock b { font: 700 15px/1.1 var(--font-display); color: #fbe7b8; }

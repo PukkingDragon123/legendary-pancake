@@ -148,12 +148,13 @@ class Trans3D {
     take(s, k, () => {
       if (which === 'old') { sh.tOld.value = stillTex(s, sh.tOld.value); sh.uHasOld.value = 1; }
       else { sh.tNew.value = stillTex(s, sh.tNew.value); sh.uHasNew.value = 1; }
-    });
+    }, which === 'old' ? 60 : 160);
   }
   /** forget the stills (a run is over) */
   drop() { const sh = this.kit.shots; sh.uHasOld.value = 0; sh.uHasNew.value = 0; }
   /** draw the frame for clock T (0..2) at wall time `time` (s); `game`: lean on the live game too */
   draw(kind: Kind3D, T: number, time: number, game = false) {
+    if (import.meta.env.DEV) { const w = window as unknown as Dev; w.__transT = T; w.__transN = (w.__transN ?? 0) + 1; }
     const s = this.set(kind);
     this.size(s.px ?? 1.5);
     s.pose(T, time);
@@ -187,7 +188,9 @@ function get(): Trans3D | null {
   return runner;
 }
 
-type Dev = { hhTrans?: { log?: boolean } };
+type Dev = { hhTrans?: { log?: boolean; seek?: number | null }; __transT?: number; __transN?: number };
+/** dev: a run's clock can be set by hand (hhTrans.seek = T, 0..2) to look at its frames in the real game, live */
+const devClock = () => (import.meta.env.DEV && typeof window !== 'undefined' ? (window as unknown as Dev).hhTrans : undefined);
 /** a device that cannot keep up: draw the next frames at a lower resolution (down to 70%) */
 function adapt(tr: Trans3D, dts: number[]) {
   if (dts.length < 8) return;
@@ -225,17 +228,21 @@ export function animate3D(kind: Kind3D, half: 'in' | 'out', ms: number, o?: Opts
     };
     const t0 = performance.now();
     let last = 0;
+    const dev = devClock();
+    const seek = () => (dev && typeof dev.seek === 'number' ? Math.max(0, Math.min(1, dev.seek - (half === 'in' ? 0 : 1))) : -1);
     const step = (now: number) => {
       if (over) return;
-      if (last) { dts.push(now - last); adapt(tr, dts); }
+      if (last && seek() < 0) { dts.push(now - last); adapt(tr, dts); } // (a dev clock set by hand is not a slow device)
       last = now;
-      const k = Math.min(1, (now - t0) / ms);
+      const sk = seek();
+      const k = sk >= 0 ? sk : Math.min(1, (now - t0) / ms);
       try { tr.draw(kind, (half === 'in' ? 0 : 1) + k, now / 1000, true); } catch (e) { console.warn('3D transition frame failed', e); end(false); return; }
       if (k < 1) requestAnimationFrame(step); else end(true);
     };
     requestAnimationFrame(step);
     // animation frames stall in background tabs: never let the change of place wait on them
-    setTimeout(() => end(true), ms + 600);
+    const guard = () => { if (seek() >= 0) setTimeout(guard, ms + 600); else end(true); };
+    setTimeout(guard, ms + 600);
   });
 }
 /** Get the transitions ready in idle moments after the game has loaded: one set per idle slice. */

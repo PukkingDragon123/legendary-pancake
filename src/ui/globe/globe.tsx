@@ -302,7 +302,7 @@ export function GlobePanel() {
         <footer class="gb-dock">
           <button class="gb-plate gb-arrow" onClick={() => step(-1)} aria-label="Previous place"><Px name="arrow_left" size={24} /></button>
           <button class="gb-tonight" onClick={() => tonight && pick(tonight.id)}>
-            <i class="gb-moon" aria-hidden="true" />
+            <Px name="moon" size={40} class="gb-moon" />
             <span><small>Tonight your owl flies to</small><b>{tonight?.title ?? 'somewhere new'}</b>{tonight && <em>{tonight.country}</em>}</span>
           </button>
           <button class="gb-plate gb-arrow" onClick={() => step(1)} aria-label="Next place"><Px name="arrow_right" size={24} /></button>

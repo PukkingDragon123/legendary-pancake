@@ -105,7 +105,7 @@ function NowPanel(p: { a: Area }) {
       <div class="pk-nowtx">
         <small>Time in {short}</small>
         <b class="pk-clock">{localTime(a.tz, save.value.settings.hour12, t.ms)}</b>
-        <span class="pk-dn"><i class={night ? 'moon' : 'sun'} />{night ? 'Night there' : 'Daytime there'}</span>
+        <span class="pk-dn"><Px name={night ? 'moon' : 'sun'} size={18} />{night ? 'Night there' : 'Daytime there'}</span>
         <span class="pk-diff">{tzDiffText(diff)}</span>
       </div>
       <dl class="pk-ledger">
@@ -304,12 +304,12 @@ export function PlaceCard(p: { a: Area; shown: boolean; onBack: () => void; onGo
             {open ? (
               mode === 'pick' ? (
                 <button class="pk-go btn pillow night" onClick={p.onGo}>
-                  <span class="pk-moon" aria-hidden="true" />
+                  <Px name="moon" size={30} class="pk-moon" />
                   <span class="t"><b>Fly here tonight</b><small>a five-minute breathing flight</small></span>
                 </button>
               ) : (
                 <button ref={goBtn} class={'pk-go btn pillow' + (isTonight ? ' honey' : ' night')} onClick={explore} aria-disabled={isTonight}>
-                  <span class="pk-moon" aria-hidden="true" />
+                  <Px name="moon" size={30} class="pk-moon" />
                   <span class="t">{isTonight ? <><b>Tonight’s destination</b><small>your owl flies here when you sleep</small></> : <><b>Explore tonight</b><small>your owl flies here while you sleep</small></>}</span>
                 </button>
               )

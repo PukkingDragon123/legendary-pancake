@@ -15,6 +15,7 @@ import type { RewardKind, Series } from '../../game/series.ts';
 import { ITEMS } from '../../assets/registry.ts';
 import { iconVersion, itemIcon, owlFull, pieceIcon } from '../portraits.ts';
 import { frameWithSky } from '../chrome/frameart.ts';
+import { iconCanvas } from '../chrome/iconset.ts';
 import { plainAlpha } from '../../gfx/ink.ts';
 
 // ------------------------------------------------------------------ a pixel canvas
@@ -142,6 +143,9 @@ function smoothPoster(motif: 'snow' | 'stars', w: number, h: number, seed: numbe
   g.save();
   if (motif === 'stars') { g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.arc(mx + mr * 0.45, my - mr * 0.3, mr * 0.88, 0, Math.PI * 2, true); g.clip('evenodd'); }
   g.fillStyle = face; g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.fill();
+  // [trans27] the game's own lunar globe over the painted disc, clipped inside its ink line
+  const MS = (mr / 0.45), mic = iconCanvas('moon_full', Math.round(MS * Math.abs(g.getTransform().a || 1)));
+  if (mic) { g.beginPath(); g.arc(mx, my, mr, 0, Math.PI * 2); g.clip(); g.drawImage(mic, mx - MS / 2, my - MS / 2, MS, MS); }
   g.restore();
   if (motif === 'stars') {
     // falling stars: tapering, glowing tails
