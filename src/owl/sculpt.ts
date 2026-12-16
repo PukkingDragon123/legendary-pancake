@@ -127,14 +127,13 @@ export function field(p: SculptParams, part: Part, v: V3, about?: V3, out: V3 = 
 function stretch(p: SculptParams, part: Part, v: V3): V3 {
   if (part === 'head' || part === 'tuft' || part === 'beak') return [p.head, p.head, p.head];
   if (part === 'leg') return [1, 1, 1];
-  const e = 0.25, a = field(p, part, v), s: V3 = [1, 1, 1];
-  for (let i = 0; i < 3; i++) {
-    const w: V3 = [v[0], v[1], v[2]];
-    w[i] += e;
-    const b = field(p, part, w);
-    s[i] = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / e;
-  }
-  return s;
+  // the height: the field's own local stretch; across: how far the body's surface moved out at that height (the
+  // forward belly bulge is no stretch of a band round the body, so a scarf or a satchel strap still fits snug)
+  const e = 0.25, y = v[1], c = field(p, part, [0, y, p.zc]);
+  const up = field(p, part, [v[0], v[1] + e, v[2]]), at = field(p, part, v);
+  const side = field(p, part, [p.hd, y, p.zc]), back = field(p, part, [0, y, p.zc - p.hd]);
+  const sx = (side[0] - c[0]) / p.hd, sz = (c[2] - back[2]) / p.hd;
+  return [sx, Math.hypot(up[0] - at[0], up[1] - at[1], up[2] - at[2]) / e, sz];
 }
 
 // ------------------------------------------------------------------ the rig sheet

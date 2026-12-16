@@ -1,5 +1,5 @@
 // Dev-only contact sheet for the toy owls (public/models/owls/*.glb). Query params:
-//   set=species | skins | outfits | expr | series | fly | actions   (default species)
+//   set=species | skins | outfits | expr | series | fly | actions | strip | turn   (default species)
 //   one=<model id or species>  one big owl;  yaw=<rad>  pitch=<rad>  back=1  zoom=<k>  look=<json OwlLook>
 //   expr=<mode>  pose=fly|sleep|stand  mood=<mood>  bg=<hex>
 import * as THREE from 'three';
@@ -40,7 +40,7 @@ if (night) { const lamp = new THREE.PointLight(0xffa850, 18, 12, 1.6); lamp.posi
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: night ? 0x2a3a2a : 0x6f9a3e, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-type Entry = { look: OwlLook; label: string; eye?: Partial<EyeState>; pose?: OwlPose; mood?: OwlMood; action?: OwlAction; at?: number };
+type Entry = { look: OwlLook; label: string; eye?: Partial<EyeState>; pose?: OwlPose; mood?: OwlMood; action?: OwlAction; at?: number; yaw?: number };
 const sp = (id: string, outfit: OwlLook['outfit'] = {}): OwlLook => ({ skin: 'owl', species: id, palette: id, outfit });
 const set = q.get('set') ?? 'species';
 let entries: Entry[];
@@ -82,6 +82,14 @@ else if (set === 'actions') {
   // [owl27] a frame strip of one clip: ?set=strip&act=hop&n=8&dur=0.9&sp=tawny
   const id = q.get('sp') ?? 'tawny', act = (q.get('act') ?? 'hop') as OwlAction, n = +(q.get('n') ?? 8), dur = +(q.get('dur') ?? 1);
   entries = Array.from({ length: n }, (_, i) => ({ look: sp(id), label: `${act} ${((i / Math.max(1, n - 1)) * dur).toFixed(2)}s`, action: act, at: (i / Math.max(1, n - 1)) * dur }));
+} else if (set === 'turn') {
+  // [owl27] a turntable: one row per owl, front / three-quarter / side / back
+  //   ?set=turn&sp=tawny,barn,snowy&o=head:nightcap,neck:candy_scarf
+  const outfit = Object.fromEntries((q.get('o') ?? '').split(',').filter(Boolean).map((kv) => kv.split(':'))) as OwlLook['outfit'];
+  const views: [string, number][] = [['front', 0], ['3/4', -0.75], ['side', -Math.PI / 2], ['back', Math.PI]];
+  entries = (q.get('sp') ?? 'tawny,barn,snowy').split(',').flatMap((id) => views.map(([v, yaw]) => ({
+    look: ['gingerbread', 'snowman', 'celestial', 'meowl'].includes(id) ? { ...sp('tawny', outfit), skin: id } : sp(id, outfit), label: `${id} ${v}`, yaw,
+  })));
 } else entries = SPECIES.map((s) => ({ look: sp(s.id), label: s.name }));
 
 // stills: render each model's face and full portrait (portraits.ts) for art/blender/owls/stills.cjs to save
@@ -134,7 +142,7 @@ entries.forEach((e) => {
     models.push(o);
     actors.push(null);
   }
-  root.rotation.y = q.get('yaw') !== null ? +q.get('yaw')! : q.get('back') ? Math.PI + 0.45 : -0.32;
+  root.rotation.y = e.yaw ?? (q.get('yaw') !== null ? +q.get('yaw')! : q.get('back') ? Math.PI + 0.45 : -0.32);
   root.visible = false;
   scene.add(root);
   roots.push(root);
