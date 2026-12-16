@@ -1,5 +1,5 @@
 // Dev-only contact sheet for the toy owls (public/models/owls/*.glb). Query params:
-//   set=species | skins | outfits | expr | series | fly | actions   (default species)
+//   set=species | skins | outfits | expr | series | fly | actions | strip | turn   (default species)
 //   one=<model id or species>  one big owl;  yaw=<rad>  pitch=<rad>  back=1  zoom=<k>  look=<json OwlLook>
 //   expr=<mode>  pose=fly|sleep|stand  mood=<mood>  bg=<hex>
 import * as THREE from 'three';
@@ -8,10 +8,12 @@ import { defaultEye, type EyeMode, type EyeState } from '../owl/eyes.ts';
 import { buildOwl, type OwlLook, type OwlModel } from '../owl/model.ts';
 import { SPECIES } from '../owl/species.ts';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { plainAlpha } from '../gfx/ink.ts';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('c') as HTMLCanvasElement;
-const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+// [owl27] plainAlpha: the ink patch's class in the alpha would otherwise wash every inked part out over the page
+const r = plainAlpha(new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
 r.setPixelRatio(Math.min(2, devicePixelRatio));
 r.setSize(innerWidth, innerHeight, false);
 r.shadowMap.enabled = true;
@@ -38,7 +40,7 @@ if (night) { const lamp = new THREE.PointLight(0xffa850, 18, 12, 1.6); lamp.posi
 const ground = new THREE.Mesh(new THREE.PlaneGeometry(80, 80), new THREE.MeshStandardMaterial({ color: night ? 0x2a3a2a : 0x6f9a3e, roughness: 0.95 }));
 ground.rotation.x = -Math.PI / 2; ground.receiveShadow = true; scene.add(ground);
 
-type Entry = { look: OwlLook; label: string; eye?: Partial<EyeState>; pose?: OwlPose; mood?: OwlMood; action?: OwlAction; at?: number };
+type Entry = { look: OwlLook; label: string; eye?: Partial<EyeState>; pose?: OwlPose; mood?: OwlMood; action?: OwlAction; at?: number; yaw?: number };
 const sp = (id: string, outfit: OwlLook['outfit'] = {}): OwlLook => ({ skin: 'owl', species: id, palette: id, outfit });
 const set = q.get('set') ?? 'species';
 let entries: Entry[];
@@ -69,13 +71,29 @@ else if (set === 'series') entries = [
 ];
 else if (set === 'expr') {
   const id = q.get('sp') ?? 'tawny';
-  const modes: [string, Partial<EyeState>][] = [['normal', {}], ['happy', { mode: 'happy' }], ['sleepy', { lid: 0.55, pupil: 6.5 }], ['closed', { mode: 'closed' }], ['heart', { mode: 'heart' }], ['wide', { mode: 'wide', pupil: 3 }], ['star', { mode: 'star' }], ['spiral', { mode: 'spiral' }], ['sparkle', { mode: 'sparkle', pupil: 7 }], ['sad+tear', { tilt: -0.75, lid: 0.3, tear: true }], ['grumpy', { tilt: 0.8, lid: 0.35 }], ['smile', { low: 0.7 }]];
+  const modes: [string, Partial<EyeState>][] = [['normal', {}], ['happy', { mode: 'happy' }], ['sleepy', { lid: 0.55, pupil: 6.5 }], ['closed', { mode: 'closed' }], ['heart', { mode: 'heart' }], ['wide', { mode: 'wide', pupil: 3 }], ['star', { mode: 'star' }], ['spiral', { mode: 'spiral' }], ['sparkle', { mode: 'sparkle', pupil: 7 }], ['sad+tear', { tilt: -0.75, lid: 0.3, tear: true }], ['grumpy', { tilt: 0.8, lid: 0.35 }], ['smile', { low: 0.7 }],
+    // [owl27] the old anime set, drawn as plain ink
+    ['sparkly', { mode: 'sparkly' }], ['shock', { mode: 'shock' }], ['teary', { mode: 'teary' }], ['squint', { mode: 'squint' }], ['half', { mode: 'half' }], ['blush+brow', { blush: 1, brow: 0.8 }]];
   entries = modes.map(([label, eye]) => ({ look: sp(id), label, eye }));
 } else if (set === 'fly') entries = ['tawny', 'barn', 'eagle', 'snowy'].map((id) => ({ look: sp(id), label: id, pose: 'fly' as OwlPose }));
 else if (set === 'actions') {
   const id = q.get('sp') ?? 'tawny';
-  const acts: [OwlAction, number][] = [['hop', 0.25], ['dance', 0.5], ['wave', 0.6], ['yawn', 0.9], ['stretch', 0.9], ['flap', 0.5], ['spin', 0.6], ['present', 1.2], ['ruffle', 0.5], ['peck', 0.3]];
-  entries = acts.map(([a, at]) => ({ look: sp(id), label: a, action: a, at }));
+  // (?acts=wiggle:0.5,cuddle:1 picks the clips and moments)
+  const acts: [OwlAction, number][] = q.get('acts') ? q.get('acts')!.split(',').map((x) => { const [a, t] = x.split(':'); return [a as OwlAction, +(t ?? 0.5)]; })
+    : [['hop', 0.25], ['dance', 0.5], ['wave', 0.6], ['yawn', 0.9], ['stretch', 0.9], ['flap', 0.5], ['spin', 0.6], ['present', 1.2], ['ruffle', 0.5], ['peck', 0.3]];
+  entries = acts.map(([a, at]) => ({ look: sp(id), label: `${a} ${at}s`, action: a, at }));
+} else if (set === 'strip') {
+  // [owl27] a frame strip of one clip: ?set=strip&act=hop&n=8&dur=0.9&sp=tawny
+  const id = q.get('sp') ?? 'tawny', act = (q.get('act') ?? 'hop') as OwlAction, n = +(q.get('n') ?? 8), dur = +(q.get('dur') ?? 1);
+  entries = Array.from({ length: n }, (_, i) => ({ look: sp(id), label: `${act} ${((i / Math.max(1, n - 1)) * dur).toFixed(2)}s`, action: act, at: (i / Math.max(1, n - 1)) * dur }));
+} else if (set === 'turn') {
+  // [owl27] a turntable: one row per owl, front / three-quarter / side / back
+  //   ?set=turn&sp=tawny,barn,snowy&o=head:nightcap,neck:candy_scarf
+  const outfit = Object.fromEntries((q.get('o') ?? '').split(',').filter(Boolean).map((kv) => kv.split(':'))) as OwlLook['outfit'];
+  const views: [string, number][] = [['front', 0], ['3/4', -0.75], ['side', -Math.PI / 2], ['back', Math.PI]];
+  entries = (q.get('sp') ?? 'tawny,barn,snowy').split(',').flatMap((id) => views.map(([v, yaw]) => ({
+    look: ['gingerbread', 'snowman', 'celestial', 'meowl'].includes(id) ? { ...sp('tawny', outfit), skin: id } : sp(id, outfit), label: `${id} ${v}`, yaw,
+  })));
 } else entries = SPECIES.map((s) => ({ look: sp(s.id), label: s.name }));
 
 // stills: render each model's face and full portrait (portraits.ts) for art/blender/owls/stills.cjs to save
@@ -128,7 +146,7 @@ entries.forEach((e) => {
     models.push(o);
     actors.push(null);
   }
-  root.rotation.y = q.get('yaw') !== null ? +q.get('yaw')! : q.get('back') ? Math.PI + 0.45 : -0.32;
+  root.rotation.y = e.yaw ?? (q.get('yaw') !== null ? +q.get('yaw')! : q.get('back') ? Math.PI + 0.45 : -0.32);
   root.visible = false;
   scene.add(root);
   roots.push(root);

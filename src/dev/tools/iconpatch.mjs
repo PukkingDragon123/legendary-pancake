@@ -46,6 +46,7 @@ if (all) {
   process.exit(0);
 }
 const cells = await page.evaluate(() => window.__cells ?? {});
+const cellsXL = await page.evaluate(() => window.__cellsXL ?? {}); // [owl27] the big drawings too
 await browser.close();
 
 // the atlas index: { hd: [px, cells per row, y0], icons: { name: cell } }
@@ -58,6 +59,17 @@ for (const [name, url] of Object.entries(cells)) {
   const f = join(dir, `${name}.png`);
   writeFileSync(f, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
   jobs.push(`${f}:${(i % cols) * n}:${y0 + Math.floor(i / cols) * n}`);
+}
+// [owl27] the big drawings (xl: [px, per row, y], xlIcons: { name: cell })
+if (idx.xl && idx.xlIcons) {
+  const [xn, xcols, xy0] = idx.xl;
+  for (const [name, url] of Object.entries(cellsXL)) {
+    const i = idx.xlIcons[name];
+    if (i === undefined) continue;
+    const f = join(dir, `${name}.xl.png`);
+    writeFileSync(f, Buffer.from(url.slice(url.indexOf(',') + 1), 'base64'));
+    jobs.push(`${f}:${(i % xcols) * xn}:${xy0 + Math.floor(i / xcols) * xn}`);
+  }
 }
 const atlas = here('../../../public/img/ui3d.webp');
 execFileSync('python3', ['-I', '-c', `
