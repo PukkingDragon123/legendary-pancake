@@ -129,10 +129,10 @@ export function sunrise(k: Kit): Set3D {
     vec3 g = s * mix(vec3(1.0), vec3(1.16, 0.96, 0.78), glow * 0.85) + warm * 0.035 * glow;
     g += warm * (acc * 0.6 + sun) * glow;
     float ang = atan(p.y - sp.y, p.x - sp.x);
-    float rays = pow(fbmA(vec2(ang / TAU * 6.0, 0.37 + uTime * 0.004)), 2.5) * 2.2 + pow(fbmB(vec2(ang / TAU * 14.0, 0.71)), 3.0);
+    float rays = pow(fbmA(vec2(ang / TAU * 5.0, 0.37 + uTime * 0.004)), 2.5) * 2.0 + pow(fbmB(vec2(ang / TAU * 9.0, 0.71)), 3.0) * 0.45;  // broad soft shafts, not a starburst
     vec3 sky = mix(vec3(0.9, 0.38, 0.11), vec3(0.32, 0.2, 0.3), smoothstep(-0.55, 0.65, p.y));
     sky = mix(sky, vec3(1.0, 0.7, 0.36), exp(-dist * 3.2) * 0.85);
-    sky += vec3(1.0, 0.66, 0.3) * rays * exp(-dist * 2.0) * 0.28;
+    sky += vec3(1.0, 0.66, 0.3) * rays * exp(-dist * 2.0) * 0.22;
     sky += vec3(1.0, 0.82, 0.55) * (fbmA(p * vec2(0.6, 2.4) + vec2(uTime * 0.01, 0.0)) - 0.4) * 0.12 * smoothstep(0.5, -0.2, p.y - sp.y);
     // the sun itself: a soft-limbed disc swimming in its own bloom (never a hard white coin)
     sky += vec3(1.0, 0.9, 0.74) * (1.0 - smoothstep(0.03, 0.062, dist)) * 0.95 + vec3(1.0, 0.78, 0.5) * exp(-dist * 16.0) * 0.7 + warm * exp(-dist * 7.0) * 0.6;
@@ -331,6 +331,35 @@ export function clouds(k: Kit): Set3D {
 
 // ------------------------------------------------------------------ snow: frost creeping over the glass
 
+// One layer of frost ferns: in each cell a stem rooted somewhere in it, pointing in towards the middle of the pane,
+// with barbs swept forward off both sides, shorter towards the tip. Returns how bright the ice is there.
+const FERN = /* glsl */ `
+float fern(vec2 p, float S, float seed){
+  vec2 q = p * S + seed, id = floor(q), f = fract(q); float b = 0.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 cc = id + vec2(float(i), float(j));
+    vec2 h = h22(cc + seed); float h3 = h21(cc * 1.3 + seed), h4 = h21(cc * 2.7 - seed);
+    vec2 o = vec2(float(i), float(j)) + 0.1 + 0.8 * h;
+    vec2 pc = (cc + 0.1 + 0.8 * h - seed) / S;
+    float ang = atan(-pc.y, -pc.x) + (h3 - 0.5) * 1.3;
+    float ca = cos(ang), sa = sin(ang);
+    vec2 d = f - o; float x = ca * d.x + sa * d.y, y = -sa * d.x + ca * d.y;
+    float L = 0.6 + 0.42 * h.y;  // (kept within the cells looked at, so no fern is ever cut off square)
+    if (x < -0.03 || x > L + 0.03 || abs(y) > 0.42) continue;
+    y -= x * x * (h4 - 0.5) * 0.5;  // each stem curves a little its own way
+    float fade = (0.55 + 0.45 * h4) * (1.0 - 0.55 * clamp(x / L, 0.0, 1.0));
+    float stem = smoothstep(0.022, 0.006, abs(y)) * step(0.0, x) * step(x, L);
+    float sb = x - abs(y) * (0.55 + 0.4 * h3), sp = 0.05 + 0.04 * h.x;
+    float dd = abs(fract(sb / sp + 0.5) - 0.5) * sp;
+    float lb = 0.3 * (1.0 - sb / L) * (0.55 + 0.45 * h.x);
+    float barb = smoothstep(0.012, 0.004, dd) * step(abs(y), lb) * step(0.0, sb) * step(sb, L) * (1.0 - 0.5 * abs(y) / max(lb, 0.01));
+    // the ice is thicker along the stem: a soft frosted halo round it
+    float halo = smoothstep(0.09, 0.0, abs(y)) * step(0.0, x) * step(x, L) * 0.22;
+    b = max(b, max(max(stem, barb * 0.75), halo) * fade);
+  }
+  return b;
+}`;
+
 export function snow(k: Kit): Set3D {
   return passSet(k, /* glsl */ `
     float fr = T < 1.0 ? ease(T) : 1.0 - ease((T - 1.05) / 0.9);
@@ -339,23 +368,31 @@ export function snow(k: Kit): Set3D {
     vec2 r1 = mat2(0.82, 0.57, -0.57, 0.82) * p, r2 = mat2(0.39, -0.92, 0.92, 0.39) * p;
     float n1 = fbmA(p * 1.1 + 3.1), n2 = fbmB(r1 * 3.4);
     float rid = 1.0 - abs(2.0 * fbmA(r2 * 2.2 + 0.7) - 1.0);
-    float rid2 = 1.0 - abs(2.0 * fbmB(r1 * 7.5 + rid * 0.6) - 1.0);
     float gd = ed * 2.0 - (n1 - 0.5) * 0.55 - (n2 - 0.5) * 0.16 - pow(rid, 4.0) * 0.12;
     float front = fr * 1.75 - 0.06;
     float m = smoothstep(front + 0.006, front - 0.03, gd);
     float depth = clamp((front - gd) / 0.5, 0.0, 1.0);
-    // the pane: the scene behind diffused through it, paler and cooler where the frost is thick
-    vec2 rf = (vec2(fbmA(p * 2.0), fbmB(p * 2.0)) - 0.5) * 0.02 * m;
-    vec3 s = stillBlur(uv + rf, 1.5 + 3.5 * m, smoothstep(1.0, 1.2, T));
-    vec3 frost = mix(s * vec3(0.9, 0.95, 1.05), vec3(0.76, 0.82, 0.9), 0.32 + 0.38 * depth);
-    // crystals: branching veins and the fine needles off them, white and crisp; glints catching the light
-    float veins = pow(rid, 7.0) * (0.55 + 0.45 * depth);
-    float needles = pow(rid2, 9.0) * smoothstep(0.25, 0.85, rid);
-    float sp = smoothstep(0.9, 0.98, nz(r1 * 19.0 + 0.37).b) * (0.5 + 0.5 * sin(uTime * 3.0 + p.x * 40.0));
-    frost += vec3(0.92, 0.96, 1.0) * (veins * 0.5 + needles * 0.32) + vec3(1.0) * sp * 0.55;
-    // the growing edge: fresh crystals, broken up by the needles (never a drawn line)
-    float rim = (1.0 - smoothstep(0.0, 0.02, abs(gd - front))) * step(0.02, fr) * step(fr, 0.98) * (0.25 + 0.75 * rid2);
-    col = frost + vec3(0.9, 0.95, 1.0) * rim * 0.3;
+    // how thick it lies: heavy against the frame, a thin bloom over the middle (the scene still shows through there)
+    float thick = 1.0 - smoothstep(0.0, 0.62, gd + (n2 - 0.5) * 0.25);
+    float amt = m * mix(0.34, 0.72, thick) * (0.6 + 0.4 * depth);
+    // the pane: the scene behind diffused through the cold glass
+    vec2 rf = (vec2(fbmA(p * 2.0), fbmB(p * 2.0)) - 0.5) * 0.025 * m;
+    vec3 s = stillBlur(uv + rf, 1.5 + 4.0 * m, smoothstep(1.0, 1.2, T));
+    vec3 pane = s * mix(vec3(1.0), vec3(0.86, 0.93, 1.04), m) + vec3(0.015, 0.02, 0.03) * m;
+    // the frost film: a fine crystalline grain, whiter where it is thick
+    float grain = nz(p * 23.0 + 0.13).b;
+    vec3 white = vec3(0.8, 0.86, 0.93) * (0.92 + 0.12 * grain);
+    vec3 frost = mix(pane, white, amt * (0.85 + 0.15 * fbmB(p * 6.0 + 1.7)));
+    // the ferns: big ones grown in from the frame, small ones leading the front; few over the thin middle
+    float lead = (1.0 - smoothstep(0.0, 0.25, abs(gd - front + 0.08))) * step(fr, 0.98);
+    float zone = m * max(thick, lead * 0.7);
+    float fe = max(max(fern(p, 4.2, 3.1) * smoothstep(0.45, 0.85, thick), fern(p, 7.0, 0.0) * smoothstep(0.15, 0.6, thick)), fern(p, 12.0, 7.3) * 0.8);
+    frost = mix(frost, vec3(0.93, 0.96, 1.0), fe * zone * 0.85);
+    float sp = smoothstep(0.9, 0.98, nz(r1 * 19.0 + 0.37).b) * (0.5 + 0.5 * sin(uTime * 3.0 + p.x * 40.0)) * (0.3 + 0.7 * thick);
+    frost += vec3(1.0) * sp * 0.45 * m;
+    // the growing edge: fresh crystals (never a drawn line)
+    float rim = (1.0 - smoothstep(0.0, 0.02, abs(gd - front))) * step(0.02, fr) * step(fr, 0.98) * (0.3 + 0.7 * grain);
+    col = frost + vec3(0.9, 0.95, 1.0) * rim * 0.22;
     a = m;
     // flakes drifting down in front of the glass (near ones larger and soft)
     for (int L = 0; L < 2; L++) {
@@ -367,7 +404,7 @@ export function snow(k: Kit): Set3D {
       float fl = smoothstep(L == 0 ? 0.06 : 0.11, L == 0 ? 0.0 : 0.02, dd) * on * (L == 0 ? 0.85 : 0.5);
       col = mix(col, vec3(0.95, 0.97, 1.0), fl); a = max(a, fl);
     }`, {
-    px: 1.25,
+    px: 1.25, head: FERN,
     game: (T, f) => { f.blur = T < 1 ? ease(T) : 1 - ease((T - 1.05) / 0.9); },
   });
 }
@@ -433,19 +470,19 @@ export function ripple(k: Kit): Set3D {
       vec2 d = p - cc; float r = length(d) + 1e-4;
       float R = tt * 0.62;
       float x = r - R;
-      float env = exp(-x * x * 18.0) * exp(-tt * 0.9) * smoothstep(0.0, 0.05, tt);
+      float env = exp(-x * x * 26.0) * exp(-tt * 1.15) * smoothstep(0.0, 0.05, tt);
       float k2 = 70.0 - tt * 18.0;
       dh += sin(x * k2) * env;
       grad += d / r * cos(x * k2) * env;
     }
-    float amp = 0.016 * (T < 1.0 ? 1.0 : 1.0 - smoothstep(1.3, 2.0, T));
+    float amp = 0.016 * (T < 1.0 ? 1.0 : 1.0 - smoothstep(1.15, 1.75, T));
     vec2 n = grad * amp;
     vec2 ruv = uv + n;
     vec3 s = stillAt(ruv, wat * 1.3, smoothstep(1.0, 1.12, T));
     // the water: clear, the scene under it bent by the rings; the sky's soft light on the crests, a glint of sun
     vec3 N = normalize(vec3(-grad * 0.9, 1.0));
     vec3 refl = mix(vec3(0.10, 0.12, 0.16), vec3(0.42, 0.48, 0.56), sat(uv.y * 0.6 + 0.2 + N.y * 4.0));
-    float fres = 0.12 + 0.5 * sat(length(grad) * 0.7);
+    float fres = 0.03 + 0.16 * sat(length(grad) * 0.6);  // mostly the scene bent under the water; the sky only grazes the crests
     float sp = pow(max(dot(N, normalize(vec3(-0.3, 0.55, 0.78))), 0.0), 40.0) * smoothstep(0.0, 0.5, length(grad));
     vec2 mp = vec2(-0.16 * uAspect, 0.3);
     float glit = exp(-length((p + n * 18.0 - mp) * vec2(3.0, 1.3)) * 14.0) * wat;
@@ -464,25 +501,32 @@ export function ink(k: Kit): Set3D {
     vec2 w2 = vec2(fbmB(p * 2.1 + w1 * 1.5 + tk * 0.05), fbmA(p * 2.1 - w1 * 1.5)) - 0.5;
     vec2 q = d + w1 * (0.18 + 0.4 * min(tk, 1.0)) + w2 * 0.08;
     float r = length(q * vec2(1.0, 0.9));
-    float R = T < 1.0 ? easeOut(T) * 0.95 : 0.95 + (T - 1.0) * 0.35;
-    float dens = smoothstep(R, R * 0.35, r);
     float fil = fbmA(q * 2.6 + tk * 0.15);
-    dens = clamp(dens * (0.55 + 0.9 * fil), 0.0, 1.0);
-    dens = max(dens, smoothstep(0.75, 1.0, T) * (T < 1.0 ? 1.0 : 0.0));
-    if (T >= 1.0) {
-      float cl = ease((T - 1.05) / 0.9);
-      dens = clamp(1.0 - cl * (1.25 + 0.6 * (fbmB(q * 1.4 + tk * 0.2) - 0.5)) + (fil - 0.5) * 0.3 * (1.0 - cl), 0.0, 1.0) * (1.0 - smoothstep(0.92, 1.0, T - 1.0));
+    // one field for the cloud's reach: it blooms out from the drop with curling lobes, and on the way out the water
+    // clears from the middle the same way, the last of the ink drawn off to the corners
+    float g = r + (fil - 0.5) * 0.22 + (fbmB(q * 1.4 + tk * 0.2) - 0.5) * 0.3;
+    float dens;
+    if (T < 1.0) {
+      float R = easeOut(T) * (0.8 + 0.5 * uAspect);
+      dens = smoothstep(R, R * 0.6 - 0.04, g);
+      dens = max(dens, smoothstep(0.78, 1.0, T));
+    } else {
+      float Rc = ease((T - 1.04) / 0.9) * (1.3 + 0.6 * uAspect) - 0.36;  // (starts below the field's least, so no hole at the swap)
+      dens = smoothstep(Rc - 0.02, Rc + 0.16, g) * (1.0 - smoothstep(0.92, 1.0, T - 1.0));
     }
     vec2 refr = w2 * 0.04 * dens;
     vec3 s = stillAt(uv + refr, 0.5 + dens * 2.0, smoothstep(1.0, 1.1, T));
-    // the ink soaks the light out of the water, red and green first: the scene through it turns blue, then night-dark
-    vec3 thru = s * exp(-dens * 2.6 * vec3(2.4, 1.7, 0.75));
-    // its filaments: curling threads, paler where they thin, a faint violet bloom in the folds
+    // the ink soaks the light out of the water, red and green first: the scene through its thin edge turns blue
+    vec3 thru = s * exp(-dens * 3.0 * vec3(2.4, 1.7, 0.75));
+    // where it is thick: a deep, quiet indigo with soft billows; curling threads only where it thins at the edge
+    float edge = dens * (1.0 - dens) * 4.0;
     float th = pow(1.0 - abs(2.0 * fbmB(q * 3.2 + tk * 0.12) - 1.0), 5.0);
     float th2 = pow(1.0 - abs(2.0 * fbmA(q * 7.0 - tk * 0.08 + w1) - 1.0), 7.0);
-    vec3 deep = vec3(0.010, 0.014, 0.065) + vec3(0.05, 0.075, 0.27) * (th * 0.6 + th2 * 0.3) + vec3(0.10, 0.05, 0.22) * smoothstep(0.6, 0.9, fil) * 0.3;
-    col = mix(thru, deep, smoothstep(0.35, 0.95, dens));
-    col += vec3(0.08, 0.12, 0.36) * dens * (1.0 - dens) * 4.0 * (0.4 + 0.6 * th) * 0.35;
+    float bil = fbmA(q * 1.1 + w1 * 0.6 + tk * 0.06);
+    vec3 deep = vec3(0.006, 0.008, 0.032) + vec3(0.016, 0.024, 0.085) * smoothstep(0.3, 0.8, bil);
+    deep += vec3(0.03, 0.045, 0.16) * (th * 0.7 + th2 * 0.3) * (0.15 + 0.85 * edge);
+    col = mix(thru, deep, smoothstep(0.3, 0.95, dens));
+    col += vec3(0.07, 0.1, 0.3) * edge * (0.3 + 0.7 * th) * 0.3;
     a = smoothstep(0.0, 0.08, dens);`, { px: 1 });
 }
 
