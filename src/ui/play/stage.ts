@@ -280,7 +280,7 @@ export class PlayStage {
     // the owl fills about 42% of a phone's height (between the plaque and the control strip), 55% of a wide screen's;
     // where the room is too shallow for the camera to stand that far back, the lens widens instead
     const wk = this.wideK += ((this.wide ? 1 : 0) - this.wideK) * Math.min(1, dt * 2.5);
-    const fill = M.lerp(portrait ? 0.42 : 0.55, portrait ? 0.3 : 0.44, wk), want = D.h / fill / 2;
+    const fill = M.lerp(portrait ? 0.42 : 0.55, portrait ? 0.3 : 0.4, wk), want = D.h / fill / 2;
     const dist = Math.min(want / Math.tan(M.degToRad(lens / 2)), this.reach);
     const pullTo = this.clip?.pull ?? 1;
     this.camPull += (pullTo - this.camPull) * Math.min(1, dt * 2.2);
@@ -295,7 +295,7 @@ export class PlayStage {
       this.camTarget.lerp(new THREE.Vector3(p.x, p.y + D.h * 0.5, p.z), this.camFollow * 0.6);
     }
     // the strip at the bottom of a phone covers about a quarter: the owl stands in the clear space above it
-    this.sc.shift = portrait ? M.lerp(0.2, 0.3, wk) : 0.12;
+    this.sc.shift = portrait ? M.lerp(0.2, 0.3, wk) : M.lerp(0.12, 0.3, wk);
     return { yaw: this.yaw, pitch: portrait ? M.lerp(0.14, 0.34, wk) : M.lerp(0.11, 0.24, wk), dist: d, target: this.camTarget.clone(), fov };
   }
   /** frame a little wider and from higher up, so the rune circles on the floor show above the taller strip */

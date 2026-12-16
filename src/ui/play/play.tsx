@@ -221,7 +221,7 @@ function TrainTab(p: { sel: TrickId; setSel: (t: TrickId) => void; onCommand: ()
           <button class="btn pillow honey pl-treat" disabled={!canTreat} onClick={p.onTreat}><Px name="jar" size={22} />Treat</button>
         </div>
         <i class="pl-break" />
-        <small class={'pl-ribbon' + (rested ? '' : ' off')}>{rested ? 'Rested: learns 1.5x faster' : 'A rested owl learns 1.5x faster: sleep well tonight'}</small>
+        <small class={'pl-ribbon' + (rested ? '' : ' off')}>{rested ? 'Rested: learns 1.5x faster' : 'Rested owls learn 1.5x faster'}</small>
       </div>
     </div>
   );

@@ -49,16 +49,17 @@
 /* magic and emote tokens: wooden discs with gilt runes or 3D icons, set in brass trays */
 .pl-tokens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 5px; }
 .pl-magic .pl-tokens { grid-template-columns: repeat(4, 1fr); }
-.pl-token { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 56px; padding: 2px 2px 3px; font-family: var(--font-display); font-size: 13px; line-height: 1.05; color: #3a2614; transition: transform 0.15s var(--pop); }
+.pl-token { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 56px; padding: 2px 2px 3px; font-family: var(--font-display); font-size: 12px; line-height: 1.05; color: #3a2614; transition: transform 0.15s var(--pop); }
 .pl-token:active { transform: scale(0.94); }
 .pl-token:disabled { cursor: default; }
 .pl-token > span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
 .pl-token.locked { color: #6b5a48; }
-.pl-token.locked > span { font-size: 11px; }
+.pl-token.locked > span { font-size: 10px; line-height: 1; white-space: normal; text-align: center; }
 .pl-token .pl-lock { opacity: 0.85; }
 .pl-token.new::after { content: ''; position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(#fff6d0, #e8b040 60%, rgba(232, 176, 64, 0)); box-shadow: 0 0 6px 2px rgba(255, 210, 120, 0.6); animation: plGlint 1.8s ease-in-out infinite; }
-.pl-tokens.tray { grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc((100% - 15px) / 4); grid-template-columns: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
+.pl-tokens.tray { grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc((100% - 20px) / 5); grid-template-columns: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
 .pl-tokens.tray::-webkit-scrollbar { display: none; }
+.pl-tokens.tray .pl-token { font-size: 12px; letter-spacing: -0.02em; border-left-width: 3px !important; border-right-width: 3px !important; }
 .pl-tokens.tray.more { -webkit-mask-image: linear-gradient(90deg, #000 86%, rgba(0, 0, 0, 0.25)); mask-image: linear-gradient(90deg, #000 86%, rgba(0, 0, 0, 0.25)); }
 .pl-rune { display: block; flex: none; filter: drop-shadow(0 1px 0 rgba(255, 244, 214, 0.5)); }
 .pl-rune.dim { opacity: 0.45; filter: grayscale(0.7); }
@@ -108,6 +109,8 @@
   .pl-tokens.tray { grid-template-rows: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 45px) / 10); }
   .pl-token { min-height: 70px; font-size: 14px; }
   .pl-card { width: 80px; }
+  .pl-cmdbtns { width: auto; flex-direction: row; align-items: center; }
+  .pl-cmdbtns .btn { min-width: 118px; }
   .pl-cards { gap: 5px; justify-content: safe center; }
   .pl-token { font-size: 13px; }
   .pl-mastery { top: calc(140px + var(--safe-t)); }
