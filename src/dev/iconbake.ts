@@ -1832,7 +1832,14 @@ async function bake() {
     return;
   }
   // [alarm2] ?only=...: each baked icon's drawing as a PNG (window.__cells), to patch into the atlas cell by cell
-  if (only) { (w as unknown as { __cells: Record<string, string> }).__cells = Object.fromEntries(Object.entries(icons).map(([n, i]) => [n, artCanvas(cells[i].hd).toDataURL('image/png')])); w.__done = true; return; }
+  // [owl27] and the big drawings of the few shown big (window.__cellsXL), patched into their own cells
+  if (only) {
+    const ww = w as unknown as { __cells: Record<string, string>; __cellsXL: Record<string, string> };
+    ww.__cells = Object.fromEntries(Object.entries(icons).map(([n, i]) => [n, artCanvas(cells[i].hd).toDataURL('image/png')]));
+    ww.__cellsXL = Object.fromEntries(Object.entries(icons).filter(([, i]) => cells[i].xl).map(([n, i]) => [n, artCanvas(cells[i].xl!).toDataURL('image/png')]));
+    w.__done = true;
+    return;
+  }
   // the icons' atlas: the 256 px drawings, 16 to a row
   const AW = 4096, grids = {} as Record<SizeName, [number, number, number]>;
   let y = 0;

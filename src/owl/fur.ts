@@ -86,6 +86,7 @@ vec2 furHash2(vec2 p) { return vec2(furHash(p), furHash(p + 19.19)); }
 `;
 const FUR_FRAG_STRANDS = /* glsl */ `
 float furLen = texture2D(uMask, vMapUv).r;
+if (furLen < 0.02 || vShell > furLen) discard;   // (bare skin and past the longest strand here: no work)
 vec2 sp = vMapUv * vec2(uScale * 1.18, uScale * 0.74) * 64.0;
 // the nearest strand among the four cells round this point (so a strand can wander anywhere in its cell: no grid)
 vec2 base = floor(sp - 0.5);
@@ -105,7 +106,7 @@ for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
   float d = length(sp - c) / rad;
   if (d < best) { best = d; sh = h; bcell = cell; rise = ri; }
 }
-if (furLen < 0.02 || best > 1.0) discard;
+if (best > 1.0) discard;
 // roots in the shade of the down round them, tips catching the light; each strand its own shade; a round fibre
 diffuseColor.rgb *= mix(0.6, 1.1, vShell) * (0.92 + 0.16 * sh) * (0.95 + 0.1 * furHash(bcell + 3.1));
 diffuseColor.rgb *= mix(1.0, 0.84, smoothstep(0.25, 1.0, best));
