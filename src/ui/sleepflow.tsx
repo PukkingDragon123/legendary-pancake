@@ -550,7 +550,7 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
       </section>}
 
       {(stage === 'launch' || stage === 'fly') && <div class="bd-cap fl-cap" key={stage}><b>{stage === 'launch' ? 'Up and away…' : `Off to ${where}`}</b>{stage === 'fly' && <small>Over the moonlit woods. Nothing to do but watch.</small>}</div>}
-      {stage === 'away' && <div class="bd-arrive fl-away">
+      {stage === 'away' && <div class="bd-arrive fl-bye">
         <span class="bd-kicker">Goodnight</span>
         <h1>Sleep well</h1>
         <p>Your owl flies on to {a?.title ?? 'the woods'}, and will be home with treasures by morning.</p>
