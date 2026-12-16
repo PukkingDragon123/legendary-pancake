@@ -1,0 +1,535 @@
+{
+ "styles": {
+  "handpainted": {
+   "look": "Diffuse-only painted textures, baked light/AO in paint, chunky tapered forms (WoW-like lineage, own take)",
+   "keywords": [
+    "hand painted",
+    "handpainted",
+    "stylized prop",
+    "diffuse only",
+    "painted texture",
+    "low poly hand painted",
+    "stylized weapon",
+    "stylized environment",
+    "unlit",
+    "3d-coat painted"
+   ],
+   "match": [
+    "handpainted",
+    "hand painted",
+    "hand-painted",
+    "handpaint",
+    "diffuse only",
+    "unlit",
+    "3dcoat",
+    "painted texture"
+   ],
+   "rules": "art-director/styles/handpainted.md"
+  },
+  "painterly": {
+   "look": "Brushstroke surfaces, painted light & shadow shapes, NPR lighting, illustrative 3D (Arcane-like technique)",
+   "keywords": [
+    "painterly",
+    "arcane style",
+    "npr",
+    "brushstroke",
+    "painted 3d",
+    "illustration 3d",
+    "2.5d",
+    "stylized character painterly",
+    "fortiche",
+    "toon shader painted"
+   ],
+   "match": [
+    "painterly",
+    "arcane",
+    "npr",
+    "brushstroke",
+    "brush stroke",
+    "brushstrokes",
+    "illustrative",
+    "fortiche"
+   ],
+   "rules": "art-director/styles/painterly.md"
+  },
+  "stylized": {
+   "look": "Exaggerated proportions, appealing shape language, PBR or painted, cartoon/game look",
+   "keywords": [
+    "stylized",
+    "stylised",
+    "cartoon",
+    "toon",
+    "cute",
+    "chibi",
+    "game ready stylized",
+    "stylized character",
+    "stylized house",
+    "diorama"
+   ],
+   "match": [
+    "stylized",
+    "stylised",
+    "cartoon",
+    "toon",
+    "chibi",
+    "cute",
+    "diorama"
+   ],
+   "rules": "art-director/styles/handpainted.md"
+  },
+  "lowpoly-pixeltex": {
+   "look": "Low-poly meshes with small nearest-filtered pixel textures, PS1/retro or modern lo-fi",
+   "keywords": [
+    "low poly pixel texture",
+    "pixel texture",
+    "psx",
+    "ps1",
+    "retro 3d",
+    "lofi 3d",
+    "64x64 texture",
+    "nearest filter",
+    "n64",
+    "boomer shooter"
+   ],
+   "match": [
+    "psx",
+    "ps1",
+    "pixeltexture",
+    "pixel texture",
+    "pixelart",
+    "pixel art",
+    "lofi",
+    "n64",
+    "ps2",
+    "playstation 1",
+    "boomer shooter",
+    "retro 3d"
+   ],
+   "rules": "art-director/styles/lowpoly-pixeltex.md"
+  },
+  "lowpoly": {
+   "look": "Faceted or smooth low-poly, flat colors / palette atlas, clean silhouettes",
+   "keywords": [
+    "low poly",
+    "lowpoly",
+    "flat shaded",
+    "polygon",
+    "palette texture",
+    "game asset low poly"
+   ],
+   "match": [
+    "lowpoly",
+    "low poly",
+    "low-poly",
+    "polygonal",
+    "flat shaded"
+   ],
+   "rules": "art-director/styles/lowpoly-pixeltex.md"
+  },
+  "blocky-mc": {
+   "look": "Minecraft-faithful cuboids, 16x16 per face, vanilla proportions",
+   "keywords": [
+    "minecraft",
+    "minecraft mob",
+    "minecraft model",
+    "blocky",
+    "voxel",
+    "cube",
+    "mc mod",
+    "java model",
+    "bedrock model"
+   ],
+   "match": [
+    "minecraft",
+    "blocky",
+    "voxel",
+    "mcpe",
+    "bedrock edition",
+    "minecraft mod",
+    "java edition"
+   ],
+   "rules": "art-director/styles/blocky-mc.md"
+  },
+  "blockbench-hd": {
+   "look": "Detailed Blockbench: higher texel density, inflate, alpha planes, emissive, bosses/weapons/creatures",
+   "keywords": [
+    "blockbench",
+    "blockbench boss",
+    "blockbench creature",
+    "blockbench weapon",
+    "blockbench animated",
+    "hd blockbench",
+    "blockbench anime"
+   ],
+   "match": [
+    "blockbench"
+   ],
+   "rules": "art-director/styles/blockbench-hd.md"
+  },
+  "realistic": {
+   "look": "PBR realism: scanned/sculpted, calibrated albedo, roughness variation, real scale",
+   "keywords": [
+    "realistic",
+    "photorealistic",
+    "pbr",
+    "photogrammetry",
+    "scan",
+    "substance painter",
+    "zbrush sculpt",
+    "high poly",
+    "game ready realistic"
+   ],
+   "match": [
+    "realistic",
+    "photorealistic",
+    "photoreal",
+    "photogrammetry",
+    "scan",
+    "scanned",
+    "realism",
+    "hyperrealistic"
+   ],
+   "rules": "art-director/styles/realistic.md"
+  },
+  "pixel-items-ui": {
+   "look": "2D: 32x32 item icons with ramps + outline, medieval UI kits (wood/parchment/iron/gold) — refs come from uploads/Pinterest",
+   "keywords": [
+    "pixel art icons",
+    "pixel item sheet",
+    "rpg icons pixel",
+    "ore gem pixel",
+    "pixel fish",
+    "medieval pixel ui",
+    "pixel ui kit",
+    "9 slice pixel",
+    "inventory pixel art"
+   ],
+   "match": [],
+   "rules": "art-director/styles/pixel-items-ui.md"
+  },
+  "flat-creature": {
+   "look": "2D creature design sheets: bold flat color, strong silhouettes, turnarounds — refs from uploads/Pinterest",
+   "keywords": [
+    "creature design sheet",
+    "flat color creature",
+    "monster design",
+    "creature turnaround",
+    "character sheet flat"
+   ],
+   "match": [],
+   "rules": "art-director/styles/flat-creature.md"
+  }
+ },
+ "subjects": {
+  "character": [
+   "character",
+   "girl",
+   "boy",
+   "woman",
+   "man",
+   "hero",
+   "knight",
+   "warrior",
+   "npc",
+   "anime",
+   "human",
+   "chibi",
+   "villager"
+  ],
+  "creature": [
+   "creature",
+   "monster",
+   "beast",
+   "dragon",
+   "animal",
+   "mob",
+   "boss",
+   "demon",
+   "slime",
+   "golem",
+   "spider",
+   "wolf",
+   "bird",
+   "fish"
+  ],
+  "weapon": [
+   "weapon",
+   "sword",
+   "axe",
+   "bow",
+   "staff",
+   "hammer",
+   "dagger",
+   "spear",
+   "shield",
+   "gun",
+   "blade",
+   "scythe"
+  ],
+  "prop": [
+   "prop",
+   "barrel",
+   "chest",
+   "crate",
+   "lantern",
+   "potion",
+   "furniture",
+   "item",
+   "tool"
+  ],
+  "food": [
+   "food",
+   "sushi",
+   "cake",
+   "bread",
+   "fruit",
+   "drink",
+   "cart",
+   "kitchen",
+   "noodle",
+   "burger"
+  ],
+  "building": [
+   "house",
+   "building",
+   "tower",
+   "shop",
+   "castle",
+   "tavern",
+   "hut",
+   "temple",
+   "ruins",
+   "cottage"
+  ],
+  "environment": [
+   "environment",
+   "diorama",
+   "scene",
+   "island",
+   "landscape",
+   "terrain",
+   "level",
+   "room",
+   "forest",
+   "dungeon"
+  ],
+  "vehicle": [
+   "vehicle",
+   "car",
+   "ship",
+   "boat",
+   "truck",
+   "airship",
+   "train",
+   "bike",
+   "plane"
+  ],
+  "foliage": [
+   "tree",
+   "plant",
+   "foliage",
+   "flower",
+   "grass",
+   "mushroom",
+   "bush",
+   "rock",
+   "stone"
+  ]
+ },
+ "synonyms": {
+  "handpainted": [
+   "hand",
+   "painted",
+   "handpaint"
+  ],
+  "painted": [
+   "handpainted",
+   "painterly"
+  ],
+  "sword": [
+   "blade",
+   "weapon"
+  ],
+  "monster": [
+   "creature",
+   "beast",
+   "mob"
+  ],
+  "creature": [
+   "monster",
+   "beast",
+   "mob"
+  ],
+  "mc": [
+   "minecraft"
+  ],
+  "minecraft": [
+   "blocky",
+   "blockbench"
+  ],
+  "bb": [
+   "blockbench"
+  ],
+  "lowpoly": [
+   "low",
+   "poly"
+  ],
+  "psx": [
+   "ps1",
+   "retro"
+  ],
+  "house": [
+   "building",
+   "cottage",
+   "hut"
+  ],
+  "anime": [
+   "chibi",
+   "girl"
+  ],
+  "boss": [
+   "monster",
+   "creature"
+  ],
+  "realistic": [
+   "photorealistic",
+   "pbr",
+   "scan"
+  ]
+ },
+ "stop": [
+  "a",
+  "an",
+  "the",
+  "of",
+  "and",
+  "with",
+  "for",
+  "in",
+  "on",
+  "model",
+  "3d",
+  "style"
+ ],
+ "seeds": [
+  {
+   "sid": "stylized-goodness",
+   "kind": "collection",
+   "id": "6d8a903866694b99a561c9e57eedc1e4",
+   "style": "stylized",
+   "why": "Main target: flioink's 1000+ stylized picks"
+  },
+  {
+   "sid": "antijn",
+   "kind": "user",
+   "id": "AntijnvanderGun",
+   "style": "handpainted",
+   "why": "Hand-painted master"
+  },
+  {
+   "sid": "supersushi",
+   "kind": "model",
+   "id": "9a1da5e235914ab8892360fec1df02af",
+   "style": "handpainted",
+   "why": "QUALITY BAR"
+  },
+  {
+   "sid": "bevan",
+   "kind": "user",
+   "id": "bevanmckechnie",
+   "style": "lowpoly-pixeltex",
+   "why": "Low-poly + pixel textures"
+  },
+  {
+   "sid": "bb-collection",
+   "kind": "collection",
+   "id": "854493205a42413ea560b46e1237ef1d",
+   "style": "blockbench-hd",
+   "why": "Company0fWolves Blockbench picks"
+  },
+  {
+   "sid": "grafisch",
+   "kind": "user",
+   "id": "Grafisch",
+   "style": "blockbench-hd",
+   "why": "Blockbench / low poly"
+  },
+  {
+   "sid": "nopes",
+   "kind": "user",
+   "id": "NopesCreations",
+   "style": "blockbench-hd",
+   "why": "Blockbench creatures & scenes"
+  },
+  {
+   "sid": "monsters",
+   "kind": "collection",
+   "id": "556a033b9dd44743a9a398c5a22d6322",
+   "style": "stylized",
+   "why": "Met_Sammer monsters"
+  },
+  {
+   "sid": "realistic-favs",
+   "kind": "collection",
+   "id": "7c9bc30f3fe341b9822cdbe9710c79e7",
+   "style": "realistic",
+   "why": "dragonfire7479 realistic favs"
+  },
+  {
+   "sid": "q-handpainted",
+   "kind": "search",
+   "id": "hand painted",
+   "style": "handpainted",
+   "limit": 240,
+   "why": "Fill hand-painted"
+  },
+  {
+   "sid": "q-painterly",
+   "kind": "search",
+   "id": "painterly",
+   "style": "painterly",
+   "limit": 168,
+   "why": "Fill painterly"
+  },
+  {
+   "sid": "q-arcane",
+   "kind": "search",
+   "id": "arcane style",
+   "style": "painterly",
+   "limit": 72,
+   "why": "Fill painterly"
+  },
+  {
+   "sid": "q-psx",
+   "kind": "search",
+   "id": "psx",
+   "style": "lowpoly-pixeltex",
+   "limit": 144,
+   "why": "Fill pixel-texture 3D"
+  },
+  {
+   "sid": "q-pixeltex",
+   "kind": "search",
+   "id": "low poly pixel texture",
+   "style": "lowpoly-pixeltex",
+   "limit": 120,
+   "why": "Fill pixel-texture 3D"
+  },
+  {
+   "sid": "q-blockbench",
+   "kind": "search",
+   "id": "blockbench",
+   "style": "blockbench-hd",
+   "limit": 240,
+   "why": "Fill Blockbench"
+  },
+  {
+   "sid": "q-minecraft",
+   "kind": "search",
+   "id": "minecraft mob",
+   "style": "blocky-mc",
+   "limit": 144,
+   "why": "Fill MC blocky"
+  }
+ ]
+}

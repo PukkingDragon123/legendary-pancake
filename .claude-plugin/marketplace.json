@@ -1,0 +1,11 @@
+{
+  "name": "pancake-forge",
+  "owner": { "name": "PukkingDragon123" },
+  "plugins": [
+    {
+      "name": "forge",
+      "source": "./forge",
+      "description": "God-tier game art + game dev brain: style codex (5,000+ refs), brutal critic, Blender/Blockbench/pixel pipelines, Roblox rules."
+    }
+  ]
+}
