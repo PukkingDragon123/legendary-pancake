@@ -650,8 +650,9 @@ function clearEyes(model: OwlModel, anchor: THREE.Object3D, root: THREE.Object3D
     const re = Math.max(0.1, up.distanceTo(ctr) / 2.1);
     const eyeY = Math.max(L.y, Rr.y), eyeZ = Math.min(L.z, Rr.z);
     const x0 = Math.min(L.x, Rr.x) - re * 1.5, x1 = Math.max(L.x, Rr.x) + re * 1.5;
-    // clear of the brows (1.6 eye radii up), plus the fluff on a brim, plus what a camera a little above sees
-    const top = eyeY + re * 1.6 + re * 0.35, slope = Math.tan(0.28);
+    // clear of the brows and the top of the painted facial disc (about 3.2 eye radii up on the plump owl27 head), plus the
+    // fluff on a brim, plus what a camera a little above sees
+    const top = eyeY + re * 3.2 + re * 0.35, slope = Math.tan(0.34);
     const pts: THREE.Vector3[] = [];
     let zBack = Infinity, yBack = Infinity;
     root.traverse((o) => {
@@ -680,7 +681,7 @@ function clearEyes(model: OwlModel, anchor: THREE.Object3D, root: THREE.Object3D
     if (need(0, 0) <= 0) return;
     // tip it back first (up to about 16 degrees), then lift whatever is still in the way
     let tilt = 0;
-    for (let a = 0.02; a <= 0.28 && need(tilt, 0) > 0; a += 0.02) tilt = a;
+    for (let a = 0.02; a <= 0.4 && need(tilt, 0) > 0; a += 0.02) tilt = a;
     fit.tilt = tilt; fit.pivot = [yBack, zBack]; fit.lift = Math.max(0, need(tilt, 0));
   }
   if (!fit.tilt && !fit.lift) return;
