@@ -69,7 +69,8 @@ vec3 eyeGlow = vec3(0.0);
   float tl = clamp(abs(uTilt), 0.0, 1.0);
   // (closed, the lids meet a little below the middle in a soft, contented curve)
   float up = 1.04 + uWide * 0.1 - 1.32 * uLid + 0.24 * uLid * q.x * q.x - 0.5 * tl * (0.45 + 0.55 * xi * sign(uTilt)) * (1.0 - uLid);
-  float lo = -1.04 + 1.5 * uLow + 0.5 * uLow * (1.0 - q.x * q.x);
+  // (a smile: the lower lid rises in a high round arch, leaving a crescent of eye above it)
+  float lo = -1.04 + 1.22 * uLow + 0.95 * uLow * (1.0 - q.x * q.x);
   lo = max(lo, -1.04 + 0.8 * ess(0.55, 1.0, uLid) + 0.06 * ess(0.55, 1.0, uLid) * (1.0 - q.x * q.x));
   float openU = ess(up + aw, up - aw, q.y);
   float openL = ess(lo - aw, lo + aw, q.y);
@@ -117,10 +118,12 @@ vec3 eyeGlow = vec3(0.0);
   // swell and shaded into their margin, a fine dark rim at the edge
   float dU = q.y - up, dL = lo - q.y;
   float la = atan(q.y, q.x) / 6.2831853 + 0.5;
-  float fe = eyeNoise(vec2(la * 140.0, rr * 4.0), 140.0) * 0.55 + eyeNoise(vec2(la * 56.0, rr * 2.5 + 3.1), 56.0) * 0.45;
-  vec3 lidc = uLidCol * (0.7 + 0.55 * fe);
+  // (fine feathers lying along the lid, the way a lid's feathers lie, with a whisper of the disc's radiating ones)
+  float dm = dU > 0.0 ? dU : dL;
+  float fe = eyeNoise(vec2(q.x * 9.0 + 3.7, dm * 30.0), 64.0) * 0.6 + eyeNoise(vec2(la * 140.0, rr * 4.0), 140.0) * 0.4;
+  vec3 lidc = uLidCol * (0.84 + 0.26 * fe);
   float sw = dU > 0.0 ? ess(0.0, 0.5, dU) : ess(0.0, 0.32, dL);   // 0 at the margin .. 1 up on the swell
-  lidc *= mix(0.52, 1.08, sw) * (dU > 0.0 ? mix(1.0, 0.86, ess(0.2, 0.95, q.y)) : 1.0);
+  lidc *= mix(0.66, 1.06, sw) * (dU > 0.0 ? mix(1.0, 0.88, ess(0.2, 0.95, q.y)) : 1.0);
   // (the margin line thickens as a lid comes over, so a smile or a blink still reads at a glance on a pale face)
   float rw = 1.0 + 0.6 * max(uLid, uLow);
   float rim = max(ess(0.08 * rw, 0.02, abs(dU)) * step(-0.02, dU), ess(0.07 * rw, 0.015, abs(dL)) * step(-0.02, dL));

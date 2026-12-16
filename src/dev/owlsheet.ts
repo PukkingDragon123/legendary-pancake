@@ -76,8 +76,10 @@ else if (set === 'expr') {
 } else if (set === 'fly') entries = ['tawny', 'barn', 'eagle', 'snowy'].map((id) => ({ look: sp(id), label: id, pose: 'fly' as OwlPose }));
 else if (set === 'actions') {
   const id = q.get('sp') ?? 'tawny';
-  const acts: [OwlAction, number][] = [['hop', 0.25], ['dance', 0.5], ['wave', 0.6], ['yawn', 0.9], ['stretch', 0.9], ['flap', 0.5], ['spin', 0.6], ['present', 1.2], ['ruffle', 0.5], ['peck', 0.3]];
-  entries = acts.map(([a, at]) => ({ look: sp(id), label: a, action: a, at }));
+  // (?acts=wiggle:0.5,cuddle:1 picks the clips and moments)
+  const acts: [OwlAction, number][] = q.get('acts') ? q.get('acts')!.split(',').map((x) => { const [a, t] = x.split(':'); return [a as OwlAction, +(t ?? 0.5)]; })
+    : [['hop', 0.25], ['dance', 0.5], ['wave', 0.6], ['yawn', 0.9], ['stretch', 0.9], ['flap', 0.5], ['spin', 0.6], ['present', 1.2], ['ruffle', 0.5], ['peck', 0.3]];
+  entries = acts.map(([a, at]) => ({ look: sp(id), label: `${a} ${at}s`, action: a, at }));
 } else if (set === 'strip') {
   // [owl27] a frame strip of one clip: ?set=strip&act=hop&n=8&dur=0.9&sp=tawny
   const id = q.get('sp') ?? 'tawny', act = (q.get('act') ?? 'hop') as OwlAction, n = +(q.get('n') ?? 8), dur = +(q.get('dur') ?? 1);

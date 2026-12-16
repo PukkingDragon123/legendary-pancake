@@ -554,7 +554,7 @@ export class OwlActor {
       } else if (a === 'puff') {
         // fluffs up into a round ball, holds it, then lets it all down with a wobble
         const k = ease(p / 0.3) * (1 - ease((p - 0.72) / 0.28));
-        puff = 1 * k; sxz += 0.2 * k; sy += 0.08 * k; tuftL += 0.7 * k; tuftR += 0.7 * k; lid = Math.max(lid, 0.35 * k); low = Math.max(low, 0.35 * k);
+        puff = 1 * k; sxz += 0.3 * k; sy += 0.1 * k; tuftL += 0.7 * k; tuftR += 0.7 * k; lid = Math.max(lid, 0.35 * k); low = Math.max(low, 0.35 * k);
         wingL = wingR = 0.12 * k; belly += 0.8 * k;
         if (p > 0.72 && !this.slapped) { this.slapped = true; this.ruff = 1; s.jy.kick(-10); s.sy.kick(-1.4); }
       }
@@ -714,8 +714,8 @@ export class OwlActor {
     const fur = this.model.fur;
     if (fur) {
       if (!this.furBase) this.furBase = [fur.body.uLen.value, fur.head.uLen.value];
-      fur.body.uLen.value = this.furBase[0] * (1 + s.puff.x * 0.9);
-      fur.head.uLen.value = this.furBase[1] * (1 + s.puff.x * 0.6);
+      fur.body.uLen.value = this.furBase[0] * (1 + s.puff.x * 1.25);
+      fur.head.uLen.value = this.furBase[1] * (1 + s.puff.x * 0.8);
       const ruffle = Math.max(this.action === 'ruffle' || this.action === 'shiver' ? 1 : 0, this.ruff);
       const sw = this.pose === 'fly' ? 0.9 : 0;
       for (const u of fur.tuft ? [fur.body, fur.head, fur.tuft] : [fur.body, fur.head]) {
