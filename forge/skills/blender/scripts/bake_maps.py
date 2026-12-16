@@ -1,4 +1,4 @@
-# bake_maps.py MODEL OUTDIR [--size 1024] [--strokes strokes.png] [--curv 4] [--samples 32]
+# bake_maps.py MODEL OUTDIR [--size 1024] [--strokes strokes.png] [--curv 1.5 gain] [--curv-dist 0.03 of size] [--samples 32]
 # Bakes the hand-paint helper maps that paint_composite.py reads, 8-bit PNG, Non-Color, margin 8:
 #   matid (slot index / 255, 255 = empty UV space) · ao · curv (128 = flat, >128 convex edges) · up (world normal Z)
 #   height (world Z 0..1) · noise (object-space) · light (diffuse bake of the review rig, normalized) · [strokes]
@@ -11,7 +11,7 @@ import bl_common as B
 argv = sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else sys.argv[1:]
 ap = argparse.ArgumentParser(); ap.add_argument('model'); ap.add_argument('out')
 ap.add_argument('--size', type=int, default=1024); ap.add_argument('--strokes', default='')
-ap.add_argument('--curv', type=float, default=4.0); ap.add_argument('--samples', type=int, default=32)
+ap.add_argument('--curv', type=float, default=1.5); ap.add_argument('--curv-dist', type=float, default=0.03); ap.add_argument('--samples', type=int, default=32)
 a = ap.parse_args(argv); os.makedirs(a.out, exist_ok=True)
 
 objs = B.load(os.path.abspath(a.model)); sc = bpy.context.scene
@@ -52,9 +52,16 @@ def mat(i, kind):
         em.inputs[0].default_value = (1, 1, 1, 1)
     elif kind == 'matid':
         v = i / 255; em.inputs[0].default_value = (v, v, v, 1)
-    elif kind == 'curv':
-        mr = N.new('ShaderNodeMapRange'); mr.inputs[1].default_value = 0.5 - 0.5 / a.curv; mr.inputs[2].default_value = 0.5 + 0.5 / a.curv
-        L.new(geo.outputs['Pointiness'], mr.inputs[0]); L.new(mr.outputs[0], em.inputs[0])
+    elif kind == 'curv':  # AO-based: convex = thin inside, concave = occluded outside (smooth on low poly, unlike Pointiness)
+        d = (hi - lo).length * a.curv_dist
+        aoi = N.new('ShaderNodeAmbientOcclusion'); aoi.inside = True; aoi.only_local = True; aoi.samples = 16
+        aoo = N.new('ShaderNodeAmbientOcclusion'); aoo.only_local = True; aoo.samples = 16
+        aoi.inputs['Distance'].default_value = aoo.inputs['Distance'].default_value = d
+        sub = N.new('ShaderNodeMath'); sub.operation = 'SUBTRACT'
+        mad = N.new('ShaderNodeMath'); mad.operation = 'MULTIPLY_ADD'; mad.use_clamp = True
+        mad.inputs[1].default_value = 0.5 * a.curv; mad.inputs[2].default_value = 0.5
+        L.new(aoo.outputs['AO'], sub.inputs[0]); L.new(aoi.outputs['AO'], sub.inputs[1])
+        L.new(sub.outputs[0], mad.inputs[0]); L.new(mad.outputs[0], em.inputs[0])
     elif kind in ('up', 'height'):
         sep = N.new('ShaderNodeSeparateXYZ'); mr = N.new('ShaderNodeMapRange')
         L.new(geo.outputs['Normal' if kind == 'up' else 'Position'], sep.inputs[0]); L.new(sep.outputs[2], mr.inputs[0])
