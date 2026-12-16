@@ -122,7 +122,8 @@ export interface Save {
   active?: { session: SleepSession; area: string; peeks: number[] };
   /** finished night waiting for the morning reveal */
   pending?: { sessionId: string; adventure: AdventureResult };
-  breath: { sessions: number; minutes: number; pattern: string; durationMin: number; haptics: boolean; voice: boolean; lastDay?: string };
+  /** [flight27] flight: the bedtime flight chosen last ('breathe' with your owl, or 'fly' without prompts) */
+  breath: { sessions: number; minutes: number; pattern: string; durationMin: number; haptics: boolean; voice: boolean; lastDay?: string; flight?: 'breathe' | 'fly' };
   plus: { active: boolean; plan?: 'monthly' | 'yearly'; since?: number; lastStipend?: number };
   settings: { music: number; sfx: number; ambience: number; hour12: boolean; quality: 'auto' | 'low' | 'high'; reduceMotion: boolean };
   blocker: BlockConfig;

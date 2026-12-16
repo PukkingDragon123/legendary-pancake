@@ -82,7 +82,7 @@ float cloudAt(vec3 d) {
 const SKY_VS = /* glsl */ `varying vec3 vDir; void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
 const SKY_FS = /* glsl */ `
 uniform vec3 uTop; uniform vec3 uHor; uniform vec3 uSunDir; uniform vec3 uSunDisc; uniform vec3 uSunCol; uniform float uNight; uniform float uDay;
-uniform vec3 uMoonDir; uniform float uMoonPhase; uniform float uMoonSize; uniform float uMoonVis; uniform float uHemi;
+uniform vec3 uMoonDir; uniform float uMoonPhase; uniform float uMoonSize; uniform float uMoonVis; uniform float uHemi; uniform float uMoonSmooth;
 uniform float uSunSize; uniform float uOvercast; uniform float uFlash; uniform float uAurora; uniform float uMilky;
 uniform vec3 uCloudLit; uniform vec3 uCloudDark; uniform vec3 uCloudRim; uniform vec3 uFogCol; uniform float uHaze; uniform vec3 uMilkyN;
 uniform vec3 uGlowCol; uniform float uGlow; uniform vec3 uBeltCol; uniform float uBelt;
@@ -159,24 +159,28 @@ void main() {
     vec3 r = normalize(cross(vec3(0.0, 1.0, 0.0), m)), u = cross(m, r);
     vec2 p = vec2(dot(d, r), dot(d, u)) / uMoonSize;
     float mpx = 15.0 + uMoonSize * 40.0;
-    vec2 q = (floor(p * mpx) + 0.5) / mpx;
+    // [flight27] a cinematic moon is painted smooth (a soft limb, the terminator graded, real-looking maria)
+    vec2 q = uMoonSmooth > 0.5 ? p : (floor(p * mpx) + 0.5) / mpx;
     float rr = length(q);
     float lit = 0.5 - 0.5 * cos(uMoonPhase * 6.2832);
     float halo = exp(-max(length(p) - 1.0, 0.0) * 1.1);
     col += vec3(0.45, 0.58, 0.9) * halo * 0.5 * uMoonVis * (0.3 + lit);
-    if (rr < 1.0) {
-      vec3 n = vec3(q, sqrt(1.0 - rr * rr));
+    float aa = uMoonSmooth > 0.5 ? max(fwidth(rr) * 1.5, 1e-4) : 0.0;
+    if (rr < 1.0 + aa) {
+      float rc = min(rr, 0.999);
+      vec3 n = vec3(q * (rc / max(rr, 1e-4)), sqrt(1.0 - rc * rc));
       float ang = uMoonPhase * 6.2832;
       vec3 L = vec3(sin(ang) * uHemi, 0.0, -cos(ang));
       float lt = dot(n, L);
       float maria = fbm2(q * 2.3 + 4.0);
-      float crater = step(0.86, h21(floor(q * mpx) + 3.0)) * step(rr, 0.85);
+      float crater = uMoonSmooth > 0.5 ? smoothstep(0.62, 0.8, fbm2(q * 9.0 + 3.0)) * 0.7 : step(0.86, h21(floor(q * mpx) + 3.0)) * step(rr, 0.85);
       vec3 bright = mix(vec3(1.0, 0.97, 0.88), vec3(0.78, 0.8, 0.84), smoothstep(0.5, 0.66, maria)) - crater * 0.1;
       bright *= (0.86 + 0.14 * n.z) * 2.6;
       vec3 dark = mix(uTop, vec3(0.16, 0.2, 0.32), 0.7) * (1.0 + 0.25 * (1.0 - smoothstep(0.5, 0.66, maria)));
-      vec3 mc = lt > 0.02 ? bright : lt > -0.06 ? mix(dark, bright, 0.35) : dark;
-      if (rr > 0.9) mc *= 0.86;
-      col = mix(col, mc, uMoonVis);
+      vec3 mc = uMoonSmooth > 0.5 ? mix(dark, bright, smoothstep(-0.07, 0.06, lt)) * (1.0 - 0.14 * smoothstep(0.82, 1.0, rr))
+        : lt > 0.02 ? bright : lt > -0.06 ? mix(dark, bright, 0.35) : dark;
+      if (rr > 0.9 && uMoonSmooth < 0.5) mc *= 0.86;
+      col = mix(col, mc, uMoonVis * (aa > 0.0 ? 1.0 - smoothstep(1.0 - aa, 1.0 + aa, rr) : 1.0));
     }
   }
 
@@ -338,7 +342,7 @@ export class Sky {
       uniforms: {
         ...shared,
         uTop: { value: new THREE.Color() }, uHor: { value: new THREE.Color() }, uSunDir: { value: this.sunDir }, uSunDisc: { value: new THREE.Vector3(0, 1, 0) }, uSunCol: { value: new THREE.Color() },
-        uNight: { value: 0 }, uDay: { value: 1 }, uMoonDir: { value: new THREE.Vector3().copy(this.moonDir) }, uMoonPhase: { value: this.moonPhase }, uMoonSize: { value: 0.05 },
+        uNight: { value: 0 }, uDay: { value: 1 }, uMoonDir: { value: new THREE.Vector3().copy(this.moonDir) }, uMoonPhase: { value: this.moonPhase }, uMoonSize: { value: 0.05 }, uMoonSmooth: { value: 0 },
         uMoonVis: { value: 0 }, uHemi: { value: 1 }, uSunSize: { value: 0.04 }, uOvercast: { value: 0 }, uFlash: { value: 0 }, uAurora: { value: 0 }, uMilky: { value: 0 },
         uCloudLit: { value: new THREE.Color() }, uCloudDark: { value: new THREE.Color() }, uCloudRim: { value: new THREE.Color() }, uFogCol: { value: new THREE.Color() }, uHaze: { value: 0 },
         uGlowCol: { value: new THREE.Color() }, uGlow: { value: 0 }, uBeltCol: { value: new THREE.Color() }, uBelt: { value: 0 },
@@ -517,6 +521,7 @@ export class Sky {
     const mo = this.moonOverride;
     U.uMoonDir.value.copy(mo ? mo.dir : this.moonDir).normalize();
     U.uMoonSize.value = mo ? mo.size : 0.055;
+    U.uMoonSmooth.value = mo ? 1 : 0;
     U.uMoonPhase.value = this.moonPhase;
     // a new moon is (nearly) invisible; the cinematic moon always shows
     const litFrac = 0.5 - 0.5 * Math.cos(this.moonPhase * Math.PI * 2);

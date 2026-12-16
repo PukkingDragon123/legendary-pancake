@@ -192,6 +192,8 @@ export class Scene {
   private shiftXCur = 0;
   /** depth-of-field strength while a director wants it (null = the view's own) */
   blurOverride: number | null = null;
+  /** [flight27] distance fog a director wants instead of the view's own (e.g. the night flight's misty horizon) */
+  fogOverride: { near: number; far: number } | null = null;
   /** sees world pointer input first (build mode); return true to swallow it */
   interceptor: PointerHook | null = null;
   /** called every world frame after the built-in updates (weather, house animations...) */
@@ -517,6 +519,12 @@ export class Scene {
     else if (v === 'wake') this.skyMode = 'dawn';
     else this.skyMode = 'clock';
     this.applySky();
+  }
+
+  /** [flight27] Lend the porch lantern's warm light to a lantern somewhere else in the world (null puts it back). */
+  lendPorchGlow(at: THREE.Vector3 | null) {
+    if (at) this.porchGlow.position.copy(at);
+    else this.porchGlow.position.copy(this.house.spots.porch).add(new THREE.Vector3(0.6, 1.9, 1.1));
   }
 
   /** Force a time of day (e.g. for previews); null returns to the clock. */
@@ -983,6 +991,7 @@ export class Scene {
       const wf = this.weather?.vis.fog ?? 0, oc = this.weather?.vis.overcast ?? 0;
       this.sky.fog.near = (c.dist + 18) * (1 - wf * 0.5) * (1 - oc * 0.15);
       this.sky.fog.far = (c.dist + 480) * (1 - wf * 0.6) * (1 - oc * 0.25);
+      if (this.fogOverride) { this.sky.fog.near = this.fogOverride.near; this.sky.fog.far = this.fogOverride.far; }
       // focus the depth of field on the subject the camera looks at
       this.post.grade.focus = c.dist;
       this.post.grade.focusRange = Math.max(3, c.dist * 0.3);

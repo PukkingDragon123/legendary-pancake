@@ -61,6 +61,10 @@ export class Vista {
   private atlas: THREE.WebGLRenderTarget | null = null;
   private tier: 'high' | 'medium' | 'low' = 'high';
   private groundMat: THREE.MeshLambertMaterial;
+  /** [flight27] the night flight's extra woods (made on first use), and the season they wear */
+  private fill: { mesh: THREE.Mesh; list: Tree[] } | null = null;
+  private season: SeasonInfo | null = null;
+  private flying = false;
 
   constructor(_plan: ForestPlan, quality: 'low' | 'high') {
     this.group.name = 'vista';
@@ -271,6 +275,7 @@ export class Vista {
       this.impMat.uniforms.uAtlas.value = rt.texture;
       this.atlas = rt;
       this.applyTier();
+      if (this.fill) this.fill.mesh.visible = this.flying;
     });
   }
 
@@ -354,7 +359,9 @@ export class Vista {
 
   /** Dress the far woods for the season (autumn colours on some broadleaves, bare winter broadleaves). */
   setSeason(info: SeasonInfo) {
+    this.season = info;
     this.groundMat.color.setHex({ spring: 0xf6fbf0, summer: 0xffffff, autumn: 0xf4eed8, winter: 0xe6eae6 }[info.season]); // as the clearing's ground
+    if (this.flying) this.groundMat.color.multiplyScalar(FLIGHT_FLOOR);
     const turned = info.season === 'autumn' ? 0.22 + 0.26 * info.t : 0;
     const stateOf = (t: Tree, i: number, band: number) => {
       if (this.kinds[t.kind].conifer) return 0;
@@ -383,6 +390,65 @@ export class Vista {
       this.trees[band].forEach((t, i) => a.setX(i, stateOf(t, i, band)));
       a.needsUpdate = true;
     });
+    if (this.fill) {
+      const a = this.fill.mesh.geometry.getAttribute('iState') as THREE.InstancedBufferAttribute;
+      this.fill.list.forEach((t, i) => a.setX(i, stateOf(t, i, 3)));
+      a.needsUpdate = true;
+    }
+  }
+
+  /**
+   * [flight27] Dress the woods for the bedtime flight: the open meadow in front of the home cameras and the far woods'
+   * glades fill with trees (impostor cards, one draw call, thicker near the clearing and larger out to the first hills),
+   * so a camera up in the night sky never finds bare ground; the floor under the far woods sinks into shade, as it does
+   * under a real canopy at night. Off again when the flight is over (the home views keep their meadow).
+   */
+  setFlight(on: boolean) {
+    if (on === this.flying) return;
+    this.flying = on;
+    if (on && !this.fill) this.buildFill();
+    if (this.fill) this.fill.mesh.visible = on && !!this.atlas;
+    if (this.season) this.setSeason(this.season);
+    else this.groundMat.color.setScalar(on ? FLIGHT_FLOOR : 1);
+  }
+
+  private buildFill() {
+    const r = rng(SEED ^ 0xf11e), list: Tree[] = [];
+    // a jittered grid that opens out with distance (the trees grow with it, so the crowns still close up)
+    for (let ring = 27; ring < 268;) {
+      const step = 2.9 + ring * 0.021;
+      const n = Math.max(8, Math.round((Math.PI * 2 * ring) / step));
+      for (let i = 0; i < n; i++) {
+        const a = ((i + r() * 0.8) / n) * Math.PI * 2, d = ring + r.range(-0.45, 0.45) * step;
+        const x = Math.sin(a) * d, z = Math.cos(a) * d;
+        if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 1.5) continue;
+        const k = r();
+        const kind = k < 0.3 + Math.min(0.35, d / 420) ? r.pick([4, 5, 4]) : r.pick([0, 0, 1, 2, 3]);
+        const s = (0.95 + d * 0.0042) * r.range(0.86, 1.14);
+        list.push({ x, y: outerY(x, z) - 0.2, z, s, yaw: 0, kind, tint: 0.8 + r() * 0.22 });
+      }
+      ring += step;
+    }
+    const kinds = this.kinds;
+    const g = new THREE.InstancedBufferGeometry();
+    g.setAttribute('position', new THREE.Float32BufferAttribute([-0.5, 0, 0, 0.5, 0, 0, 0.5, 1, 0, -0.5, 1, 0], 3));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const pos = new Float32Array(list.length * 4), cell = new Float32Array(list.length * 3), st = new Float32Array(list.length);
+    list.forEach((t, i) => {
+      pos.set([t.x, t.y, t.z, t.s], i * 4);
+      const green = kinds[t.kind].conifer ? 8 + (t.kind - 4) : t.kind, autumn = kinds[t.kind].conifer ? green : t.kind + 4;
+      cell.set([green, autumn, t.tint], i * 3);
+    });
+    g.setAttribute('iPos', new THREE.InstancedBufferAttribute(pos, 4));
+    g.setAttribute('iCell', new THREE.InstancedBufferAttribute(cell, 3));
+    g.setAttribute('iState', new THREE.InstancedBufferAttribute(st, 1));
+    g.instanceCount = list.length;
+    const mesh = new THREE.Mesh(g, this.impMat);
+    mesh.frustumCulled = false;
+    mesh.name = 'vista:flightwoods';
+    mesh.visible = false;
+    this.group.add(mesh);
+    this.fill = { mesh, list };
   }
 
   update(t: number, _camera: THREE.Camera) { for (const r of this.ridges) r.mat.uniforms.uTime.value = t; }
@@ -392,6 +458,8 @@ export class Vista {
 
 /** the square every tree kind is baked into (model units, base at the bottom centre) */
 const FRAME = 8.4;
+/** [flight27] how bright the floor under the far woods stays during the night flight (the canopy's shade) */
+const FLIGHT_FLOOR = 0.42;
 interface Tree { x: number; y: number; z: number; s: number; yaw: number; kind: number; tint: number }
 interface Kind2 { conifer: boolean; geo: THREE.BufferGeometry; bake: THREE.BufferGeometry; trunk: boolean }
 

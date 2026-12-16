@@ -9,9 +9,12 @@
 //      box appears and your phone goes to bed in it, padlocked (the night lock is real: it holds until the alarm).
 //   3. Your owl packs: a spin, a puff, and the trail backpack is on.
 //   4. The real Earth comes up: choose tonight's place (ui/globepick.tsx).
-//   5. The flight (world/nightflight.ts): your owl circles high over the real Hollow at night while you breathe for
-//      five minutes; a quiet question to think about drifts in now and then. When it lands, the night begins.
+//   5. The flight (world/nightflight.ts): your owl waits on the lookout at the very top of the tree house while you
+//      choose: "Breathe with your owl" (it circles high over the moonlit woods while you breathe for five minutes, a
+//      quiet question drifting in now and then) or "Just fly" (half a minute out toward the moon, no prompts). Then it
+//      takes off; when it has flown, the night begins.
 // Without WebGL the same ritual sits on a night-blue backdrop.
+import type { JSX } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { sound } from '../audio/sound.ts';
 import { BreathSession, PATTERN, type Phase } from '../breathe/session.ts';
@@ -20,7 +23,8 @@ import { blockStatus, demoTonight, setPhoneLock, setRoutine, startNight, syncRem
 import { DAY_NAME, setNight, toHHMM, toMin } from '../game/routine.ts';
 import { dayKey, edit, save, type Profile } from '../game/store.ts';
 import { Bedroom, type Free, type Hot } from '../world/bedtime/room.ts';
-import { startNightFlight, type NightFlight } from '../world/nightflight.ts';
+import { startNightFlight, type FlightMode, type NightFlight } from '../world/nightflight.ts';
+import { FLY, LAUNCH, lastFlight } from '../world/flightpath.ts';
 import type { OwlLook } from '../owl/model.ts';
 import { BreathePicker } from './breathe.tsx';
 import { transition } from './chrome/transition.ts';
@@ -399,34 +403,92 @@ function pencilURL() {
   });
 }
 
-// ------------------------------------------------------------------ the breathing flight
+// ------------------------------------------------------------------ the flight from the top of the tree house
 
+type FlyStage = 'choose' | 'launch' | 'breathe' | 'fly' | 'away';
+
+/**
+ * [flight27] The flight. Your owl waits on the lookout at the very top of the tree house while you choose how to fly:
+ * "Breathe with your owl" (the slow-breathing flight, a few minutes, with a quiet question now and then) or "Just fly"
+ * (about twenty-five seconds over the moonlit woods with no prompts, then the night begins). The last choice is offered
+ * first. Then it takes off.
+ */
 function Flight(p: { onArrive: () => void; arriving: boolean }) {
   const sc = sceneRef.current;
   const s = save.value;
   const a = AREA[s.area];
   const slow = s.profile.latency === 'slow' || s.profile.latency === 'long';
   const pattern = PATTERN[slow ? 'sleep' : 'settle'] ?? PATTERN.settle;
+  const remembered = s.breath.flight != null;
+  const first = useMemo(() => lastFlight(save.value.breath), []);
+  const [stage, setStage] = useState<FlyStage>('choose');
   const [phase, setPhase] = useState<Phase>(pattern.phases[0]);
   const [count, setCount] = useState(0);
   const [left, setLeft] = useState(FLIGHT_MIN * 60);
   const [q, setQ] = useState(0);
   const [done, setDone] = useState(false);
+  const [wide, setWide] = useState(isWide());
   const ring = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
-  const stage = useRef<NightFlight | null>(null);
-  const session = useMemo(() => new BreathSession(pattern, FLIGHT_MIN), []);
+  const world = useRef<NightFlight | null>(null);
+  const handed = useRef(false);
 
+  useEffect(() => { const f = () => setWide(isWide()); addEventListener('resize', f); return () => removeEventListener('resize', f); }, []);
+  // the world: your owl up on its lookout at the very top of the tree house, under the stars
   useEffect(() => {
-    // over the real Hollow: the oak, the clearing and the forest belts, at night
     let st: NightFlight | null = null;
     if (sc) {
       sc.post.enabled = true;
       try { st = startNightFlight(sc, tripLook(save.value.look), save.value.look); } catch (e) { console.warn('flight failed', e); }
-      stage.current = st;
+      world.current = st;
     }
-    sound.music('music_breath');
     sound.preload(['breath_in', 'breath_out', 'breath_hold']);
+    if (import.meta.env.DEV) (window as unknown as { hhFlight: unknown }).hhFlight = { world: () => world.current, choose: (m: FlightMode) => choose(m), stage: () => stageRef.current };
+    return () => { sound.music(null); try { st?.stop(); } catch { /* scene busy */ } };
+  }, []);
+  const stageRef = useRef<FlyStage>('choose');
+  stageRef.current = stage;
+
+  /** to the night screen, under a soft transition (the camera is far up in the sky) */
+  const handOff = () => {
+    if (handed.current) return;
+    handed.current = true;
+    void transition('dream', () => { p.onArrive(); });
+  };
+
+  function choose(m: FlightMode) {
+    if (stageRef.current !== 'choose') return;
+    tap('ui_confirm', 0.5);
+    haptic(10);
+    edit((x) => { x.breath.flight = m; });
+    setStage('launch');
+    const w = world.current;
+    if (m === 'breathe') sound.music('music_breath');
+    if (!w) { setStage(m === 'breathe' ? 'breathe' : 'away'); if (m === 'fly') setTimeout(handOff, 2600); return; }
+    w.launch(m);
+    if (m === 'fly') w.onAway = () => { setStage('away'); setTimeout(handOff, 2600); };
+    // the prompts wait until your owl is up and away from the tree house
+    setTimeout(() => { if (stageRef.current === 'launch') setStage(m); }, (LAUNCH.push + (m === 'breathe' ? LAUNCH.climb - 0.6 : 1.4)) * 1000);
+  }
+
+  // "Just fly": the route bar fills with the flight; a safety net hands over if the world could not say
+  useEffect(() => {
+    if (stage !== 'fly') return undefined;
+    let raf = 0;
+    const loop = () => {
+      raf = requestAnimationFrame(loop);
+      const u = (world.current?.since() ?? 0) - LAUNCH.push;
+      bar.current?.style.setProperty('--p', String(Math.max(0, Math.min(1, u / FLY.away))));
+    };
+    raf = requestAnimationFrame(loop);
+    const safety = setTimeout(handOff, (FLY.away + 6) * 1000);
+    return () => { cancelAnimationFrame(raf); clearTimeout(safety); };
+  }, [stage]);
+
+  // "Breathe with your owl": the breathing session, its halo round your owl, the quiet questions
+  useEffect(() => {
+    if (stage !== 'breathe') return undefined;
+    const session = new BreathSession(pattern, FLIGHT_MIN);
     session.onPhase = (ph) => {
       setPhase(ph);
       sound.play(ph.kind === 'in' ? 'breath_in' : ph.kind === 'out' ? 'breath_out' : 'breath_hold', { volume: 0.32 });
@@ -438,11 +500,11 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
       const dt = Math.min(0.1, (now - last) / 1000);
       last = now;
       const b = session.step(dt);
-      stage.current?.setBreath(b.lung);
+      world.current?.setBreath(b.lung);
       if (ring.current) {
         ring.current.style.setProperty('--lung', b.lung.toFixed(3));
         // the halo breathes round your owl, following it gently
-        const o = stage.current?.pipScreen();
+        const o = world.current?.pipScreen();
         if (o && Number.isFinite(o.x)) { hx += (o.x - hx) * Math.min(1, dt * 3); hy += (o.y + 30 - hy) * Math.min(1, dt * 3); ring.current.style.left = `${Math.round(hx)}px`; ring.current.style.top = `${Math.round(hy)}px`; }
       }
       const rem = Math.max(0, Math.ceil(b.total - b.elapsed));
@@ -453,45 +515,75 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
     };
     raf = requestAnimationFrame(loop);
     const qt = setInterval(() => setQ((n) => n + 1), 36000);
-    return () => { cancelAnimationFrame(raf); clearInterval(qt); sound.music(null); try { st?.stop(); } catch { /* scene busy */ } };
-  }, []);
+    return () => { cancelAnimationFrame(raf); clearInterval(qt); };
+  }, [stage]);
 
-  // if you have dozed off by the time he lands, the night starts by itself
-  useEffect(() => { if (!done) return undefined; const id = setTimeout(() => p.onArrive(), 9000); return () => clearTimeout(id); }, [done]);
+  // if you have dozed off by the time it lands, the night starts by itself
+  useEffect(() => { if (!done) return undefined; const id = setTimeout(handOff, 9000); return () => clearTimeout(id); }, [done]);
   const r = REFLECT[q % REFLECT.length];
   const mm = Math.floor(left / 60), ss = String(left % 60).padStart(2, '0');
+  const where = a?.name ?? 'the woods';
+  const breatheSub = slow ? '4-7-8 breathing, about five minutes' : 'Slow breathing, about five minutes';
+  const route = (eta: JSX.Element | string) => (
+    <header class="bd-route">
+      <div class="bd-route-in">
+        <span class="from"><Px name="treehouse" size={30} />Home</span>
+        <span class="track" ref={bar}><i class="fill" /><i class="owl" /></span>
+        <span class="to"><Px name="map" size={30} />{a?.title ?? 'The woods'}</span>
+      </div>
+      <span class="eta">{eta}</span>
+    </header>
+  );
   return (
-    <div class={'bd bd-fly' + (done ? ' done' : '')} role="dialog" aria-label="The flight">
-      <header class="bd-route">
-        <div class="bd-route-in">
-          <span class="from"><Px name="treehouse" size={30} />Home</span>
-          <span class="track" ref={bar}><i class="fill" /><i class="owl" /></span>
-          <span class="to"><Px name="map" size={30} />{a?.title ?? 'The woods'}</span>
+    <div class={'bd bd-fly fl-' + stage + (done ? ' done' : '') + (wide ? ' wide' : '')} role="dialog" aria-label="The flight">
+      {stage === 'choose' && <section class="fl-pick" aria-label="How shall we fly tonight?">
+        <div class="fl-head hh-wood-sm">
+          <span class="bd-kicker">From the top of the tree house</span>
+          <h2>How shall we fly tonight?</h2>
         </div>
-        <span class="eta">{done ? 'Arriving' : <><b class="num">{mm}:{ss}</b> to {a?.name ?? 'the woods'}</>}</span>
-      </header>
+        <div class="fl-opts">
+          {([
+            { m: 'breathe' as const, icon: 'wind', title: 'Breathe with your owl', sub: keepRhythm(breatheSub) },
+            { m: 'fly' as const, icon: 'wd_feather', title: 'Just fly', sub: 'A short flight over the moonlit woods, about half a minute' },
+          ]).map((o) => (
+            <Paper as="button" kind="cream" opts={{ edge: 0.25, edgeW: 6, seed: o.m === 'fly' ? 12 : 11 }} class={'fl-opt' + (o.m === first ? ' sel' : '')} onClick={() => choose(o.m)} label={o.title}>
+              {remembered && o.m === first && <span class="fl-last">Last time</span>}
+              <span class="fl-ico"><Px name={o.icon} size={52} /></span>
+              <b>{o.title}</b>
+              <small>{o.sub}</small>
+            </Paper>
+          ))}
+        </div>
+      </section>}
 
-      {!done && <div class="bd-breath" ref={ring} aria-live="polite">
+      {(stage === 'launch' || stage === 'fly') && <div class="bd-cap fl-cap" key={stage}><b>{stage === 'launch' ? 'Up and away…' : `Off to ${where}`}</b>{stage === 'fly' && <small>Over the moonlit woods. Nothing to do but watch.</small>}</div>}
+      {stage === 'fly' && route(<>Flying to {where}</>)}
+      {stage === 'away' && <div class="bd-arrive fl-away">
+        <span class="bd-kicker">Goodnight</span>
+        <h1>Sleep well</h1>
+        <p>Your owl flies on to {a?.title ?? 'the woods'}, and will be home with treasures by morning.</p>
+      </div>}
+
+      {stage === 'breathe' && route(done ? 'Arriving' : <><b class="num">{mm}:{ss}</b> to {where}</>)}
+      {stage === 'breathe' && !done && <div class="bd-breath" ref={ring} aria-live="polite">
         <span class="ring" /><span class="ring r2" />
         <span class="cue"><b>{phase.label}</b><span class="num">{count}</span></span>
       </div>}
-
-      {!done && <div class="bd-think" key={q}>
+      {stage === 'breathe' && !done && <div class="bd-think" key={q}>
         <b>{r.q}</b>
         <small>{r.sub}</small>
       </div>}
-
-      {done && <div class="bd-arrive">
+      {stage === 'breathe' && done && <div class="bd-arrive">
         <span class="bd-kicker">You’ve arrived</span>
         <h1>{a?.title ?? 'The woods'}</h1>
         <p>Your owl will explore while you sleep, and be home with treasures by morning. The night starts in a moment.</p>
-        <button class="bd-go btn pillow night" onClick={() => { tap('ui_confirm', 0.5); p.onArrive(); }} disabled={p.arriving}>
+        <button class="bd-go btn pillow night" onClick={() => { tap('ui_confirm', 0.5); handOff(); }} disabled={p.arriving}>
           <span class="bd-go-moon" aria-hidden="true" />
           <span class="bd-go-txt"><b>Goodnight</b><small>Start the night</small></span>
         </button>
       </div>}
 
-      {!done && <button class="bd-skip" onClick={() => { tap('ui_tap', 0.4); p.onArrive(); }}>Skip to sleep</button>}
+      {stage !== 'away' && !(stage === 'breathe' && done) && <button class="bd-skip" onClick={() => { tap('ui_tap', 0.4); handOff(); }}>Skip to sleep</button>}
       <i class="bd-bar t" /><i class="bd-bar b" />
     </div>
   );
