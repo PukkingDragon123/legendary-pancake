@@ -24,6 +24,13 @@ claude plugin install blockbench-mcp@blockbench-mcp-project --scope user
 ```
 Blender: also install the Blender add-on from mcp-for-blender. Blockbench: File › Plugins › Load from URL `https://jasonjgardner.github.io/blockbench-mcp-plugin/mcp.js`. Pixel: Aseprite + diivi/aseprite-mcp (free: LibreSprite + `uvx libresprite-mcp`). Roblox: Studio › Assistant › Manage MCP Servers.
 
+Extra skills worth having (Anthropic's: skill-creator to test/improve forge, frontend-design for game UI, webapp-testing for web-game screenshots):
+```bash
+claude plugin marketplace add anthropics/skills
+claude plugin install example-skills@anthropic-agent-skills
+```
+No community art skill reaches this bar; forge stays the core.
+
 ## Use
 | say | gets |
 |---|---|
