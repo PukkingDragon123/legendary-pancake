@@ -159,7 +159,7 @@ export class PlayStage {
   /** looking at you after something happened */
   private gazeT = 0;
   // petting
-  private pet = { on: false, zone: 'head' as Zone, side: 0, heat: 0, rub: 0, speed: 0, t: 0, coo: 0, mote: 0, cool: 0, last: new THREE.Vector2(), lastAt: 0, hit: new THREE.Vector3(), amt: 0 };
+  private pet = { hearts: 0, on: false, zone: 'head' as Zone, side: 0, heat: 0, rub: 0, speed: 0, t: 0, coo: 0, mote: 0, cool: 0, last: new THREE.Vector2(), lastAt: 0, hit: new THREE.Vector3(), amt: 0 };
   /** callbacks to the interface */
   onPetTick: ((zone: Zone) => void) | null = null;
   onShake: (() => void) | null = null;
@@ -184,7 +184,10 @@ export class PlayStage {
 
   // ---------------------------------------------------------------- enter / leave
 
-  /** Move in close: your owl hops to the middle of the rug and the camera comes down to its eye level. */
+  /**
+   * Move in close: the camera comes down to your owl's eye level and your owl hops a step towards you, out in front of
+   * whatever it was standing by (the room view always has a clear line to it, so a step along that line is clear too).
+   */
   enter(onReady?: () => void) {
     const sc = this.sc;
     this.saved = { shift: sc.shift, blur: sc.blurOverride, place: sc.owlPlace };
@@ -195,17 +198,39 @@ export class PlayStage {
     sc.blurOverride = 0.62;
     this.measure();
     this.base.copy(sc.owlPlace === 'inside' ? this.owl.node.position : sc.spot('inside'));
+    this.frameFrom();
     sc.director = (dt) => this.shot(dt);
     const go = () => {
-      this.base.copy(this.owl.node.position);
+      const from = this.owl.node.position.clone();
+      this.base.copy(from);
       this.measure();
+      this.frameFrom();
+      // the step forward: up to 0.9 m, leaving the camera room to stand back (it never leaves the room)
+      const step = M.clamp(this.reach - 3.4, 0, 0.9);
+      this.base.add(new THREE.Vector3(Math.sin(this.yaw), 0, Math.cos(this.yaw)).multiplyScalar(step));
+      this.reach -= step;
+      this.owl.node.rotation.y = 0;
       this.ready = true;
       this.owl.setMood('happy', 1.4);
-      this.owl.play('hop');
-      this.gazeT = 2.5;
+      this.gazeT = 3;
+      const d = from.clone().sub(this.base);
+      if (step > 0.05) {
+        this.owlSound('hop');
+        this.play({
+          name: 'arrive', dur: 0.62,
+          tick: (f, k) => {
+            const u = ease(k), a = Math.sin(Math.PI * k);
+            f.off.copy(d).multiplyScalar(1 - u); f.off.y += a * 0.34;
+            f.hold.wingL = a * 0.7; f.hold.wingR = a * 0.7; f.hold.tuft = a * 0.4;
+            f.scl.set(1 - a * 0.04, 1 + a * 0.06, 1 - a * 0.04);
+            if (k > 0.9) f.scl.set(1.06, 0.92, 1.06);
+          },
+          end: () => { this.owlSound('land'); this.sc.fx.burst('dust', this.base.x, this.base.y + 0.05, this.base.z, 4); },
+        });
+      }
       onReady?.();
     };
-    if (sc.owlPlace === 'inside' && this.owl.pose === 'stand') { this.owl.node.rotation.y = 0; go(); }
+    if (sc.owlPlace === 'inside' && this.owl.pose === 'stand' && !(sc as unknown as { trip: unknown }).trip) go();
     else sc.moveOwl('inside', go);
   }
 
@@ -244,15 +269,23 @@ export class PlayStage {
     }
   }
 
-  /** the camera: in front of your owl at its eye level, a little above, pulled back for the big moves */
+  /**
+   * the camera: in front of your owl, a little above its eyes, from the side the room is normally seen from, closer
+   * than the room view (but never out past the open front of the room, where the camera would see the meadow under
+   * the floor); pulled back for the big moves
+   */
   private shot(dt: number): CamShot {
     const a = this.sc.camera.aspect, portrait = a < 1, D = this.dims;
-    const fov = portrait ? 42 : 34;
-    // the owl fills about 40% of a phone's height (above the control strip), half of a wide screen's
-    const fill = portrait ? 0.36 : 0.5, tan = Math.tan(M.degToRad(fov / 2));
-    const dist = Math.max(D.h / fill / (2 * tan), (portrait ? D.w * 2.6 : 0) / (2 * tan * a));
-    const want = this.clip?.pull ?? 1;
-    this.camPull += (want - this.camPull) * Math.min(1, dt * 2.2);
+    const lens = portrait ? 50 : 38;
+    // the owl fills about 42% of a phone's height (between the plaque and the control strip), 55% of a wide screen's;
+    // where the room is too shallow for the camera to stand that far back, the lens widens instead
+    const wk = this.wideK += ((this.wide ? 1 : 0) - this.wideK) * Math.min(1, dt * 2.5);
+    const fill = M.lerp(portrait ? 0.42 : 0.55, portrait ? 0.3 : 0.44, wk), want = D.h / fill / 2;
+    const dist = Math.min(want / Math.tan(M.degToRad(lens / 2)), this.reach);
+    const pullTo = this.clip?.pull ?? 1;
+    this.camPull += (pullTo - this.camPull) * Math.min(1, dt * 2.2);
+    const far = dist * this.camPull, d = Math.min(far, this.reach * 1.02);
+    const fov = M.clamp(M.radToDeg(2 * Math.atan((want * far) / dist / d)), lens, 74);
     const fw = this.clip?.follow ? 1 : 0;
     this.camFollow += (fw - this.camFollow) * Math.min(1, dt * 2.5);
     const base = this.base;
@@ -261,9 +294,21 @@ export class PlayStage {
       const p = this.owl.node.position;
       this.camTarget.lerp(new THREE.Vector3(p.x, p.y + D.h * 0.5, p.z), this.camFollow * 0.45);
     }
-    // the strip at the bottom of a phone covers about a third: the owl stands in the clear space above it
-    this.sc.shift = portrait ? 0.26 : 0.14;
-    return { yaw: 0, pitch: portrait ? 0.13 : 0.1, dist: dist * this.camPull, target: this.camTarget.clone(), fov };
+    // the strip at the bottom of a phone covers about a quarter: the owl stands in the clear space above it
+    this.sc.shift = portrait ? M.lerp(0.2, 0.3, wk) : 0.12;
+    return { yaw: this.yaw, pitch: portrait ? M.lerp(0.14, 0.34, wk) : M.lerp(0.11, 0.24, wk), dist: d, target: this.camTarget.clone(), fov };
+  }
+  /** frame a little wider and from higher up, so the rune circles on the floor show above the taller strip */
+  wide = false;
+  private wideK = 0;
+  /** the room view's angle on the owl, and how far back the camera may stand (the room's open front) */
+  private yaw = 0.1;
+  private reach = 5;
+  private frameFrom() {
+    const cam = this.sc.camera.position, b = this.base;
+    const dx = cam.x - b.x, dz = cam.z - b.z;
+    this.yaw = M.clamp(Math.atan2(dx, dz), -0.4, 0.4);
+    this.reach = M.clamp(Math.hypot(dx, dz) * 0.97, 2.6, 8);
   }
 
   // ---------------------------------------------------------------- the frame
@@ -445,15 +490,15 @@ export class PlayStage {
       case 'head':
         // a happy squint, leaning up into the scratch, the head tipping towards the hand
         this.mood('happy', 0.5);
-        f.hold.lid = 0.42 * k; f.hold.roll = -P.side * 0.22 * k + Math.sin(t * 2.2) * 0.04 * k; f.hold.pitch = -0.1 * k; f.hold.tuft = -0.35 * k; f.hold.sy = 0.025 * k;
-        f.rot.z = -P.side * 0.05 * k;
+        f.hold.lid = 0.62 * k; f.hold.roll = -P.side * 0.3 * k + Math.sin(t * 2.2) * 0.06 * k; f.hold.pitch = -0.12 * k; f.hold.tuft = -0.45 * k; f.hold.sy = 0.03 * k;
+        f.rot.z = -P.side * 0.08 * k + Math.sin(t * 2.2) * 0.02 * k; f.rot.x = 0.05 * k;
         break;
       case 'chin':
         // melting: eyes shut, chin up, sinking into its fluff
         this.mood('calm', 0.6);
-        f.hold.pitch = -0.38 * k; f.hold.sy = -0.07 * k; f.hold.tuft = -0.6 * k; f.hold.wingL = -0.05 * k; f.hold.wingR = -0.05 * k;
-        f.scl.set(1 + 0.03 * k, 1 - 0.03 * k, 1 + 0.03 * k);
-        f.rot.x = -0.06 * k;
+        f.hold.lid = 0.85 * k; f.hold.pitch = -0.42 * k; f.hold.sy = -0.08 * k; f.hold.tuft = -0.7 * k; f.hold.wingL = -0.06 * k; f.hold.wingR = -0.06 * k;
+        f.scl.set(1 + 0.05 * k, 1 - 0.05 * k, 1 + 0.05 * k);
+        f.rot.x = -0.07 * k; f.rot.z = Math.sin(t * 1.3) * 0.03 * k;
         break;
       case 'belly':
         // ticklish: a wriggle, wings flapping in, a giggly hoot now and then
@@ -475,7 +520,12 @@ export class PlayStage {
     if ((P.mote -= dt) <= 0 && P.amt > 30) {
       P.mote = 0.75;
       const at = P.hit.clone().add(new THREE.Vector3(0, 0.1, 0.12));
-      if (P.zone === 'side') this.feathers(at, 1); else this.sc.fx.burst('hearts', at.x, at.y, at.z, 2);
+      if (P.zone === 'side') this.feathers(at, 1);
+      else {
+        this.sc.fx.burst('hearts', at.x, at.y, at.z, 2);
+        // now and then a small heart of light drifts up from your hand
+        if ((P.hearts = (P.hearts + 1) % 2) === 0) this.lightShape('heart', at.clone().add(new THREE.Vector3(R(-0.1, 0.1), 0.15, 0.1)), 0.26, [0xffb8a0, 0xffd8b0, 0xfff0d8], { rise: 0.42, n: 22, life: 1.7 });
+      }
       this.onPetTick?.(P.zone);
     }
   }
@@ -528,7 +578,7 @@ export class PlayStage {
     const canvas = runeCanvas(stroke, 0);
     const tex = new THREE.CanvasTexture(canvas);
     tex.colorSpace = THREE.SRGBColorSpace;
-    const size = Math.max(this.dims.w * 2.1, this.dims.h * 1.25);
+    const size = M.clamp(this.dims.h * 1.35, 1.6, 2.6);
     const mat = new THREE.MeshBasicMaterial({ map: tex, color: new THREE.Color(2.4, 1.6, 0.75), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 });
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(size, size).rotateX(-Math.PI / 2), mat);
     mesh.position.copy(this.base).add(new THREE.Vector3(0, 0.025, 0.05));
@@ -650,9 +700,9 @@ export class PlayStage {
       tick: (f, k, dt) => {
         // gold falling from above, glints and turning gold leaf
         if (k < 0.75 && (drop -= dt) <= 0) {
-          drop = 0.03;
+          drop = 0.02;
           const x = b.x + R(-1, 1) * D.w * 1.1, z = b.z + R(-0.6, 0.8) * D.d, y = b.y + D.h * R(1.3, 1.9);
-          if (Math.random() < 0.7) fx.emit({ x, y, z, vy: R(-1.2, -0.6), life: R(1, 1.5), frame: SPR.spark1, color: Math.random() < 0.5 ? 0xffd070 : 0xfff2c8, size: R(0.06, 0.1), gravity: 0.6, fadeIn: 0.1, fadeOut: 0.5, floor: b.y });
+          if (Math.random() < 0.7) fx.emit({ x, y, z, vy: R(-1.2, -0.6), life: R(1, 1.5), frame: SPR.spark1, color: Math.random() < 0.5 ? 0xffd070 : 0xfff2c8, size: R(0.08, 0.14), gravity: 0.6, fadeIn: 0.1, fadeOut: 0.5, floor: b.y });
           else fx.emit({ x, y, z, vx: R(-0.2, 0.2), vy: R(-0.6, -0.2), vz: R(-0.2, 0.2), life: R(1.6, 2.2), frame: SPR.pixel, color: [0xe0a838, 0xf0c860, 0xc88a2c][Math.floor(Math.random() * 3)], size: R(0.06, 0.09), gravity: 1.2, drag: 1.4, flutter: 0.4, land: true, floor: b.y });
         }
         f.look = new THREE.Vector3(b.x, b.y + D.h * 2.2, b.z + D.d * 0.8);
@@ -776,7 +826,7 @@ export class PlayStage {
   /** a figure-eight flight round the room (the infinity spell and the loop-the-loop trick); `amp` < 1 for a half try */
   flight(dur: number, amp: number, after?: () => void) {
     const D = this.dims, b = this.base, fx = this.sc.fx;
-    const A = Math.max(1.1, D.w * 1.25) * amp, H = D.h * 0.75 * Math.max(0.5, amp);
+    const A = M.clamp(D.w, 0.9, 1.5) * amp, H = D.h * 0.7 * Math.max(0.5, amp);
     const prev = new THREE.Vector3(), cur = new THREE.Vector3();
     let yaw = 0, tr = 0, flying = false;
     this.mood('excited', dur);

@@ -21,16 +21,18 @@
 .pl-next { font-size: 13px; line-height: 1.1; color: #f1d9b8; opacity: 0.9; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); white-space: nowrap; }
 
 /* what just happened: a small paper label under the plaque */
-.pl-cap { position: absolute; left: 50%; top: calc(76px + var(--safe-t)); transform: translateX(-50%); max-width: calc(100% - 32px); padding: 3px 14px 4px; font-size: 16px; line-height: 1.2; color: var(--ink); text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; z-index: 2; pointer-events: none; animation: plCap 0.4s var(--pop) both; filter: var(--drop); }
+.pl-cap { position: absolute; left: 50%; top: calc(98px + var(--safe-t)); transform: translateX(-50%); width: max-content; max-width: min(340px, calc(100% - 32px)); padding: 3px 14px 4px; font-size: 15px; line-height: 1.2; color: var(--ink); text-align: center; z-index: 2; pointer-events: none; animation: plCap 0.4s var(--pop) both; filter: var(--drop); }
 .pl-cap.gold { color: #4a2a0a; }
 
 /* ---------------------------------------------------------------- the control strip */
 .pl-strip { position: absolute; left: 50%; bottom: calc(6px + var(--safe-b)); width: min(760px, calc(100% - 12px)); transform: translateX(-50%); padding: 2px 2px 4px; color: #f8ecd2; pointer-events: auto; z-index: 3; animation: plRise 0.55s var(--ease) both 0.1s; }
 .pl-root.out .pl-strip { animation: plSink 0.28s ease-in both; }
 .pl-root.out .pl-top, .pl-root.out .pl-cap { animation: plLift 0.25s ease-in both; }
-.pl-tabs { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; }
-.pl-tab { display: flex; align-items: center; justify-content: center; gap: 4px; min-height: 46px; padding: 2px 4px; font-family: var(--font-display); font-size: 16px; color: #f3e4c6; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); transition: transform 0.15s var(--pop), filter 0.2s; }
+.pl-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.pl-tab { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 46px; padding: 0 2px; border-width: 7px 5px 6px !important; font-family: var(--font-display); font-size: 16px; color: #f3e4c6; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); transition: transform 0.15s var(--pop), filter 0.2s; }
 .pl-tab .px { flex: none; }
+.pl-tab > span { white-space: nowrap; }
+@media (max-width: 599px) { .pl-tab { flex-direction: column; gap: 0; min-height: 56px; font-size: 14px; line-height: 1.05; } }
 .pl-tab:active { transform: translateY(1px) scale(0.97); }
 .pl-tab.on { color: #3a2410; text-shadow: var(--ink-emboss); }
 .pl-tab:not(.on) .px { filter: saturate(0.75) brightness(0.92); }
@@ -47,7 +49,7 @@
 /* magic and emote tokens: wooden discs with gilt runes or 3D icons, set in brass trays */
 .pl-tokens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 5px; }
 .pl-magic .pl-tokens { grid-template-columns: repeat(4, 1fr); }
-.pl-token { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 60px; padding: 3px 2px 4px; font-family: var(--font-display); font-size: 13px; line-height: 1.05; color: #3a2614; transition: transform 0.15s var(--pop); }
+.pl-token { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 56px; padding: 2px 2px 3px; font-family: var(--font-display); font-size: 13px; line-height: 1.05; color: #3a2614; transition: transform 0.15s var(--pop); }
 .pl-token:active { transform: scale(0.94); }
 .pl-token:disabled { cursor: default; }
 .pl-token > span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
@@ -95,7 +97,7 @@
   .pl-back { left: 18px; top: 4px; }
   .pl-plaque { min-width: 280px; }
   .pl-title { font-size: 22px; }
-  .pl-cap { top: calc(82px + var(--safe-t)); font-size: 17px; }
+  .pl-cap { top: calc(104px + var(--safe-t)); font-size: 17px; max-width: 460px; }
   .pl-strip { bottom: calc(14px + var(--safe-b)); }
   .pl-tab { font-size: 17px; }
   .pl-tokens, .pl-magic .pl-tokens { grid-template-columns: repeat(7, 1fr); }

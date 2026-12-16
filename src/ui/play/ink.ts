@@ -153,12 +153,12 @@ export class InkLayer {
     const head = pts[n - 1];
     // in chunks, each as bright as its age: the newest part (the sparkler's head) is the brightest
     const CH = 10;
-    const passes: [number, number, boolean][] = [[22, 0.05, false], [12, 0.11, false], [6, 0.24, false], [2.6, 0.85, true]];
+    const passes: [number, number, boolean][] = [[28, 0.07, false], [16, 0.15, false], [8, 0.34, false], [4, 0.55, false], [2.4, 1, true]];
     for (const [w, a0, core] of passes) {
       for (let i = 0; i < n - 1; i += CH) {
         const j = Math.min(n - 1, i + CH);
         const age = (now - pts[j].t) / 1000;
-        const live = s.mode === 'live' ? 0.55 + 0.45 * Math.exp(-age * 1.6) : 0.7;
+        const live = s.mode === 'live' ? 0.78 + 0.22 * Math.exp(-age * 1.6) : 0.85;
         const a = a0 * live * all;
         if (a < 0.004) continue;
         g.lineWidth = w * (s.mode === 'gather' ? 1 - k * 0.5 : 1);
@@ -170,9 +170,22 @@ export class InkLayer {
         g.stroke();
       }
     }
+    // beads of brighter light along the trail, twinkling (a sparkler's long exposure is never an even line)
+    if (s.mode !== 'fizzle') {
+      for (let i = 3; i < n; i += 9) {
+        const tw = 0.5 + 0.5 * Math.sin(now * 0.011 + i * 1.7);
+        const a = 0.55 * tw * all;
+        if (a < 0.05) continue;
+        const p = at(pts[i]), r = 2.2 + tw * 2.6;
+        const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r * 2.4);
+        gr.addColorStop(0, `rgba(255,252,240,${a})`); gr.addColorStop(0.35, `rgba(255,220,150,${a * 0.5})`); gr.addColorStop(1, 'rgba(255,180,80,0)');
+        g.fillStyle = gr;
+        g.beginPath(); g.arc(p.x, p.y, r * 2.4, 0, Math.PI * 2); g.fill();
+      }
+    }
     // the hot head of the sparkler while drawing, and the bright knot while gathering
     if (s.mode === 'live' || s.mode === 'gather') {
-      const p = at(head), r = s.mode === 'gather' ? 10 + 22 * k : 13;
+      const p = at(head), r = s.mode === 'gather' ? 12 + 24 * k : 18;
       const gr = g.createRadialGradient(p.x, p.y, 0, p.x, p.y, r);
       gr.addColorStop(0, `rgba(255,250,236,${0.9 * all})`); gr.addColorStop(0.3, `rgba(255,214,140,${0.45 * all})`); gr.addColorStop(1, 'rgba(255,170,60,0)');
       g.fillStyle = gr;

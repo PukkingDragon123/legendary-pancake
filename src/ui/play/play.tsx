@@ -42,7 +42,7 @@ const ZONE_LINE: Record<Zone, string> = { head: 'A head scratch: a happy squint'
 
 /** a short line under the bond plaque (what just happened) */
 const caption = signal<{ text: string; id: number; tone?: 'gold' | 'soft' } | null>(null);
-let cid = 0, ctimer = 0;
+let cid = 0, ctimer = 0, petTok = 0;
 function say(text: string, tone: 'gold' | 'soft' = 'soft', ms = 2400) {
   const id = ++cid;
   caption.value = { text, id, tone };
@@ -121,7 +121,7 @@ function MagicTab(p: { onTrace: (s: Shape) => void }) {
   const ps = play();
   return (
     <div class="pl-well pl-magic">
-      <b class="pl-lead">Draw a rune anywhere, or tap one to trace it</b>
+      <b class="pl-lead">Draw a rune, or tap one to trace it</b>
       <div class="pl-tokens">
         {SPELLS.map((s) => (
           <button key={s.shape} class={'pl-token rune' + (ps.cast.includes(s.shape) ? '' : ' new')} onClick={() => p.onTrace(s.shape)} aria-label={`${s.name}: ${s.line}`}>
@@ -310,6 +310,8 @@ export function PlayMode() {
     };
   }, []);
 
+  // the rune tabs frame your owl a little wider, with the floor in view
+  useEffect(() => { const st = stageR.current; if (st) st.wide = tab !== 'pet'; }, [tab]);
   // leave when the night comes (or anything takes over the day)
   useEffect(() => { if (phase.value !== 'day') exitPlay(); }, [phase.value]);
   // the bond plaque glows when a new level is reached
@@ -369,7 +371,7 @@ export function PlayMode() {
     const step = () => {
       const u = Math.min(1, (performance.now() - t0) / dur), m = Math.floor(u * (n - 1));
       for (; i <= m; i++) { const p = P(i); ink.add(p.x, p.y); }
-      st.track(s.rayAt(((P(Math.max(0, m)).x / innerWidth) * 2 - 1), -((P(Math.max(0, m)).y / innerHeight) * 2 - 1)));
+      { const q = P(Math.max(0, m)); st.track(s.rayAt(q.x, q.y)); }
       if (u < 1) requestAnimationFrame(step);
       else { const pts = ink.end(); readStrokeAs(shape, pts); }
     };
@@ -379,18 +381,19 @@ export function PlayMode() {
     if (tabR.current === 'train') { const id = RUNE_TRICK[shape]; if (id) { setSel(id); const f = feet(); inkR.current!.gather(f.x, f.y, () => { stageR.current!.rune(pts, 2.6); commandR.current(id); }); } return; }
     cast(shape as SpellShape, pts);
   }
-  /** a stroke over your owl, for screenshots and the dev page: `zone` 0 head .. 1 belly */
+  /** a stroke over your owl, for screenshots and the dev page: `v` 0 head .. 1 belly */
   function petAt(v: number, ms = 1600) {
     const st = stageR.current, s = sceneRef.current;
     if (!st || !s) return;
-    const c = s.screenOf(st.at(v, 1));
-    const ray = (x: number, y: number) => s.rayAt((x / innerWidth) * 2 - 1, -((y / innerHeight) * 2 - 1));
+    const c = s.screenOf(st.at(0.78 - v * 0.5, 0.8));
+    const ray = (x: number, y: number) => s.rayAt(x, y);
     st.petStart(ray(c.x, c.y), c.x, c.y);
-    const t0 = performance.now();
+    const t0 = performance.now(), tok = ++petTok;
     const step = () => {
-      const u = (performance.now() - t0) / ms, x = c.x + Math.sin(u * 18) * 26, y = c.y + Math.cos(u * 9) * 6;
+      if (tok !== petTok) return;
+      const s = (performance.now() - t0) / 1000, x = c.x + Math.sin(s * 7) * 26, y = c.y + Math.cos(s * 3.5) * 6;
       st.petMove(ray(x, y), x, y);
-      if (u < 1) requestAnimationFrame(step); else st.petEnd();
+      if (s * 1000 < ms) requestAnimationFrame(step); else st.petEnd();
     };
     requestAnimationFrame(step);
   }
