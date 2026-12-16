@@ -8,10 +8,12 @@ import { defaultEye, type EyeMode, type EyeState } from '../owl/eyes.ts';
 import { buildOwl, type OwlLook, type OwlModel } from '../owl/model.ts';
 import { SPECIES } from '../owl/species.ts';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { plainAlpha } from '../gfx/ink.ts';
 
 const q = new URLSearchParams(location.search);
 const canvas = document.getElementById('c') as HTMLCanvasElement;
-const r = new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true });
+// [owl27] plainAlpha: the ink patch's class in the alpha would otherwise wash every inked part out over the page
+const r = plainAlpha(new THREE.WebGLRenderer({ canvas, antialias: true, preserveDrawingBuffer: true }));
 r.setPixelRatio(Math.min(2, devicePixelRatio));
 r.setSize(innerWidth, innerHeight, false);
 r.shadowMap.enabled = true;
@@ -76,6 +78,10 @@ else if (set === 'actions') {
   const id = q.get('sp') ?? 'tawny';
   const acts: [OwlAction, number][] = [['hop', 0.25], ['dance', 0.5], ['wave', 0.6], ['yawn', 0.9], ['stretch', 0.9], ['flap', 0.5], ['spin', 0.6], ['present', 1.2], ['ruffle', 0.5], ['peck', 0.3]];
   entries = acts.map(([a, at]) => ({ look: sp(id), label: a, action: a, at }));
+} else if (set === 'strip') {
+  // [owl27] a frame strip of one clip: ?set=strip&act=hop&n=8&dur=0.9&sp=tawny
+  const id = q.get('sp') ?? 'tawny', act = (q.get('act') ?? 'hop') as OwlAction, n = +(q.get('n') ?? 8), dur = +(q.get('dur') ?? 1);
+  entries = Array.from({ length: n }, (_, i) => ({ look: sp(id), label: `${act} ${((i / Math.max(1, n - 1)) * dur).toFixed(2)}s`, action: act, at: (i / Math.max(1, n - 1)) * dur }));
 } else entries = SPECIES.map((s) => ({ look: sp(s.id), label: s.name }));
 
 // stills: render each model's face and full portrait (portraits.ts) for art/blender/owls/stills.cjs to save

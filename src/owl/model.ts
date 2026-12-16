@@ -13,9 +13,13 @@ import { PX, type Vec3 } from '../gfx/box.ts';
 import { col } from '../gfx/color.ts';
 import { loadGLB } from '../gfx/glb.ts';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { Eye, type EyeColours } from './eyes.ts';
+import { OwlEye, type OwlEyeLook } from './eye3d.ts';
+import { MEOWL_IRIS } from './meowl.ts';
+import { makeBeak } from './beak.ts';
+import { sculptRig, sculptScene } from './sculpt.ts';
 import { geoOf, type Geo } from './geo.ts';
-import { dropFur, furShells, furUniforms, type FurUniforms } from './fur.ts';
+import { dropFur, furShells, furUniforms, softTwin, type FurUniforms } from './fur.ts';
+import { softUniforms, type SoftUniforms } from './soft.ts';
 import { dressModel, type Dressing } from './outfits.ts';
 import { OWL_RIGS } from './rig.gen.ts';
 import type { OwlRigData } from './rigtypes.ts';
@@ -71,8 +75,8 @@ export interface OwlModel {
   /** the GLB this look shows (a species id, a skin id or 'queen') */
   id: string;
   rig: OwlRig;
-  eyes: [Eye, Eye];
-  /** the eye decals (empty until the GLB is in); their position is the eye centre in the head's frame */
+  eyes: [OwlEye, OwlEye];
+  /** [owl27] the 3D eyes (their position is the dome's centre in the head's frame; userData.eyeR its radius) */
   eyeMeshes: THREE.Mesh[];
   look: OwlLook;
   height: number;
@@ -92,7 +96,11 @@ export interface OwlModel {
   /** the wing meshes (left, right) whose 'spread' morph target opens the folded wing to its full span */
   spread: [THREE.Mesh[], THREE.Mesh[]];
   /** the downy fluff's shells (src/owl/fur.ts): body and legs, head; the actor sways them */
-  fur: { body: FurUniforms; head: FurUniforms } | null;
+  fur: { body: FurUniforms; head: FurUniforms; /** [owl27] the ear tufts' own down */ tuft?: FurUniforms } | null;
+  /** [owl27] the soft body of the body and the head (src/owl/soft.ts): the actor wobbles, breathes and dents them */
+  soft: { body: SoftUniforms; head: SoftUniforms };
+  /** [owl27] each joint's toy-millimetre frame (the part's vertices live here; soft-body positions are in it) */
+  frames: Record<BoneName, THREE.Group>;
   dispose(): void;
 }
 
@@ -105,6 +113,16 @@ export function modelIdOf(look: Pick<OwlLook, 'skin' | 'species' | 'palette' | '
 }
 
 export const owlPath = (id: string) => `owls/${id}.glb`;
+/** [owl27] skins whose bill is their own (a carrot, a kitten's nose, a gilded beak, iced dough) */
+const SKINNED_BILL = new Set(['gingerbread', 'snowman', 'meowl', 'celestial']);
+/** a hex colour darkened toward a deep horn (the bill's tip) */
+const shade = (hex: string, k: number) => '#' + new THREE.Color(hex).lerp(new THREE.Color(0x231d1a), k).getHexString();
+let white: THREE.DataTexture | null = null;
+/** a fur mask that grows the same length everywhere */
+function whiteMask(): THREE.DataTexture {
+  if (!white) { white = new THREE.DataTexture(new Uint8Array([255, 255, 255, 255]), 1, 1); white.needsUpdate = true; }
+  return white;
+}
 /** models without downy fluff (baked dough, packed snow) */
 const NO_FUR = new Set(['gingerbread', 'snowman']);
 /** the painted parts that grow fluff: the body, the head, the feathered legs, a kitten's ears */
@@ -118,7 +136,14 @@ const loading = new Map<string, Promise<GLTFLike | null>>();
 function fetchOwl(id: string): Promise<GLTFLike | null> {
   let p = loading.get(id);
   if (!p) {
-    p = loadGLB(owlPath(id)).then((g) => { prepare(g.scene); loaded.set(id, g); return g; }, (e) => { console.warn('owl model failed', id, e); return null; });
+    p = loadGLB(owlPath(id)).then((g) => {
+      prepare(g.scene);
+      // [owl27] the plump re-sculpt (src/owl/sculpt.ts): once, on the cached original every owl clones
+      const r0 = OWL_RIGS[id];
+      if (r0) { const s = sculptRig(id, r0); sculptScene(id, g.scene, r0, s.rig, s.p); }
+      loaded.set(id, g);
+      return g;
+    }, (e) => { console.warn('owl model failed', id, e); return null; });
     loading.set(id, p);
   }
   return p;
@@ -157,8 +182,10 @@ export const owlReady = (look: OwlLook) => fetchOwl(modelIdOf(look)).then(() => 
 // ------------------------------------------------------------------ measurements
 const toPx = (v: number[]): Vec3 => [v[0] * MM, v[1] * MM, v[2] * MM];
 
+/** A model's rig sheet as re-sculpted (src/owl/sculpt.ts): the joints, anchors and eyes of the plump owl. */
 function rigOf(id: string): OwlRigData | undefined {
-  return OWL_RIGS[id];
+  const r = OWL_RIGS[id];
+  return r ? sculptRig(id, r).rig : undefined;
 }
 
 /** A Geo (the old voxel owl's anchor points, model px) for a model, overridden with the toy's own measurements. */
@@ -208,13 +235,21 @@ function pivotsFor(id: string, g: Geo): { piv: Pivots; rest: Pivots } {
 }
 
 // ------------------------------------------------------------------ the eyes
-function eyeColoursFor(id: string, look: OwlLook): EyeColours {
-  if (id === 'celestial') return { ink: '#f2dc9a', star: '#f6ecc4', heart: '#f2dc9a', glow: true };
-  if (id === 'gingerbread') return { ink: '#3a2418', heart: '#b84a44' };
-  if (id === 'snowman') return { ink: '#2e2c2a' };
-  if (id === 'queen' || look.feminine) return { ink: '#2a2830', lashes: true, heart: '#9a6a8a', star: '#8fb0c4' };
-  return { ink: '#231f1b' };
+/** [owl27] The eyes' colours: the species' own iris, its disc feathers for the lids and its lid margin. */
+function eyeLookFor(id: string, look: OwlLook, species: SpeciesDef): OwlEyeLook {
+  if (id === 'celestial') return { iris: '#f2cf72', lid: '#2c3168', rim: '#12142e', glow: true };
+  if (id === 'gingerbread') return { iris: '#3a2214', lid: '#c98446', rim: '#6e3414', bead: true };
+  if (id === 'snowman') return { iris: '#1d1b1c', lid: '#eef2f6', rim: '#9aa4b0', bead: true };
+  if (id === 'meowl') return { iris: MEOWL_IRIS[look.palette] ?? MEOWL_IRIS.tabby, lid: '#d0904f', rim: '#3a2418', slit: true };
+  const p = species.plumage;
+  // the lids a shade deeper than the disc round them, so a closing eye reads as a lid
+  const lid = '#' + new THREE.Color(p.disc).lerp(new THREE.Color(p.discDark), 0.32).getHexString();
+  return { iris: p.iris || species.eye, lid, rim: p.lidRim };
 }
+/** [owl27] Eye size: the dome's radius as a share of the head's width (huge, soft, owlet eyes). */
+export const EYE_SHARE = 0.134;
+/** how far the dome's centre sits behind the disc, in eye radii */
+const EYE_SINK = 0.36;
 
 // ------------------------------------------------------------------ the model
 export function buildOwl(look: OwlLook): OwlModel {
@@ -241,23 +276,23 @@ export function buildOwl(look: OwlLook): OwlModel {
   for (const b of BONES) (PARENT[b] ? bones[PARENT[b]!] : root).add(bones[b]);
   bones.jaw.visible = false;
 
-  const cols = eyeColoursFor(id, look);
-  const eyes: [Eye, Eye] = [new Eye(-1, cols, id.length * 7 + 3), new Eye(1, cols, id.length * 7 + 3)];
-  // small, glossy, ink-dark eyes: a painted glint in the dot, the environment's own gleam on the wet surface
-  const eyeMats = eyes.map((e) => new THREE.MeshStandardMaterial({
-    map: e.tex, alphaTest: 0.5, transparent: false, roughness: 0.14, metalness: 0, envMapIntensity: 1.8,
-    emissive: cols.glow ? 0xffffff : 0x000000, emissiveMap: cols.glow ? e.tex : null, emissiveIntensity: cols.glow ? 0.9 : 0,
-    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
-  }));
-  // the eye decals: positioned now (from the rig sheet), their facets arrive with the GLB
+  // [owl27] huge soft 3D eyes (src/owl/eye3d.ts), set into the facial disc where the toy's eye patches were
+  const eLook = eyeLookFor(id, look, species);
+  const eyes: [OwlEye, OwlEye] = [new OwlEye(-1, eLook), new OwlEye(1, eLook)];
+  const eyeR = (r?.dims.headW ?? 23) * EYE_SHARE * MM_WORLD;
   const eyeMeshes = (['eye_l', 'eye_r'] as const).map((nm, i) => {
-    const m = new THREE.Mesh(new THREE.BufferGeometry(), eyeMats[i]);
+    const ey = eyes[i], m = ey.mesh;
     m.name = nm;
+    ey.radius = eyeR;
+    m.userData.eyeR = eyeR;
     const e = r?.eyes[nm];
     const hp = r?.pivots.head ?? [0, 0, 0];
-    if (e) m.position.set((e.at[0] - hp[0]) * MM_WORLD, (e.at[1] - hp[1]) * MM_WORLD, (e.at[2] - hp[2]) * MM_WORLD);
-    m.castShadow = false;
-    m.renderOrder = 1;
+    if (e) {
+      const ax = new THREE.Vector3(...e.axis).normalize();
+      // the dome's centre sits inside the head: its front stands a little proud of the disc
+      m.position.set((e.at[0] - hp[0]) * MM_WORLD, (e.at[1] - hp[1]) * MM_WORLD, (e.at[2] - hp[2]) * MM_WORLD).addScaledVector(ax, -eyeR * EYE_SINK);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
+    }
     bones.head.add(m);
     return m;
   });
@@ -266,17 +301,23 @@ export function buildOwl(look: OwlLook): OwlModel {
   const anchors: OwlModel['anchors'] = {};
   let disposed = false;
   let dressing: Dressing | null = null;
+  let bill: THREE.Mesh | null = null, bill2: THREE.Mesh | null = null;
   const model: OwlModel = {
     id, rig: { root, bones, height: (r?.height ?? 44) * MM_WORLD, dispose: () => model.dispose() }, eyes, eyeMeshes, look,
     height: (r?.height ?? 44) * MM_WORLD, g, pivots: piv, rest,
     headUp: r ? (r.dims.headZ - (r.pivots.head?.[1] ?? r.dims.headZ)) * MM : 5,
-    species, anchors, ready: Promise.resolve(), loaded: false, spread: [[], []], fur: null,
+    species, anchors, ready: Promise.resolve(), loaded: false, spread: [[], []], fur: null, frames,
+    soft: {
+      body: softUniforms((r?.dims.bodyZ0 ?? 4) - 1.4 - piv.body[1] / MM, (r?.dims.bodyZ1 ?? 29) - piv.body[1] / MM),
+      head: softUniforms((r?.dims.chin ?? 22) - piv.head[1] / MM, (r?.dims.headZ ?? 30) + (r?.dims.headH ?? 22) * 0.55 - piv.head[1] / MM),
+    },
     dispose() {
       disposed = true;
       dressing?.dispose();
-      eyeMats.forEach((m) => m.dispose());
+      bill?.geometry.dispose();
+      bill2?.geometry.dispose();
       dropFur(root);
-      eyes.forEach((e) => e.tex.dispose());
+      eyes.forEach((e) => e.dispose());
       root.removeFromParent();
     },
   };
@@ -291,12 +332,7 @@ export function buildOwl(look: OwlLook): OwlModel {
       if (!node) continue;
       for (const c of [...node.children]) {
         if (joint.has(c.name)) continue; // child joints are laid out by our own hierarchy
-        if (c.name === 'eye_l' || c.name === 'eye_r') {
-          const m = eyeMeshes[c.name === 'eye_l' ? 0 : 1];
-          const src = c as THREE.Mesh;
-          if (src.isMesh) { m.geometry.dispose(); m.geometry = src.geometry; m.scale.setScalar(MM_WORLD); } // (shared with the cached GLB: never disposed here)
-          continue;
-        }
+        if (c.name === 'eye_l' || c.name === 'eye_r') continue; // [owl27] (the toy's flat eye patches: the 3D eyes replace them)
         frames[b].add(c);
         if (c.name.startsWith('anchor_')) anchors[c.name as AnchorName] = c;
         // the wings open through their 'spread' morph target (the actor drives it)
@@ -313,17 +349,60 @@ export function buildOwl(look: OwlLook): OwlModel {
       const o = look.outfit ?? {};
       const fb = furUniforms(s * (o.neck || o.body || o.back ? 0.32 : 1), 11), fh = furUniforms(s * (o.head ? 0.3 : o.face ? 0.7 : 0.8), 11);
       model.fur = { body: fb, head: fh };
+      // [owl27] soft ear tufts: the toy's feather spikes grow a short, even down of their own
+      const ft = furUniforms(s * 0.62, 15);
+      ft.uMask.value = whiteMask();
+      let tufted = false;
+      for (const b of ['tuftL', 'tuftR'] as const) {
+        for (const c of [...frames[b].children]) {
+          const mm = c as THREE.Mesh;
+          if (!mm.isMesh || !/^tuft_[lr]\d_mesh$/.test(mm.name)) continue;
+          const sh = furShells(mm, ft);
+          if (sh) { mm.parent?.add(sh); tufted = true; }
+        }
+      }
+      if (tufted) model.fur.tuft = ft;
       for (const [b, u] of [['body', fb], ['legL', fb], ['legR', fb], ['head', fh], ['tuftL', fh], ['tuftR', fh]] as const) {
+        const soft = b === 'body' ? model.soft.body : b === 'head' ? model.soft.head : null;
         for (const c of [...frames[b].children]) {
           if (!FURRY.test(c.name)) continue;
           c.traverse((o2) => {
             const mm = o2 as THREE.Mesh;
             if (!mm.isMesh || (mm as THREE.InstancedMesh).isInstancedMesh) return;
-            const sh = furShells(mm, u);
+            const sh = furShells(mm, u, soft);
             if (sh) mm.parent?.add(sh);
           });
         }
       }
+    } else {
+      // [owl27] no fluff (dough, snow): the body and head still wobble, dent and breathe
+      for (const [b, soft] of [['body', model.soft.body], ['head', model.soft.head]] as const) {
+        const c = frames[b].getObjectByName(b + '_mesh') as THREE.Mesh | undefined;
+        if (c?.isMesh && (c.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) c.material = softTwin(c.material as THREE.MeshStandardMaterial, soft, true);
+      }
+    }
+    // [owl27] a small hooked bill tucked into the disc, where the toy's rounded one was (real species only: the special
+    // skins keep their own carrot, nose or gold)
+    const toyBeak = frames.head.getObjectByName('beak_mesh') as THREE.Mesh | undefined;
+    if (toyBeak?.isMesh && !SKINNED_BILL.has(id)) {
+      toyBeak.geometry.computeBoundingBox();
+      const bb = toyBeak.geometry.boundingBox!.clone().applyMatrix4(toyBeak.matrix);
+      const sz = bb.getSize(new THREE.Vector3());
+      const p = species.plumage;
+      const spec = { len: Math.max(2.3, sz.y * 1.3), w: Math.max(1.4, sz.x * 1.2), h: Math.max(1.0, sz.z * 0.8), col: p.beak, tip: shade(p.beak, 0.55), cere: p.cere };
+      const b = makeBeak(spec);
+      b.position.set((bb.min.x + bb.max.x) / 2, bb.max.y - sz.y * 0.18, bb.min.z + sz.z * 0.3);
+      toyBeak.visible = false;
+      frames.head.add(b);
+      bill = b;
+      // the lower mandible, hinged on the jaw (it shows when the bill opens: a yawn, a sneeze, a hoot)
+      const toyJaw = frames.jaw.getObjectByName('jaw_mesh');
+      if (toyJaw) toyJaw.visible = false;
+      const lj = makeBeak({ ...spec, len: spec.len * 0.52, w: spec.w * 0.8, h: spec.h * 0.55, tip: shade(p.beak, 0.4) });
+      const jr = rest.jaw;
+      lj.position.set(b.position.x - jr[0] / MM, b.position.y - jr[1] / MM - spec.h * 0.42, b.position.z - jr[2] / MM - 0.05);
+      frames.jaw.add(lj);
+      bill2 = lj;
     }
     model.loaded = true;
     if (look.outfit && Object.keys(look.outfit).length) dressing = dressModel(model, look);

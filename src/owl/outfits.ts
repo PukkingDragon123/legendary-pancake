@@ -647,7 +647,7 @@ function clearEyes(model: OwlModel, anchor: THREE.Object3D, root: THREE.Object3D
     el.geometry.computeBoundingBox();
     const bb = el.geometry.boundingBox!, up = new THREE.Vector3(0, (bb.max.y - bb.min.y) / 2, 0).applyMatrix4(el.matrixWorld).applyMatrix4(inv);
     const ctr = new THREE.Vector3(0, 0, 0).applyMatrix4(el.matrixWorld).applyMatrix4(inv);
-    const re = Math.max(0.1, up.distanceTo(ctr) / 2.1);
+    const re = Math.max(0.1, up.distanceTo(ctr) / (el.userData.eyeR ? 1 : 2.1)); // [owl27] (a 3D eye's geometry is its own radius)
     const eyeY = Math.max(L.y, Rr.y), eyeZ = Math.min(L.z, Rr.z);
     const x0 = Math.min(L.x, Rr.x) - re * 1.5, x1 = Math.max(L.x, Rr.x) + re * 1.5;
     // clear of the brows (1.6 eye radii up), plus the fluff on a brim, plus what a camera a little above sees
