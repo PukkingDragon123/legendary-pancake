@@ -29,12 +29,13 @@ float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 float fbm(vec2 p) { float v = 0.0, a = 0.5; for (int i = 0; i < 4; i++) { v += vn(p) * a; p = p * 2.07 + 13.7; a *= 0.5; } return v; }
 void main() {
   vec2 p = vW.xz;
+  // none close to the camera: the mist lies in the distance, over the far hollows (and costs nothing elsewhere)
+  float d = distance(uCam.xz, p);
+  float near = smoothstep(30.0, 95.0, d) * vValley;
+  if (near < 0.01) discard;
   float a = fbm(p / 46.0 + vec2(uTime * 0.011, uTime * 0.006));
   float b = fbm(p / 17.0 - vec2(uTime * 0.017, -uTime * 0.009) + 5.3);
-  float m = smoothstep(0.46, 0.86, a * 0.72 + b * 0.36) * vValley;
-  // none close to the camera: the mist lies in the distance, over the far hollows
-  float d = distance(uCam.xz, p);
-  m *= smoothstep(30.0, 95.0, d);
+  float m = smoothstep(0.46, 0.86, a * 0.72 + b * 0.36) * near;
   gl_FragColor = vec4(uCol * (0.94 + b * 0.12), m * uAlpha);
   #include <fog_fragment>
 }`;

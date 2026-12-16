@@ -371,8 +371,23 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
       spring(camAt, atV, wantAt, since >= 0 && u >= 0 ? 3.0 : 2.4, dtc);
     }
     scene.blurOverride = blur;
+    const ph = phone(), close = since < 0 || since < LAUNCH.push + 1;
+    const fov = ph ? (close ? 50 : 56) : close ? 38 : 44;
     // look where the shot wants, but focus on your owl: the target is on the line of sight, at its depth
     const dir = camAt.clone().sub(camPos).normalize();
+    // the framing guard: however the springs lag, your owl stays well inside the frame (a narrow phone included)
+    {
+      const toOwl = V(pos.x, pos.y + 0.7, pos.z).sub(camPos).normalize();
+      const rt = V().crossVectors(dir, UP).normalize(), up = V().crossVectors(rt, dir);
+      const vf = THREE.MathUtils.degToRad(fov / 2), hf = Math.atan(Math.tan(vf) * scene.camera.aspect);
+      const fz = Math.max(1e-3, toOwl.dot(dir));
+      const ox = Math.atan2(toOwl.dot(rt), fz), oy = Math.atan2(toOwl.dot(up), fz);
+      const cx = ox - THREE.MathUtils.clamp(ox, -hf * 0.6, hf * 0.6), cy = oy - THREE.MathUtils.clamp(oy, -vf * 0.62, vf * 0.62);
+      if (cx || cy) {
+        dir.applyAxisAngle(up, -cx).applyAxisAngle(rt, cy).normalize();
+        camAt.copy(camPos).addScaledVector(dir, Math.max(1, camAt.distanceTo(camPos)));
+      }
+    }
     const depth = Math.max(1.2, V(pos.x, pos.y + 0.7, pos.z).sub(camPos).dot(dir));
     const target = camPos.clone().addScaledVector(dir, depth);
     const d = camPos.clone().sub(target), dist = d.length();
@@ -380,8 +395,7 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
     let yaw = Math.atan2(d.x, d.z);
     if (lastYaw !== null) { while (yaw - lastYaw > Math.PI) yaw -= Math.PI * 2; while (yaw - lastYaw < -Math.PI) yaw += Math.PI * 2; }
     lastYaw = yaw;
-    const ph = phone(), close = since < 0 || since < LAUNCH.push + 1;
-    return { snap: true, yaw, pitch: Math.asin(THREE.MathUtils.clamp(d.y / dist, -0.98, 0.98)), dist, target, fov: ph ? (close ? 50 : 56) : close ? 38 : 44 };
+    return { snap: true, yaw, pitch: Math.asin(THREE.MathUtils.clamp(d.y / dist, -0.98, 0.98)), dist, target, fov };
   };
   scene.tickers.add(tick);
   scene.director = director;
