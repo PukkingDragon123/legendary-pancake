@@ -71,7 +71,9 @@ else if (set === 'series') entries = [
 ];
 else if (set === 'expr') {
   const id = q.get('sp') ?? 'tawny';
-  const modes: [string, Partial<EyeState>][] = [['normal', {}], ['happy', { mode: 'happy' }], ['sleepy', { lid: 0.55, pupil: 6.5 }], ['closed', { mode: 'closed' }], ['heart', { mode: 'heart' }], ['wide', { mode: 'wide', pupil: 3 }], ['star', { mode: 'star' }], ['spiral', { mode: 'spiral' }], ['sparkle', { mode: 'sparkle', pupil: 7 }], ['sad+tear', { tilt: -0.75, lid: 0.3, tear: true }], ['grumpy', { tilt: 0.8, lid: 0.35 }], ['smile', { low: 0.7 }]];
+  const modes: [string, Partial<EyeState>][] = [['normal', {}], ['happy', { mode: 'happy' }], ['sleepy', { lid: 0.55, pupil: 6.5 }], ['closed', { mode: 'closed' }], ['heart', { mode: 'heart' }], ['wide', { mode: 'wide', pupil: 3 }], ['star', { mode: 'star' }], ['spiral', { mode: 'spiral' }], ['sparkle', { mode: 'sparkle', pupil: 7 }], ['sad+tear', { tilt: -0.75, lid: 0.3, tear: true }], ['grumpy', { tilt: 0.8, lid: 0.35 }], ['smile', { low: 0.7 }],
+    // [owl27] the old anime set, drawn as plain ink
+    ['sparkly', { mode: 'sparkly' }], ['shock', { mode: 'shock' }], ['teary', { mode: 'teary' }], ['squint', { mode: 'squint' }], ['half', { mode: 'half' }], ['blush+brow', { blush: 1, brow: 0.8 }]];
   entries = modes.map(([label, eye]) => ({ look: sp(id), label, eye }));
 } else if (set === 'fly') entries = ['tawny', 'barn', 'eagle', 'snowy'].map((id) => ({ look: sp(id), label: id, pose: 'fly' as OwlPose }));
 else if (set === 'actions') {

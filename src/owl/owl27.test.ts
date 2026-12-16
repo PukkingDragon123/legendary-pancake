@@ -9,6 +9,12 @@ import { POKES } from './soft.ts';
 import type { OwlLook } from './model.ts';
 
 const ids = Object.keys(OWL_RIGS).filter((id) => id !== 'queen');
+
+// (the ink-dot eyes draw on a canvas: a do-nothing one stands in under node)
+if (typeof document === 'undefined') {
+  const ctx: Record<string, unknown> = new Proxy({}, { get: (t: Record<string, unknown>, k: string) => (k in t ? t[k] : () => undefined), set: (t, k: string, v) => { t[k] = v; return true; } });
+  (globalThis as unknown as { document: unknown }).document = { createElement: () => ({ width: 0, height: 0, getContext: () => ctx }) };
+}
 const finite = (v: number[]) => v.every((x) => Number.isFinite(x));
 
 describe('owl sculpt', () => {
@@ -56,6 +62,22 @@ describe('owl sculpt', () => {
       // and its parts agree where they meet: a leg's top and the body's bottom move together
       const a = field(p, 'body', [0, p.legTo, 0]), b = field(p, 'leg', [0, p.legTo, 0]);
       expect(Math.abs(a[1] - b[1]), id).toBeLessThan(1.6);
+    }
+  });
+
+  it('keeps the hand-painted face as built: the head only grows as a whole, the bill and the dots keep their places', () => {
+    for (const id of ids) {
+      const r0 = OWL_RIGS[id], { rig, p } = sculptRig(id, r0);
+      expect(p.beak, id).toBe(1);
+      expect(p.tuck, id).toBe(0);
+      const l0 = r0.eyes.eye_l, rr0 = r0.eyes.eye_r, l1 = rig.eyes.eye_l, rr1 = rig.eyes.eye_r;
+      if (!l0 || !rr0) continue;
+      // the dots' spacing, height on the head and size all scale with the head, nothing else
+      expect(rr1.at[0] - l1.at[0], id).toBeCloseTo((rr0.at[0] - l0.at[0]) * p.head, 4);
+      expect(l1.r, id).toBeCloseTo(l0.r * p.head, 5);
+      const h0 = r0.pivots.head, h1 = rig.pivots.head;
+      expect(l1.at[1] - h1[1], id).toBeCloseTo((l0.at[1] - h0[1]) * p.head, 4);
+      expect(l1.at[2] - h1[2], id).toBeCloseTo((l0.at[2] - h0[2]) * p.head, 4);
     }
   });
 

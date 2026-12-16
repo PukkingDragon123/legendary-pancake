@@ -1,8 +1,8 @@
 // [owl27] The plump re-sculpt. Every owl model (public/models/owls/<id>.glb, built as a toy in Blender) is reshaped once
 // when it loads, into a cuter, fatter, fluffier bird: a fat pear body (wider and deeper at the belly, a little squatter),
 // a bigger round head sunk into the shoulders with almost no neck, legs shortened so only feathered stumps and toes
-// peek out, short ear tufts and a small bill tucked into the facial disc. The painted plumage keeps its UVs, so every
-// species keeps its own markings.
+// peek out and short ear tufts. The head (with its hand-painted face, bill and eye patches) only grows as a whole, so
+// the face keeps the toy's own proportions. The painted plumage keeps its UVs, so every species keeps its own markings.
 //
 // One smooth deformation field per part (body and wings and tail share the body's, so a folded wing still hugs the fatter
 // flank; the head, its tufts, bill, brows and jaw share a similarity about the neck), applied to:
@@ -62,7 +62,8 @@ export function sculptParams(id: string, r: OwlRigData): SculptParams {
     wide: (special ? 0.1 : 0.17) * on, deep: (special ? 0.08 : 0.14) * on, belly: (special ? 0.04 : 0.1) * on,
     head: 1 + 0.18 * on, sink: d.headH * 0.07 * on,
     tuft: id === 'meowl' || id === 'snowman' ? 1 : 1 - 0.3 * on,
-    beak: 1 - 0.2 * on, tuck: 0.35 * on,
+    // (the painted bill is part of the hand-painted face: it keeps its size and place on the disc)
+    beak: 1, tuck: 0,
     neck: r.pivots.head ?? [0, d.bodyZ1 - 1.5, 0],
   };
 }

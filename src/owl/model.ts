@@ -13,9 +13,7 @@ import { PX, type Vec3 } from '../gfx/box.ts';
 import { col } from '../gfx/color.ts';
 import { loadGLB } from '../gfx/glb.ts';
 import { clone as cloneSkinned } from 'three/examples/jsm/utils/SkeletonUtils.js';
-import { OwlEye, type OwlEyeLook } from './eye3d.ts';
-import { MEOWL_IRIS } from './meowl.ts';
-import { makeBeak } from './beak.ts';
+import { Eye, type EyeColours } from './eyes.ts';
 import { sculptRig, sculptScene } from './sculpt.ts';
 import { geoOf, type Geo } from './geo.ts';
 import { dropFur, furShells, furUniforms, softTwin, type FurUniforms } from './fur.ts';
@@ -75,8 +73,8 @@ export interface OwlModel {
   /** the GLB this look shows (a species id, a skin id or 'queen') */
   id: string;
   rig: OwlRig;
-  eyes: [OwlEye, OwlEye];
-  /** [owl27] the 3D eyes (their position is the dome's centre in the head's frame; userData.eyeR its radius) */
+  eyes: [Eye, Eye];
+  /** the eye decals (empty until the GLB is in); their position is the eye centre in the head's frame */
   eyeMeshes: THREE.Mesh[];
   look: OwlLook;
   height: number;
@@ -113,48 +111,6 @@ export function modelIdOf(look: Pick<OwlLook, 'skin' | 'species' | 'palette' | '
 }
 
 export const owlPath = (id: string) => `owls/${id}.glb`;
-/** [owl27] skins whose bill is their own (a carrot, a kitten's nose, a gilded beak, iced dough) */
-const SKINNED_BILL = new Set(['gingerbread', 'snowman', 'meowl', 'celestial']);
-/** a hex colour darkened toward a deep horn (the bill's tip) */
-const shade = (hex: string, k: number) => '#' + new THREE.Color(hex).lerp(new THREE.Color(0x231d1a), k).getHexString();
-const lidCache = new Map<string, string | null>();
-/** [owl27] The coat's colour in a ring just round the left eye (sampled from the head's painted atlas), a shade deeper. */
-function lidColourOf(id: string, head: THREE.Mesh | undefined, eye: THREE.Mesh, rMm: number): string | null {
-  if (lidCache.has(id)) return lidCache.get(id)!;
-  let out: string | null = null;
-  try {
-    const mat = head?.material as THREE.MeshStandardMaterial | undefined;
-    const img = mat?.map?.image as CanvasImageSource & { width: number; height: number } | undefined;
-    const pos = head?.geometry.getAttribute('position'), uv = head?.geometry.getAttribute('uv');
-    if (head && img && pos && uv && typeof document !== 'undefined') {
-      const N = 256, cv = document.createElement('canvas');
-      cv.width = cv.height = N;
-      const cx = cv.getContext('2d', { willReadFrequently: true })!;
-      cx.drawImage(img, 0, 0, N, N);
-      const px = cx.getImageData(0, 0, N, N).data;
-      // the eye's centre in the head mesh's own (millimetre) frame
-      let top: THREE.Object3D = head;
-      while (top.parent) top = top.parent;
-      top.updateMatrixWorld(true);
-      const e = head.worldToLocal(eye.getWorldPosition(new THREE.Vector3()));
-      const acc = new THREE.Color(0, 0, 0), c = new THREE.Color(), v = new THREE.Vector3();
-      let n = 0;
-      for (let i = 0; i < pos.count; i++) {
-        const d = v.fromBufferAttribute(pos, i).distanceTo(e);
-        if (d < rMm * 1.05 || d > rMm * 1.7) continue;
-        const u = uv.getX(i), w = uv.getY(i);
-        const x = Math.min(N - 1, Math.max(0, Math.floor(u * N))), y = Math.min(N - 1, Math.max(0, Math.floor(w * N)));
-        const k = (y * N + x) * 4;
-        c.setRGB(px[k] / 255, px[k + 1] / 255, px[k + 2] / 255, THREE.SRGBColorSpace);
-        acc.r += c.r; acc.g += c.g; acc.b += c.b; n++;
-      }
-      if (n > 6) out = '#' + acc.multiplyScalar(0.86 / n).getHexString();
-    }
-  } catch { out = null; }
-  lidCache.set(id, out);
-  return out;
-}
-
 let white: THREE.DataTexture | null = null;
 /** a fur mask that grows the same length everywhere */
 function whiteMask(): THREE.DataTexture {
@@ -273,22 +229,13 @@ function pivotsFor(id: string, g: Geo): { piv: Pivots; rest: Pivots } {
 }
 
 // ------------------------------------------------------------------ the eyes
-/** [owl27] The eyes' colours: the species' own iris, its disc feathers for the lids and its lid margin. */
-function eyeLookFor(id: string, look: OwlLook, species: SpeciesDef): OwlEyeLook {
-  if (id === 'celestial') return { iris: '#f2cf72', lid: '#2c3168', rim: '#12142e', glow: true };
-  if (id === 'gingerbread') return { iris: '#3a2214', lid: '#c98446', rim: '#6e3414', bead: true };
-  if (id === 'snowman') return { iris: '#1d1b1c', lid: '#eef2f6', rim: '#9aa4b0', bead: true };
-  if (id === 'meowl') return { iris: MEOWL_IRIS[look.palette] ?? MEOWL_IRIS.tabby, lid: '#d0904f', rim: '#3a2418', slit: true };
-  const p = species.plumage;
-  // the lids a shade deeper than the disc round them, so a closing eye reads as a lid
-  const lid = '#' + new THREE.Color(p.disc).lerp(new THREE.Color(p.discDark), 0.32).getHexString();
-  return { iris: p.iris || species.eye, lid, rim: p.lidRim };
+function eyeColoursFor(id: string, look: OwlLook): EyeColours {
+  if (id === 'celestial') return { ink: '#f2dc9a', star: '#f6ecc4', heart: '#f2dc9a', glow: true };
+  if (id === 'gingerbread') return { ink: '#3a2418', heart: '#b84a44' };
+  if (id === 'snowman') return { ink: '#2e2c2a' };
+  if (id === 'queen' || look.feminine) return { ink: '#2a2830', lashes: true, heart: '#9a6a8a', star: '#8fb0c4' };
+  return { ink: '#231f1b' };
 }
-/** [owl27] Eye size: the dome's radius as a share of the head's width (huge, soft, owlet eyes). */
-export const EYE_SHARE = 0.134;
-/** how far the dome's centre sits behind the disc, in eye radii */
-const EYE_SINK = 0.3;
-const EYE_DROP = 0.16;
 
 // ------------------------------------------------------------------ the model
 export function buildOwl(look: OwlLook): OwlModel {
@@ -315,26 +262,27 @@ export function buildOwl(look: OwlLook): OwlModel {
   for (const b of BONES) (PARENT[b] ? bones[PARENT[b]!] : root).add(bones[b]);
   bones.jaw.visible = false;
 
-  // [owl27] huge soft 3D eyes (src/owl/eye3d.ts), set into the facial disc where the toy's eye patches were
-  const eLook = eyeLookFor(id, look, species);
-  const eyes: [OwlEye, OwlEye] = [new OwlEye(-1, eLook), new OwlEye(1, eLook)];
-  const eyeR = (r?.dims.headW ?? 23) * EYE_SHARE * MM_WORLD;
+  const cols = eyeColoursFor(id, look);
+  const eyes: [Eye, Eye] = [new Eye(-1, cols, id.length * 7 + 3), new Eye(1, cols, id.length * 7 + 3)];
+  // small, glossy, ink-dark eyes: the environment's own gleam on the wet surface
+  const eyeMats = eyes.map((e) => new THREE.MeshStandardMaterial({
+    map: e.tex, alphaTest: 0.5, transparent: false, roughness: 0.14, metalness: 0, envMapIntensity: 1.8,
+    emissive: cols.glow ? 0xffffff : 0x000000, emissiveMap: cols.glow ? e.tex : null, emissiveIntensity: cols.glow ? 0.9 : 0,
+    polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3,
+  }));
+  // the eye decals: positioned now (from the rig sheet, re-sculpted with the head), their facets arrive with the GLB;
+  // [owl27] the head is re-sculpted as a whole (a uniform scale about the neck), so the painted face, its discs and the
+  // dots' spacing keep the toy's own proportions
+  const headK = r ? sculptRig(id, OWL_RIGS[id]).p.head : 1;
   const eyeMeshes = (['eye_l', 'eye_r'] as const).map((nm, i) => {
-    const ey = eyes[i], m = ey.mesh;
+    const m = new THREE.Mesh(new THREE.BufferGeometry(), eyeMats[i]);
     m.name = nm;
-    ey.radius = eyeR;
-    m.userData.eyeR = eyeR;
     const e = r?.eyes[nm];
     const hp = r?.pivots.head ?? [0, 0, 0];
-    if (e) {
-      const ax = new THREE.Vector3(...e.axis).normalize();
-      // the dome's centre sits inside the head: its front stands a little proud of the disc
-      m.position.set((e.at[0] - hp[0]) * MM_WORLD, (e.at[1] - hp[1]) * MM_WORLD, (e.at[2] - hp[2]) * MM_WORLD).addScaledVector(ax, -eyeR * EYE_SINK);
-      // (a touch low and apart: the brow feathers then frame the dome instead of cutting its top flat, which reads cross)
-      m.position.y -= eyeR * EYE_DROP;
-      m.position.x += Math.sign(e.at[0]) * eyeR * 0.05;
-      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
-    }
+    if (e) m.position.set((e.at[0] - hp[0]) * MM_WORLD, (e.at[1] - hp[1]) * MM_WORLD, (e.at[2] - hp[2]) * MM_WORLD);
+    m.castShadow = false;
+    m.renderOrder = 1;
+    bones.head.add(m);
     return m;
   });
   for (const e of eyes) e.draw({ lid: 0, low: 0, tilt: 0, lx: 0, ly: 0, pupil: 5, mode: 'normal', tear: false });
@@ -342,7 +290,6 @@ export function buildOwl(look: OwlLook): OwlModel {
   const anchors: OwlModel['anchors'] = {};
   let disposed = false;
   let dressing: Dressing | null = null;
-  let bill: THREE.Mesh | null = null, bill2: THREE.Mesh | null = null;
   const model: OwlModel = {
     id, rig: { root, bones, height: (r?.height ?? 44) * MM_WORLD, dispose: () => model.dispose() }, eyes, eyeMeshes, look,
     height: (r?.height ?? 44) * MM_WORLD, g, pivots: piv, rest,
@@ -355,19 +302,15 @@ export function buildOwl(look: OwlLook): OwlModel {
     dispose() {
       disposed = true;
       dressing?.dispose();
-      bill?.geometry.dispose();
-      bill2?.geometry.dispose();
+      eyeMats.forEach((m) => m.dispose());
       dropFur(root);
-      eyes.forEach((e) => e.dispose());
+      eyes.forEach((e) => e.tex.dispose());
       root.removeFromParent();
     },
   };
 
   const mount = (gl: GLTFLike) => {
-    // (the eyes go in with the head they sit in: no pair of eyes floating in the air while the model loads, and a
-    // window that frames the owl as it arrives frames the whole owl, not its eyes)
     if (disposed || model.loaded) return;
-    for (const m of eyeMeshes) bones.head.add(m);
     const inst = cloneSkinned(gl.scene);
     inst.updateMatrixWorld(true);
     const joint = new Set(Object.values(GLB));
@@ -376,7 +319,12 @@ export function buildOwl(look: OwlLook): OwlModel {
       if (!node) continue;
       for (const c of [...node.children]) {
         if (joint.has(c.name)) continue; // child joints are laid out by our own hierarchy
-        if (c.name === 'eye_l' || c.name === 'eye_r') continue; // [owl27] (the toy's flat eye patches: the 3D eyes replace them)
+        if (c.name === 'eye_l' || c.name === 'eye_r') {
+          const m = eyeMeshes[c.name === 'eye_l' ? 0 : 1];
+          const src = c as THREE.Mesh;
+          if (src.isMesh) { m.geometry.dispose(); m.geometry = src.geometry; m.scale.setScalar(MM_WORLD * headK); } // (shared with the cached GLB: never disposed here)
+          continue;
+        }
         frames[b].add(c);
         if (c.name.startsWith('anchor_')) anchors[c.name as AnchorName] = c;
         // the wings open through their 'spread' morph target (the actor drives it)
@@ -424,33 +372,6 @@ export function buildOwl(look: OwlLook): OwlModel {
         const c = frames[b].getObjectByName(b + '_mesh') as THREE.Mesh | undefined;
         if (c?.isMesh && (c.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) c.material = softTwin(c.material as THREE.MeshStandardMaterial, soft, true);
       }
-    }
-    // [owl27] the lids take the very feathers round each eye (sampled from the painted coat), so a closing eye is a
-    // feathered lid of the disc itself
-    const lidHex = lidColourOf(id, frames.head.getObjectByName('head_mesh') as THREE.Mesh | undefined, eyeMeshes[0], eyeR / MM_WORLD);
-    if (lidHex && !SKINNED_BILL.has(id)) for (const e of eyes) e.setLook({ ...eLook, lid: lidHex });
-    // [owl27] a small hooked bill tucked into the disc, where the toy's rounded one was (real species only: the special
-    // skins keep their own carrot, nose or gold)
-    const toyBeak = frames.head.getObjectByName('beak_mesh') as THREE.Mesh | undefined;
-    if (toyBeak?.isMesh && !SKINNED_BILL.has(id)) {
-      toyBeak.geometry.computeBoundingBox();
-      const bb = toyBeak.geometry.boundingBox!.clone().applyMatrix4(toyBeak.matrix);
-      const sz = bb.getSize(new THREE.Vector3());
-      const p = species.plumage;
-      const spec = { len: Math.max(2.3, sz.y * 1.3), w: Math.max(1.4, sz.x * 1.2), h: Math.max(1.0, sz.z * 0.8), col: p.beak, tip: shade(p.beak, 0.55), cere: p.cere };
-      const b = makeBeak(spec);
-      b.position.set((bb.min.x + bb.max.x) / 2, bb.max.y - sz.y * 0.18, bb.min.z + sz.z * 0.3);
-      toyBeak.visible = false;
-      frames.head.add(b);
-      bill = b;
-      // the lower mandible, hinged on the jaw (it shows when the bill opens: a yawn, a sneeze, a hoot)
-      const toyJaw = frames.jaw.getObjectByName('jaw_mesh');
-      if (toyJaw) toyJaw.visible = false;
-      const lj = makeBeak({ ...spec, len: spec.len * 0.52, w: spec.w * 0.8, h: spec.h * 0.55, tip: shade(p.beak, 0.4) });
-      const jr = rest.jaw;
-      lj.position.set(b.position.x - jr[0] / MM, b.position.y - jr[1] / MM - spec.h * 0.42, b.position.z - jr[2] / MM - 0.05);
-      frames.jaw.add(lj);
-      bill2 = lj;
     }
     model.loaded = true;
     if (look.outfit && Object.keys(look.outfit).length) dressing = dressModel(model, look);

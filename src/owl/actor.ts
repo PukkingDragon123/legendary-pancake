@@ -2,7 +2,7 @@
 // something soft and alive. Layers stack on top of each other: a mood sets the face and posture, an action plays a short
 // clip (hop, dance, yawn...), idle life adds breathing, blinks, glances and head tilts, and the breathing exercise can
 // drive the chest directly. The eyes keep to natural expressions (blinks, a happy squint, sleepy lids, wide or narrowed
-// eyes, the third eyelid); reactions are body language plus a subtle touch of light in the scene (a few warm motes,
+// ink dots: src/owl/eyes.ts); reactions are body language plus a subtle touch of light in the scene (a few warm motes,
 // glints, a musical shimmer: src/world/fx.ts, Fx.cue). [fx10]
 //
 // [owl27] Fat, fluffy and bouncy: a physics layer under everything.
@@ -577,7 +577,7 @@ export class OwlActor {
     if (mode === 'normal' || mode === 'sparkle' || mode === 'sparkly' || mode === 'teary' || mode === 'half') {
       if ((this.nextBlink -= dt) <= 0) {
         this.nextBlink = 1.8 + Math.random() * 4 + (Math.random() < 0.2 ? -1.5 : 0);
-        if (Math.random() < 0.16 && this.model.look.skin !== 'meowl') this.nictT = 0; else this.blinkT = 0;
+        if (Math.random() < 0.28 && this.model.look.skin !== 'meowl') this.nictT = 0; else this.blinkT = 0;
       }
       if (this.blinkT >= 0) {
         this.blinkT += dt;
