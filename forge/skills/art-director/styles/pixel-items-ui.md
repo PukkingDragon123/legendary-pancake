@@ -18,7 +18,7 @@ One-line look: crisp 32² icons from a shared hue-shifted palette, top-left ligh
 | bevel | raised: 1 px light top/left, 2 px dark bottom, 1 px right; recessed slot: dark top-left, light bottom-right | MC button/slot pixels |
 | slot | icon + 2 px (MC 18² for 16²) → 34–36² for 32² icons | MC inventory |
 | panel palette (MC) | 6 colours total: #c6c6c6 face, #ffffff/#555555 2-px bevel, #000 1-px outline, slot #8b8b8b + #373737/#ffffff | inventory.png |
-| button states | normal · hover (MC: outline → #fff, face +6 V) · pressed (content 1 px down, bevel inverted) · disabled (MC: flat, face #2c2c2c) · focus ring | MC widgets |
+| button states | normal · hover (MC: outline #000→#fff, face +6/255) · pressed (content 1 px down, bevel inverted) · disabled (MC: flat, face #2c2c2c) · focus ring | MC widgets |
 | font | cap height 5 px (small) / 7 px (MC 8-px cell); 1-px tracking; shadow +1,+1 at 25 % brightness | MC font |
 
 ## How the pros make it (numbered, concrete)
