@@ -234,9 +234,9 @@ export class OwlEye {
     u.uWide.value = wide;
     u.uTime.value = s.t ?? 0;
     u.uLook.value.set(s.lx, s.ly);
-    // the dome flattens a little as the lids close over it (no bald bump on a sleeping face)
+    // the dome settles a touch as the lids close over it
     const R = this.radius * this.scale;
-    this.mesh.scale.set(R, R, R * this.depth * (1 - 0.32 * Math.max(lid, low * 0.6)));
+    this.mesh.scale.set(R, R, R * this.depth * (1 - 0.1 * Math.max(lid, low * 0.6)));
     return true;
   }
 

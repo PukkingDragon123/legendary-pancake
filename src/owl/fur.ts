@@ -87,20 +87,28 @@ vec2 furHash2(vec2 p) { return vec2(furHash(p), furHash(p + 19.19)); }
 const FUR_FRAG_STRANDS = /* glsl */ `
 float furLen = texture2D(uMask, vMapUv).r;
 vec2 sp = vMapUv * vec2(uScale * 1.18, uScale * 0.74) * 64.0;
-vec2 cell = floor(sp), f = fract(sp);
-float sh = furHash(cell);
-float reach = 0.5 + 0.5 * sh;                       // most strands long, a few short
-vec2 clump = floor(sp / 3.0);
-vec2 cc = (clump + 0.2 + 0.6 * furHash2(clump)) * 3.0;
-vec2 lean = clamp((cc - (cell + 0.5)) * 0.22, -0.28, 0.28) * vShell;
-vec2 c = 0.5 + (furHash2(cell + 7.3) - 0.5) * 0.36 + lean;
-float rise = vShell / max(0.02, furLen * reach);   // 0 at the root .. 1 at this strand's tip
-float rad = mix(0.64, 0.1, clamp(rise, 0.0, 1.0));
-float d = length(f - c);
-if (furLen < 0.02 || rise > 1.0 || d > rad) discard;
+// the nearest strand among the four cells round this point (so a strand can wander anywhere in its cell: no grid)
+vec2 base = floor(sp - 0.5);
+float best = 1e9, sh = 0.0, rise = 0.0;
+vec2 bcell = vec2(0.0);
+for (int j = 0; j < 2; j++) for (int i = 0; i < 2; i++) {
+  vec2 cell = base + vec2(float(i), float(j));
+  float h = furHash(cell);
+  float reach = 0.45 + 0.55 * h;                    // most strands long, a few short
+  float ri = vShell / max(0.02, furLen * reach);   // 0 at the root .. 1 at this strand's tip
+  if (ri > 1.0) continue;
+  vec2 clump = floor(cell / 3.0);
+  vec2 cc = (clump + 0.2 + 0.6 * furHash2(clump)) * 3.0;
+  vec2 lean = clamp((cc - (cell + 0.5)) * 0.25, -0.35, 0.35) * vShell;
+  vec2 c = cell + 0.5 + (furHash2(cell + 7.3) - 0.5) * 0.85 + lean;
+  float rad = mix(0.66, 0.1, ri) * (0.8 + 0.4 * furHash(cell + 1.7));
+  float d = length(sp - c) / rad;
+  if (d < best) { best = d; sh = h; bcell = cell; rise = ri; }
+}
+if (furLen < 0.02 || best > 1.0) discard;
 // roots in the shade of the down round them, tips catching the light; each strand its own shade; a round fibre
-diffuseColor.rgb *= mix(0.6, 1.1, vShell) * (0.92 + 0.16 * sh) * (0.95 + 0.1 * furHash(cell + 3.1));
-diffuseColor.rgb *= mix(1.0, 0.84, smoothstep(rad * 0.25, rad, d));
+diffuseColor.rgb *= mix(0.6, 1.1, vShell) * (0.92 + 0.16 * sh) * (0.95 + 0.1 * furHash(bcell + 3.1));
+diffuseColor.rgb *= mix(1.0, 0.84, smoothstep(0.25, 1.0, best));
 `;
 const FUR_FRAG_LIGHT = /* glsl */ `
 {

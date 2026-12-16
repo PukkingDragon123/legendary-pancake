@@ -117,6 +117,44 @@ export const owlPath = (id: string) => `owls/${id}.glb`;
 const SKINNED_BILL = new Set(['gingerbread', 'snowman', 'meowl', 'celestial']);
 /** a hex colour darkened toward a deep horn (the bill's tip) */
 const shade = (hex: string, k: number) => '#' + new THREE.Color(hex).lerp(new THREE.Color(0x231d1a), k).getHexString();
+const lidCache = new Map<string, string | null>();
+/** [owl27] The coat's colour in a ring just round the left eye (sampled from the head's painted atlas), a shade deeper. */
+function lidColourOf(id: string, head: THREE.Mesh | undefined, eye: THREE.Mesh, rMm: number): string | null {
+  if (lidCache.has(id)) return lidCache.get(id)!;
+  let out: string | null = null;
+  try {
+    const mat = head?.material as THREE.MeshStandardMaterial | undefined;
+    const img = mat?.map?.image as CanvasImageSource & { width: number; height: number } | undefined;
+    const pos = head?.geometry.getAttribute('position'), uv = head?.geometry.getAttribute('uv');
+    if (head && img && pos && uv && typeof document !== 'undefined') {
+      const N = 256, cv = document.createElement('canvas');
+      cv.width = cv.height = N;
+      const cx = cv.getContext('2d', { willReadFrequently: true })!;
+      cx.drawImage(img, 0, 0, N, N);
+      const px = cx.getImageData(0, 0, N, N).data;
+      // the eye's centre in the head mesh's own (millimetre) frame
+      let top: THREE.Object3D = head;
+      while (top.parent) top = top.parent;
+      top.updateMatrixWorld(true);
+      const e = head.worldToLocal(eye.getWorldPosition(new THREE.Vector3()));
+      const acc = new THREE.Color(0, 0, 0), c = new THREE.Color(), v = new THREE.Vector3();
+      let n = 0;
+      for (let i = 0; i < pos.count; i++) {
+        const d = v.fromBufferAttribute(pos, i).distanceTo(e);
+        if (d < rMm * 1.05 || d > rMm * 1.7) continue;
+        const u = uv.getX(i), w = uv.getY(i);
+        const x = Math.min(N - 1, Math.max(0, Math.floor(u * N))), y = Math.min(N - 1, Math.max(0, Math.floor(w * N)));
+        const k = (y * N + x) * 4;
+        c.setRGB(px[k] / 255, px[k + 1] / 255, px[k + 2] / 255, THREE.SRGBColorSpace);
+        acc.r += c.r; acc.g += c.g; acc.b += c.b; n++;
+      }
+      if (n > 6) out = '#' + acc.multiplyScalar(0.86 / n).getHexString();
+    }
+  } catch { out = null; }
+  lidCache.set(id, out);
+  return out;
+}
+
 let white: THREE.DataTexture | null = null;
 /** a fur mask that grows the same length everywhere */
 function whiteMask(): THREE.DataTexture {
@@ -381,6 +419,10 @@ export function buildOwl(look: OwlLook): OwlModel {
         if (c?.isMesh && (c.material as THREE.MeshStandardMaterial).isMeshStandardMaterial) c.material = softTwin(c.material as THREE.MeshStandardMaterial, soft, true);
       }
     }
+    // [owl27] the lids take the very feathers round each eye (sampled from the painted coat), so a closing eye is a
+    // feathered lid of the disc itself
+    const lidHex = lidColourOf(id, frames.head.getObjectByName('head_mesh') as THREE.Mesh | undefined, eyeMeshes[0], eyeR / MM_WORLD);
+    if (lidHex && !SKINNED_BILL.has(id)) for (const e of eyes) e.setLook({ ...eLook, lid: lidHex });
     // [owl27] a small hooked bill tucked into the disc, where the toy's rounded one was (real species only: the special
     // skins keep their own carrot, nose or gold)
     const toyBeak = frames.head.getObjectByName('beak_mesh') as THREE.Mesh | undefined;
