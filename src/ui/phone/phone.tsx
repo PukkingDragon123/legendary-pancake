@@ -135,11 +135,14 @@ function wallpaper() {
   const halo = g.createRadialGradient(50, 90, 7, 50, 90, 20);
   halo.addColorStop(0, 'rgba(190,190,240,0.42)'); halo.addColorStop(1, 'rgba(190,190,240,0)');
   g.fillStyle = halo; g.fillRect(28, 68, 44, 44);
-  const mb = g.createRadialGradient(48, 88, 1, 50, 90, 8.6);
-  mb.addColorStop(0, '#fffaea'); mb.addColorStop(0.7, '#f2e4bc'); mb.addColorStop(1, '#d8c494');
-  disc(g, 50, 90, 8.4, '#000'); g.fillStyle = mb; g.fill();
-  for (const [x, y, r] of [[47.5, 88, 2.6], [52.5, 92.5, 2.1], [51.5, 86.5, 1.3]] as const) { g.globalAlpha = 0.16; disc(g, x, y, r, '#8a7a5a'); }
-  g.globalAlpha = 1;
+  // [trans27] the game's own moon (the baked lunar globe), clipped inside its ink line to sit in the painted sky
+  const MS = 8.4 / 0.45, mic = iconCanvas('moon_full', Math.round(MS * S2));
+  if (mic) { g.save(); disc(g, 50, 90, 8.4, '#000'); g.clip(); g.drawImage(mic, 50 - MS / 2, 90 - MS / 2, MS, MS); g.restore(); }
+  else {
+    const mb = g.createRadialGradient(48, 88, 1, 50, 90, 8.6);
+    mb.addColorStop(0, '#fffaea'); mb.addColorStop(0.7, '#f2e4bc'); mb.addColorStop(1, '#d8c494');
+    disc(g, 50, 90, 8.4, '#000'); g.fillStyle = mb; g.fill();
+  }
   // hills of pines, back to front
   const hill = (base: number, amp: number, col: string, seed: number) => {
     g.fillStyle = col;
@@ -163,7 +166,8 @@ function wallpaper() {
   win.addColorStop(0, 'rgba(255,210,120,0.55)'); win.addColorStop(1, 'rgba(255,190,100,0)');
   g.fillStyle = win; g.fillRect(13, 123, 8, 8);
   g.fillStyle = '#ffcf78'; rr(g, 16.1, 126, 1.8, 1.8, 0.3); g.fill();
-  return (wallC = c);
+  if (mic) wallC = c; // (painted again once the moon's drawing is in)
+  return c;
 }
 
 // ------------------------------------------------------------------ the screen

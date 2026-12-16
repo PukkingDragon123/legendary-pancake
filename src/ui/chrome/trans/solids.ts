@@ -642,7 +642,8 @@ export function clock(k: Kit): Set3D {
     col = g * (1.0 - shd); a = dial;
     shadeIn(col, a, clamp(edge + shd, 0.0, 0.8));`, { px: 1.5, uniforms: hu, head: 'uniform float uPhi; uniform float uRd; uniform vec4 uHand; uniform float uHandA; uniform sampler2D tDial; uniform sampler2D tWood;' });
   rig(set.scene, k, { key: 0xfff0d8, keyI: 2.4, fill: 0.7, rimI: 1.0 });
-  const blued = new THREE.MeshStandardMaterial({ color: 0x3550b8, metalness: 1, roughness: 0.3, envMap: k.env, envMapIntensity: 1.7, transparent: true });
+  // heat-blued steel: near black, a deep blue in its sheen
+  const blued = new THREE.MeshStandardMaterial({ color: 0x1d2e66, metalness: 1, roughness: 0.24, envMap: k.env, envMapIntensity: 1.25, transparent: true });
   const minute = new THREE.Mesh(breguetGeo({ w0: 0.034, w1: 0.016, ring: 0.74, rr: 0.068, hole: 0.046, tail: 0.2 }), blued);
   const hour = new THREE.Mesh(breguetGeo({ w0: 0.05, w1: 0.028, ring: 0.66, rr: 0.12, hole: 0.085, tail: 0.18 }), blued);
   const collet = new THREE.Mesh(new THREE.CylinderGeometry(1, 1, 1, 32), brass(k, 0.22));

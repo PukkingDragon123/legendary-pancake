@@ -146,6 +146,7 @@ export function sunrise(k: Kit): Set3D {
 export function candle(k: Kit): Set3D {
   return passSet(k, /* glsl */ `
     float amb = T < 1.0 ? 1.0 - ease(T / 0.62) : ease((T - 1.25) / 0.72);
+    amb *= amb; // (light falls off in what the eye sees, not in linear light)
     float lit = T < 1.0 ? 1.0 - smoothstep(0.7, 0.8, T) : smoothstep(1.04, 1.14, T);
     float flick = 0.92 + 0.05 * sin(uTime * 13.0) + 0.03 * sin(uTime * 23.7 + 1.3);
     float show = T < 1.0 ? smoothstep(0.0, 0.25, T) : 1.0 - smoothstep(1.7, 1.95, T);
@@ -155,9 +156,12 @@ export function candle(k: Kit): Set3D {
     // the scene lit by the candle (warm, falling off) and the moon from the window once the lamps are down
     float d = length((p - fp) * vec2(1.0, 0.85));
     float cl = lit * flick * show;
-    vec3 candleL = vec3(1.0, 0.56, 0.22) * (0.75 / (1.0 + d * d * 16.0)) * cl;
+    vec3 candleL = vec3(1.0, 0.56, 0.22) * (0.62 / (1.0 + d * d * 34.0) + 0.05 / (1.0 + d * d * 4.0)) * cl;
     vec3 moonL = vec3(0.07, 0.10, 0.19) * (0.7 + 0.3 * uv.y);
     vec3 g = s * (vec3(amb) + candleL * 1.7 + moonL * (1.0 - amb));
+    // snuffed: the room goes almost black for the moment the old place gives way to the new (only the smoke in the moonlight)
+    float black = T < 1.0 ? smoothstep(0.8, 0.97, T) : 1.0 - smoothstep(1.04, 1.22, T);
+    g *= 1.0 - 0.85 * black;
     // the candle: ivory wax, glowing through near the flame, its top pooled; it rises in from below
     float cw = 0.032;
     float base = fp.y - 0.15;
@@ -234,7 +238,8 @@ export function fireflies(k: Kit): Set3D {
   const set = passSet(k, /* glsl */ `
     float dusk = T < 1.0 ? ease(T / 0.7) : 1.0 - ease((T - 1.15) / 0.85);
     vec3 s = stillAt(uv, 0.0, smoothstep(1.0, 1.12, T));
-    vec3 g = s * mix(vec3(1.0), vec3(0.13, 0.17, 0.3), dusk);
+    // (the colours are linear: 0.05 reads as a real dusk; 0.15 only as a dimmer day)
+    vec3 g = s * mix(vec3(1.0), vec3(0.045, 0.06, 0.13), dusk);
     vec3 pool = vec3(0.0), glow = vec3(0.0);
     for (int i = 0; i < ${NF}; i++) {
       vec4 f = uF[i]; vec2 d = p - f.xy; float r2 = dot(d, d);
@@ -242,7 +247,7 @@ export function fireflies(k: Kit): Set3D {
       float sz = f.w;
       glow += f.z * (exp(-r2 / (sz * sz * 0.02)) * 1.6 + exp(-r2 / (sz * sz * 0.5)) * 0.22);
     }
-    g += s * pool * vec3(1.0, 0.72, 0.32) * dusk * 0.8;
+    g += s * pool * vec3(1.0, 0.72, 0.32) * dusk * 1.05;
     // the night closes in round the gathered swarm: a deep blue dark with a warm lantern pool of light at its heart
     float fill = T < 1.0 ? smoothstep(0.6, 1.0, T) : 1.0 - smoothstep(1.0, 1.45, T);
     float dc = length(p - c);
@@ -290,7 +295,7 @@ export function clouds(k: Kit): Set3D {
   return passSet(k, /* glsl */ `
     // four banks of cumulus, flown through towards the camera (each recycled far away once it has passed); they gather
     // from the edges in, close completely, and part from the middle out onto the new place
-    float cov = T < 1.0 ? 1.0 - pow(1.0 - T, 2.0) : 1.0 - ease((T - 1.0) / 0.95);
+    float cov = T < 1.0 ? 1.0 - pow(1.0 - T, 2.0) : 1.0 - pow(ease((T - 1.0) / 0.95), 0.6);
     float fly = T * 0.45 + uTime * 0.03;
     float f4 = fly * 4.0, base = floor(f4), fr = f4 - base;
     vec2 sun = normalize(vec2(-0.55, 0.85));
@@ -309,8 +314,8 @@ export function clouds(k: Kit): Set3D {
       float w = smoothstep(0.0, 0.22, z) * smoothstep(1.0, 0.72, z);
       float dens = smoothstep(th0, th0 + 0.13, n) * w;
       // lit where the cloud thins towards the sun, blue-grey in its own shade, a warm silver lining at thin edges
-      float lit = clamp(0.5 + (n - n2) * 9.0, 0.0, 1.0);
-      vec3 cc = mix(vec3(0.46, 0.52, 0.66), vec3(1.0, 0.96, 0.89), lit);
+      float lit = clamp(0.6 + (n - n2) * 8.0, 0.0, 1.0);
+      vec3 cc = mix(vec3(0.56, 0.6, 0.7), vec3(1.0, 0.965, 0.9), lit);
       float thin = 1.0 - smoothstep(th0, th0 + 0.07, n);
       cc += vec3(1.0, 0.88, 0.7) * thin * 0.35 * lit;
       cc *= 0.9 + 0.12 * smoothstep(-0.4, 0.5, p.y);

@@ -84,10 +84,12 @@ const SOUND: Record<Main, [string, number, number?]> = {
 };
 /** seconds to cover and to uncover (unhurried, never slow: the reveal half carries most of the motion) */
 const DUR: Record<Main, [number, number]> = {
-  focus: [0.6, 0.8], leaves: [0.85, 1.0], page: [0.5, 1.1], shutters: [0.8, 0.9], curtain: [0.75, 0.85], iris: [0.7, 0.8], mosaic: [0.85, 0.95], clock: [0.8, 0.85],
-  blueprint: [0.8, 0.85], moon: [1.1, 1.0], sunrise: [0.8, 1.2], candle: [1.1, 1.1], fireflies: [1.0, 1.0], clouds: [0.9, 1.05], snow: [0.95, 1.0], rain: [0.9, 1.0],
-  ripple: [0.9, 1.0], ink: [0.9, 1.0], dream: [1.0, 1.05], feathers: [0.9, 1.0],
+  focus: [0.6, 0.8], leaves: [0.85, 1.0], page: [0.55, 1.0], shutters: [0.8, 0.9], curtain: [0.75, 0.85], iris: [0.7, 0.8], mosaic: [0.85, 0.95], clock: [0.85, 0.9],
+  blueprint: [0.8, 0.85], moon: [1.0, 1.0], sunrise: [0.8, 1.0], candle: [1.0, 1.0], fireflies: [1.0, 1.0], clouds: [0.9, 1.0], snow: [0.95, 1.0], rain: [0.9, 1.0],
+  ripple: [0.9, 1.0], ink: [0.9, 1.0], dream: [0.95, 1.0], feathers: [0.9, 1.0],
 };
+/** a kind's [cover, uncover] seconds at normal speed */
+export const transitionTiming = (kind: TransitionKind): [number, number] => DUR[canon3D(kind)];
 const FADE: [number, number] = [0.35, 0.4];
 
 function animate(r: Run, phase: 'in' | 'out', dur: number): Promise<void> {
