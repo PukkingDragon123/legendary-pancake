@@ -76,10 +76,30 @@ function installStyles() {
 .pl-cap.gold{${nineCSS('label_kraft')}}
 .pl-ribbon{${nineCSS('ribbon_green')}}
 .pl-ribbon.off{${nineCSS('ribbon_blue')}}
+.pl-card{${nineCSS('paper_card')};background:none;border-width:6px}
+.pl-card.sel{${nineCSS('paper_card_gilt')};background:none;border-width:6px}
+.pl-card.locked{${nineCSS('paper_card_kraft')};background:none;border-width:6px}
+.pl-mastery{${nineCSS('paper_card_gilt')};background:none}
 .pl-back{background:url("${roundButton(48, 'brass')}") center/100% 100% no-repeat}
 .pl-back:active{background-image:url("${roundButton(48, 'brass', true)}")}
 `;
   document.head.appendChild(st);
+}
+
+/** a row that scrolls sideways: true while more of it is hidden to the right (its edge then fades, so it reads as one to slide) */
+function useMore(dep: unknown) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [more, setMore] = useState(false);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return undefined;
+    const check = () => setMore(el.scrollWidth - el.clientWidth - el.scrollLeft > 6);
+    check();
+    el.addEventListener('scroll', check, { passive: true });
+    addEventListener('resize', check);
+    return () => { el.removeEventListener('scroll', check); removeEventListener('resize', check); };
+  }, [dep]);
+  return [ref, more] as const;
 }
 
 // ------------------------------------------------------------------ the bond plaque
@@ -112,7 +132,7 @@ function PetTab() {
         <li><Px name="heart" size={22} />Chin: it melts</li>
         <li><Px name="wd_feather" size={22} />Belly: ticklish</li>
       </ul>
-      <small class="pl-muted">Bond today {Math.floor(today)} / {BOND_DAY} · petted {ps.pets} times</small>
+      <small class="pl-muted">Bond today {Math.floor(today)} / {BOND_DAY} · petted {ps.pets === 1 ? 'once' : `${ps.pets} times`}</small>
     </div>
   );
 }
@@ -136,9 +156,10 @@ function MagicTab(p: { onTrace: (s: Shape) => void }) {
 
 function EmoteTab(p: { onEmote: (id: EmoteId | TrickId) => void; busy: boolean }) {
   const ps = play(), open = emotesOpen(ps), extra = masteredTricks(ps);
+  const [tray, more] = useMore(extra.length);
   return (
     <div class="pl-well pl-emote">
-      <div class="pl-tokens tray">
+      <div class={'pl-tokens tray' + (more ? ' more' : '')} ref={tray}>
         {EMOTES.map((e) => {
           const ok = open.has(e.id);
           return (
@@ -170,11 +191,11 @@ function TrainTab(p: { sel: TrickId; setSel: (t: TrickId) => void; onCommand: ()
   const left = energyLeft(ps, dayKey(), night, rested), max = energyMax(rested);
   const t = TRICK[p.sel], open = trickOpen(ps, p.sel), prog = progressOf(ps, p.sel);
   const canTreat = !!p.last && !p.last.fed && !p.busy;
-  const cards = useRef<HTMLDivElement>(null);
+  const [cards, more] = useMore(p.sel);
   useEffect(() => { cards.current?.querySelector('.sel')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' }); }, [p.sel]);
   return (
     <div class="pl-train">
-      <div class="pl-cards" ref={cards}>
+      <div class={'pl-cards' + (more ? ' more' : '')} ref={cards}>
         {TRICKS.map((x) => {
           const pr = progressOf(ps, x.id), st = starsOf(x, pr.xp), op = trickOpen(ps, x.id);
           return (
@@ -194,12 +215,13 @@ function TrainTab(p: { sel: TrickId; setSel: (t: TrickId) => void; onCommand: ()
             <span class="pl-energy" aria-label={`Energy ${left} of ${max}`}><i style={{ width: `${(left / max) * 100}%` }} /></span>
             <small>{left}/{max}</small>
           </div>
-          <small class={'pl-ribbon' + (rested ? '' : ' off')}>{rested ? 'Rested: learns 1.5x faster' : 'Sleep well tonight: a rested owl learns 1.5x faster'}</small>
         </div>
         <div class="pl-cmdbtns">
-          <button class="btn pillow" disabled={!open || left <= 0 || p.busy} onClick={p.onCommand}>{left <= 0 ? 'Resting' : p.sel === 'sit' ? 'Sit!' : `${t.name}!`}</button>
+          <button class="btn pillow" disabled={!open || left <= 0 || p.busy} onClick={p.onCommand}>{left <= 0 ? 'Resting' : `${t.name}!`}</button>
           <button class="btn pillow honey pl-treat" disabled={!canTreat} onClick={p.onTreat}><Px name="jar" size={22} />Treat</button>
         </div>
+        <i class="pl-break" />
+        <small class={'pl-ribbon' + (rested ? '' : ' off')}>{rested ? 'Rested: learns 1.5x faster' : 'A rested owl learns 1.5x faster: sleep well tonight'}</small>
       </div>
     </div>
   );

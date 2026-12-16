@@ -292,7 +292,7 @@ export class PlayStage {
     this.camTarget.set(base.x, base.y + D.h * 0.52, base.z);
     if (this.camFollow > 0.001) {
       const p = this.owl.node.position;
-      this.camTarget.lerp(new THREE.Vector3(p.x, p.y + D.h * 0.5, p.z), this.camFollow * 0.45);
+      this.camTarget.lerp(new THREE.Vector3(p.x, p.y + D.h * 0.5, p.z), this.camFollow * 0.6);
     }
     // the strip at the bottom of a phone covers about a quarter: the owl stands in the clear space above it
     this.sc.shift = portrait ? M.lerp(0.2, 0.3, wk) : 0.12;
@@ -640,7 +640,7 @@ export class PlayStage {
     spr.scale.setScalar(0.62); core.scale.setScalar(0.2);
     spr.renderOrder = core.renderOrder = 7;
     this.group.add(spr, core);
-    const rad = Math.max(0.85, D.w * 1.05), a0 = Math.PI / 2;
+    const rad = M.clamp(D.h * 0.55, 0.7, 1.05), a0 = Math.PI / 2;
     const pos = new THREE.Vector3();
     let trail = 0, lastA = a0;
     this.say('tp_shimmer', 0.3, 1.2);
@@ -796,7 +796,7 @@ export class PlayStage {
     this.mood('calm', 4.6);
     // a column of soft light round your owl and a ring of light that rises with it
     const veil = new THREE.Mesh(new THREE.CylinderGeometry(D.w * 0.75, D.w * 0.85, D.h * 1.6, 40, 1, true).translate(0, D.h * 0.8, 0),
-      new THREE.MeshBasicMaterial({ map: veilTex(), color: new THREE.Color(1.6, 1.15, 0.6), transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending }));
+      new THREE.MeshBasicMaterial({ map: veilTex(), color: new THREE.Color(1.3, 0.9, 0.42), transparent: true, opacity: 0, depthWrite: false, side: THREE.FrontSide, blending: THREE.AdditiveBlending }));
     veil.position.copy(b);
     const ring = new THREE.Mesh(new THREE.TorusGeometry(D.w * 0.72, 0.018, 8, 80).rotateX(Math.PI / 2), new THREE.MeshBasicMaterial({ color: new THREE.Color(3, 2.2, 1.1), transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending }));
     veil.renderOrder = ring.renderOrder = 5;
@@ -810,7 +810,7 @@ export class PlayStage {
         f.off.y = up * D.h * 0.45 + Math.sin(this.time * 2.2) * 0.04 * up;
         f.rot.y = Math.sin(this.time * 0.9) * 0.35 * up;
         f.hold.wingL = f.hold.wingR = 0.55 * up + Math.sin(this.time * 2.2) * 0.08 * up; f.hold.tuft = 0.2 * up; f.hold.pitch = -0.08 * up;
-        (veil.material as THREE.MeshBasicMaterial).opacity = 0.32 * e;
+        (veil.material as THREE.MeshBasicMaterial).opacity = 0.16 * e;
         (ring.material as THREE.MeshBasicMaterial).opacity = 0.9 * e;
         ring.position.set(b.x, b.y + 0.05 + f.off.y + D.h * (0.15 + 0.1 * Math.sin(this.time * 1.7)), b.z);
         ring.scale.setScalar(1 + 0.04 * Math.sin(this.time * 3));
@@ -826,17 +826,17 @@ export class PlayStage {
   /** a figure-eight flight round the room (the infinity spell and the loop-the-loop trick); `amp` < 1 for a half try */
   flight(dur: number, amp: number, after?: () => void) {
     const D = this.dims, b = this.base, fx = this.sc.fx;
-    const A = M.clamp(D.w, 0.9, 1.5) * amp, H = D.h * 0.7 * Math.max(0.5, amp);
+    const A = (this.sc.camera.aspect < 1 ? 0.78 : M.clamp(D.w * 0.8, 0.8, 1.25)) * amp, H = D.h * 0.42 * Math.max(0.5, amp);
     const prev = new THREE.Vector3(), cur = new THREE.Vector3();
     let yaw = 0, tr = 0, flying = false;
     this.mood('excited', dur);
     this.play({
-      name: 'flight', dur, pull: 1.75, follow: true,
+      name: 'flight', dur, pull: 1.4, follow: true,
       tick: (f, k, dt) => {
         // take off, one figure eight (a sideways 8 round the spot), land
         const lift = M.smoothstep(k, 0, 0.14) * (1 - M.smoothstep(k, 0.86, 1));
         const u = M.clamp((k - 0.1) / 0.78, 0, 1), th = ease(u) * Math.PI * 2;
-        cur.set(Math.sin(th) * A, lift * H + Math.sin(th * 2) * 0.12 * lift, (Math.sin(th * 2) / 2) * A * 0.8);
+        cur.set(Math.sin(th) * A, lift * H + Math.sin(th * 2) * 0.1 * lift, ((Math.sin(th * 2) / 2) * A * 0.7 - 0.35) * lift);
         f.off.copy(cur);
         if (!flying && lift > 0.05) { flying = true; this.owl.pose = 'fly'; this.owlSound('flap', 0.4); }
         if (flying && lift < 0.04 && k > 0.5) { flying = false; this.owl.pose = 'stand'; fx.burst('dust', b.x, b.y, b.z, 5); this.owlSound('land', 0.35); }
