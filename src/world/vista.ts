@@ -65,6 +65,8 @@ export class Vista {
   private fill: { mesh: THREE.Mesh; list: Tree[] } | null = null;
   private season: SeasonInfo | null = null;
   private flying = false;
+  /** [flight27] the floor's shade under the far woods during the flight (1 = as it is at home) */
+  private floor = { value: 1 };
 
   constructor(_plan: ForestPlan, quality: 'low' | 'high') {
     this.group.name = 'vista';
@@ -121,13 +123,17 @@ export class Vista {
     // the same scans as the clearing: forest floor under the woods, the moss worn as a close-cropped lawn in front
     const map = tex('forest_floor', { repeat: true }), mossT = tex('moss', { repeat: true });
     const mat = new THREE.MeshLambertMaterial({ map, vertexColors: true });
+    const floor = this.floor;
     mat.onBeforeCompile = (sh) => {
       sh.uniforms.uMoss = { value: mossT };
+      sh.uniforms.uFloor = floor;
       sh.vertexShader = sh.vertexShader
         .replace('#include <common>', '#include <common>\nattribute float aLawn;\nvarying float vLawn;\nvarying vec2 vWxz;')
         .replace('#include <begin_vertex>', '#include <begin_vertex>\nvLawn = aLawn; vWxz = position.xz;');
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', '#include <common>\nuniform sampler2D uMoss;\nvarying float vLawn;\nvarying vec2 vWxz;\n' + MOSSY_GLSL)
+        .replace('#include <common>', '#include <common>\nuniform sampler2D uMoss;\nuniform float uFloor;\nvarying float vLawn;\nvarying vec2 vWxz;\n' + MOSSY_GLSL)
+        // [flight27] after the snow layer: the floor under the far woods in the canopy's shade, eased in from the seam
+        .replace('#include <alphamap_fragment>', `diffuseColor.rgb *= mix(1.0, uFloor, smoothstep(1.5, 24.0, max(abs(vWxz.x), abs(vWxz.y)) - ${HALF.toFixed(1)}));\n#include <alphamap_fragment>`)
         .replace('#include <map_fragment>', `
           vec3 vgF = hhMossyFloor(texture2D(map, vMapUv).rgb, texture2D(uMoss, vWxz / 4.3 + 0.37).rgb); // [ground16] as the clearing's floor
           vec3 vgM = texture2D(uMoss, vWxz / 2.6).rgb * vec3(1.02, 1.16, 0.74);
@@ -361,7 +367,6 @@ export class Vista {
   setSeason(info: SeasonInfo) {
     this.season = info;
     this.groundMat.color.setHex({ spring: 0xf6fbf0, summer: 0xffffff, autumn: 0xf4eed8, winter: 0xe6eae6 }[info.season]); // as the clearing's ground
-    if (this.flying) this.groundMat.color.multiplyScalar(FLIGHT_FLOOR);
     const turned = info.season === 'autumn' ? 0.22 + 0.26 * info.t : 0;
     const stateOf = (t: Tree, i: number, band: number) => {
       if (this.kinds[t.kind].conifer) return 0;
@@ -408,8 +413,8 @@ export class Vista {
     this.flying = on;
     if (on && !this.fill) this.buildFill();
     if (this.fill) this.fill.mesh.visible = on && !!this.atlas;
+    this.floor.value = on ? FLIGHT_FLOOR : 1;
     if (this.season) this.setSeason(this.season);
-    else this.groundMat.color.setScalar(on ? FLIGHT_FLOOR : 1);
   }
 
   private buildFill() {
@@ -424,7 +429,7 @@ export class Vista {
         if (Math.max(Math.abs(x), Math.abs(z)) < HALF + 1.5) continue;
         const k = r();
         const kind = k < 0.3 + Math.min(0.35, d / 420) ? r.pick([4, 5, 4]) : r.pick([0, 0, 1, 2, 3]);
-        const s = (0.95 + d * 0.0042) * r.range(0.86, 1.14);
+        const s = (0.95 + d * 0.0052) * r.range(0.86, 1.14);
         list.push({ x, y: outerY(x, z) - 0.2, z, s, yaw: 0, kind, tint: 0.8 + r() * 0.22 });
       }
       ring += step;
@@ -459,7 +464,7 @@ export class Vista {
 /** the square every tree kind is baked into (model units, base at the bottom centre) */
 const FRAME = 8.4;
 /** [flight27] how bright the floor under the far woods stays during the night flight (the canopy's shade) */
-const FLIGHT_FLOOR = 0.42;
+const FLIGHT_FLOOR = 0.24;
 interface Tree { x: number; y: number; z: number; s: number; yaw: number; kind: number; tint: number }
 interface Kind2 { conifer: boolean; geo: THREE.BufferGeometry; bake: THREE.BufferGeometry; trunk: boolean }
 

@@ -31,11 +31,11 @@ void main() {
   vec2 p = vW.xz;
   float a = fbm(p / 46.0 + vec2(uTime * 0.011, uTime * 0.006));
   float b = fbm(p / 17.0 - vec2(uTime * 0.017, -uTime * 0.009) + 5.3);
-  float m = smoothstep(0.4, 0.78, a * 0.72 + b * 0.36) * vValley;
+  float m = smoothstep(0.46, 0.86, a * 0.72 + b * 0.36) * vValley;
   // none close to the camera: the mist lies in the distance, over the far hollows
   float d = distance(uCam.xz, p);
   m *= smoothstep(30.0, 95.0, d);
-  gl_FragColor = vec4(uCol * (0.9 + b * 0.25), m * uAlpha);
+  gl_FragColor = vec4(uCol * (0.94 + b * 0.12), m * uAlpha);
   #include <fog_fragment>
 }`;
 
@@ -74,7 +74,7 @@ export class NightMist {
     g.computeBoundingSphere();
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VS, fragmentShader: FS, transparent: true, depthWrite: false, fog: true, side: THREE.DoubleSide,
-      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: new THREE.Color(0x9fb4e0) }, uTime: { value: 0 }, uAlpha: { value: 0.6 }, uCam: { value: new THREE.Vector3() } }]),
+      uniforms: THREE.UniformsUtils.merge([THREE.UniformsLib.fog, { uCol: { value: new THREE.Color(0x9fb4e0) }, uTime: { value: 0 }, uAlpha: { value: 0.4 }, uCam: { value: new THREE.Vector3() } }]),
     });
     this.mesh = new THREE.Mesh(g, this.mat);
     this.mesh.name = 'flight:mist';
@@ -84,7 +84,7 @@ export class NightMist {
 
   /** the mist's colour: the night fog brightened by the moon */
   setLight(fog: THREE.Color, moon: THREE.Color) {
-    (this.mat.uniforms.uCol.value as THREE.Color).copy(fog).lerp(moon, 0.32).multiplyScalar(1.25);
+    (this.mat.uniforms.uCol.value as THREE.Color).copy(fog).lerp(moon, 0.12); // the haze itself, a breath lighter: a veil, never a floor
   }
 
   update(t: number, cam: THREE.Vector3) {

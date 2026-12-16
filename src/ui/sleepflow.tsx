@@ -471,18 +471,11 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
     setTimeout(() => { if (stageRef.current === 'launch') setStage(m); }, (LAUNCH.push + (m === 'breathe' ? LAUNCH.climb - 0.6 : 1.4)) * 1000);
   }
 
-  // "Just fly": the route bar fills with the flight; a safety net hands over if the world could not say
+  // "Just fly": nothing to read, nothing to do; a safety net hands over if the world could not say
   useEffect(() => {
     if (stage !== 'fly') return undefined;
-    let raf = 0;
-    const loop = () => {
-      raf = requestAnimationFrame(loop);
-      const u = (world.current?.since() ?? 0) - LAUNCH.push;
-      bar.current?.style.setProperty('--p', String(Math.max(0, Math.min(1, u / FLY.away))));
-    };
-    raf = requestAnimationFrame(loop);
     const safety = setTimeout(handOff, (FLY.away + 6) * 1000);
-    return () => { cancelAnimationFrame(raf); clearTimeout(safety); };
+    return () => clearTimeout(safety);
   }, [stage]);
 
   // "Breathe with your owl": the breathing session, its halo round your owl, the quiet questions
@@ -557,7 +550,6 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
       </section>}
 
       {(stage === 'launch' || stage === 'fly') && <div class="bd-cap fl-cap" key={stage}><b>{stage === 'launch' ? 'Up and away…' : `Off to ${where}`}</b>{stage === 'fly' && <small>Over the moonlit woods. Nothing to do but watch.</small>}</div>}
-      {stage === 'fly' && route(<>Flying to {where}</>)}
       {stage === 'away' && <div class="bd-arrive fl-away">
         <span class="bd-kicker">Goodnight</span>
         <h1>Sleep well</h1>
