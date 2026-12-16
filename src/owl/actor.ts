@@ -490,8 +490,9 @@ export class OwlActor {
       // ---- [owl27] the new clips
       } else if (a === 'wiggle') {
         // a happy waggle of the whole fat body, tail flicking, head counter-swaying
-        const w = Math.sin(t * 17) * env;
-        bodyRoll += w * 0.16; roll -= w * 0.12; tailY += w * 0.6; sxz += Math.abs(w) * 0.03; low = Math.max(low, 0.4 * env);
+        // (at ~1.6 Hz, near the body's own sway, so the springs carry it rather than smear it out)
+        const w = Math.sin(t * 10) * env;
+        bodyRoll += w * 0.15; roll -= w * 0.03; tailY += w * 0.6; sxz += Math.abs(w) * 0.03; low = Math.max(low, 0.4 * env);
         if (Math.abs(w) > 0.95) s.jx.kick(-w * 3);
       } else if (a === 'cuddle') {
         // leans in, squishes up, nuzzles side to side with the wings wrapped forward
