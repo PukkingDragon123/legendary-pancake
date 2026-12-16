@@ -28,13 +28,15 @@ import { Intro } from './intro.tsx';
 import { TalkText } from './talkview.tsx'; // [dialog10]
 import { Tutorial } from './tutorial/tutorial.tsx'; // [tutor] the guided tour after the interview
 import type { TalkView } from './talk.ts';
+import { PlayMode } from './play/play.tsx'; // [play27] time with your owl
+import { playOn } from './play/state.ts';
 import { Box3, Vector3 } from 'three';
 
 // [chrome] Tonight's ticket: a punched paper ticket with a stub, stamped with the place Pip explores.
 function Ticket() {
   useTick(30000);
   const s = save.value, p = s.sleep;
-  const away = !!panel.value || phase.value !== 'day' || !!breathing.value || !save.value.onboarded;
+  const away = !!panel.value || phase.value !== 'day' || !!breathing.value || !save.value.onboarded || playOn.value; // [play27]
   const bed = bedtimeOf(p.wake, p.goalMin);
   const [h, m] = bed.split(':').map(Number);
   const now = new Date(), t = new Date(now);
@@ -109,7 +111,7 @@ function Bubble() {
     const puff = setTimeout(() => { const el = ref.current; if (!el) return; const r = el.getBoundingClientRect(); uiBurst('puff', r.left + r.width / 2, r.bottom + 4, 3); }, 60); // [chrome]
     return () => clearTimeout(puff);
   }, [b?.id]);
-  if (!up || phase.value !== 'day' || breathing.value || panel.value) return null; // his words stay at home
+  if (!up || phase.value !== 'day' || breathing.value || panel.value || playOn.value) return null; // his words stay at home
   const phone = innerWidth < 600;
   return (
     <div class="hh-bubble hh-float" ref={ref}>
@@ -147,6 +149,7 @@ export function App() {
           : null
       )}
       {panel.value === 'settings' && <Settings />}
+      {playOn.value && ph === 'day' && !panel.value && !breathing.value && <PlayMode />}
       <MainNav />
       {night && night.report && ph === 'day' && <NightReport s={night} onClose={() => { nightOpen.value = null; }} />}
       {breathing.value && <BreatheSession key={JSON.stringify(breathing.value)} />}

@@ -184,7 +184,7 @@ export const trickOpen = (p: PlaySave, id: TrickId) => bondInfo(p.bond).level >=
 
 export interface TryCtx { day: string; night: string; rested: boolean; /** a treat was given just before (focus) */ treat?: boolean }
 /** The chance a try succeeds (0..1). */
-export function chanceOf(p: PlaySave, id: TrickId, c: Pick<TryCtx, 'rested' | 'treat'>): number {
+export function chanceOf(p: PlaySave, id: TrickId, c: Partial<Pick<TryCtx, 'rested' | 'treat'>> = {}): number {
   const t = TRICK[id], xp = progressOf(p, id).xp;
   let ch = 0.16 + 0.8 * (1 - Math.exp(-xp / (5 * (0.75 + t.diff * 0.25)))) - (t.diff - 1) * 0.05;
   if (c.rested) ch += 0.05;
