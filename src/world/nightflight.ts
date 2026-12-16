@@ -345,7 +345,8 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
     else { D = 6.4 + 1.3 * Math.sin(u * 0.031); H = 2.1 + 0.9 * Math.sin(u * 0.023 + 1); S = 2.5 + 1.5 * Math.sin(u * 0.017); }
     D *= ph ? 1.18 : 1;
     const chase = V(pos.x, pos.y, pos.z).addScaledVector(f, -(4 + (D - 4) * p)).addScaledVector(left, 0.9 + (S - 0.9) * p).add(V(0, 1.2 + (H - 1.2) * p, 0));
-    const ahead = V(pos.x, pos.y + 0.6, pos.z).addScaledVector(f, 3 + 3 * p).add(V(0, -0.5 * p, 0));
+    // (the breathing flight holds your owl a little higher in the frame: its halo and cue sit above the question card)
+    const ahead = V(pos.x, pos.y + 0.6, pos.z).addScaledVector(f, 3 + 3 * p).add(V(0, (mode === 'breathe' ? -1.5 : -0.5) * p, 0));
     // the first moments: the camera stays at the shoulder while your owl drops off the edge, then follows
     const stay = 1 - sm(u, 0.1, 1.5);
     wantPos.copy(chase).lerp(shoulder, stay);

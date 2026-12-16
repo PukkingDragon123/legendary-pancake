@@ -429,6 +429,7 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
   const [done, setDone] = useState(false);
   const [wide, setWide] = useState(isWide());
   const ring = useRef<HTMLDivElement>(null);
+  const think = useRef<HTMLDivElement>(null);
   const bar = useRef<HTMLElement>(null);
   const world = useRef<NightFlight | null>(null);
   const handed = useRef(false);
@@ -498,7 +499,13 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
         ring.current.style.setProperty('--lung', b.lung.toFixed(3));
         // the halo breathes round your owl, following it gently
         const o = world.current?.owlScreen();
-        if (o && Number.isFinite(o.x)) { hx += (o.x - hx) * Math.min(1, dt * 3); hy += (o.y + 30 - hy) * Math.min(1, dt * 3); ring.current.style.left = `${Math.round(hx)}px`; ring.current.style.top = `${Math.round(hy)}px`; }
+        if (o && Number.isFinite(o.x)) {
+          // round your owl, but never so low that the cue under the ring runs into the question card
+          const below = (innerWidth <= 600 ? 115 : 150) * (0.62 + b.lung * 0.5) + 70;
+          const floor = (think.current?.getBoundingClientRect().top ?? innerHeight * 0.8) - below;
+          hx += (o.x - hx) * Math.min(1, dt * 3); hy += (Math.min(o.y + 30, floor) - hy) * Math.min(1, dt * 3);
+          ring.current.style.left = `${Math.round(hx)}px`; ring.current.style.top = `${Math.round(hy)}px`;
+        }
       }
       const rem = Math.max(0, Math.ceil(b.total - b.elapsed));
       if (rem !== lastLeft) { lastLeft = rem; setLeft(rem); }
@@ -561,7 +568,7 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
         <span class="ring" /><span class="ring r2" />
         <span class="cue"><b>{phase.label}</b><span class="num">{count}</span></span>
       </div>}
-      {stage === 'breathe' && !done && <div class="bd-think" key={q}>
+      {stage === 'breathe' && !done && <div class="bd-think" key={q} ref={think}>
         <b>{r.q}</b>
         <small>{r.sub}</small>
       </div>}
