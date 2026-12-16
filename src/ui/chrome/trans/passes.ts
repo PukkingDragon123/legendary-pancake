@@ -253,7 +253,7 @@ export function fireflies(k: Kit): Set3D {
     float dc = length(p - c);
     float wv = smoothstep(fill * 2.6, fill * 0.6, dc) * fill;
     vec3 dark = vec3(0.003, 0.005, 0.012) + vec3(0.009, 0.014, 0.032) * fbmA(p * 0.8 + uTime * 0.01);
-    dark += vec3(1.0, 0.6, 0.24) * (exp(-dc * 5.0) * 0.2 + exp(-dc * 1.6) * 0.012);
+    dark += vec3(1.0, 0.6, 0.24) * (exp(-dc * 6.5) * 0.14 + exp(-dc * 1.6) * 0.008);
     g = mix(g, dark, wv);
     g += min(glow, vec3(3.0)) * vec3(0.95, 1.0, 0.5) * (1.0 - 0.45 * fill);
     g += vec3(1.0, 0.82, 0.5) * exp(-dc * 18.0) * fill * 0.12;
@@ -300,7 +300,8 @@ export function clouds(k: Kit): Set3D {
     float f4 = fly * 4.0, base = floor(f4), fr = f4 - base;
     vec2 sun = normalize(vec2(-0.55, 0.85));
     float edgeBias = (length(p - c * 0.3) - 0.32) * 0.4 * (1.0 - cov * 0.6);
-    float th0 = mix(0.86, -0.08, cov) - edgeBias;
+    // (the banks never melt into one slab: deep in, it is the mist between them that hides the screen)
+    float th0 = mix(0.86, 0.3, cov) - edgeBias;
     vec3 C = vec3(0.0); float A = 0.0;
     for (int i = 0; i < 4; i++) {
       float z = (float(i) + fr) / 4.0;             // 0 far .. 1 at the camera
@@ -315,15 +316,19 @@ export function clouds(k: Kit): Set3D {
       float dens = smoothstep(th0, th0 + 0.13, n) * w;
       // lit where the cloud thins towards the sun, blue-grey in its own shade, a warm silver lining at thin edges
       float lit = clamp(0.6 + (n - n2) * 8.0, 0.0, 1.0);
-      vec3 cc = mix(vec3(0.56, 0.6, 0.7), vec3(1.0, 0.965, 0.9), lit);
+      vec3 cc = mix(vec3(0.47, 0.52, 0.63), vec3(1.0, 0.965, 0.9), lit);
       float thin = 1.0 - smoothstep(th0, th0 + 0.07, n);
       cc += vec3(1.0, 0.88, 0.7) * thin * 0.35 * lit;
       cc *= 0.9 + 0.12 * smoothstep(-0.4, 0.5, p.y);
       cc = mix(cc, vec3(0.78, 0.82, 0.92), (1.0 - z) * 0.35);
       C = C * (1.0 - dens) + cc * dens; A = A * (1.0 - dens) + dens;
     }
-    col = C / max(A, 1e-3);
-    a = max(A, smoothstep(0.93, 0.99, cov));`, {
+    // the mist inside the cloud: pale blue-grey, brighter towards the sun; it gathers and clears with the banks
+    vec3 mist = mix(vec3(0.6, 0.66, 0.77), vec3(0.86, 0.88, 0.92), smoothstep(-0.6, 0.6, dot(p, sun)));
+    mist *= 0.94 + 0.1 * fbmB(p * 0.9 + fly * 0.3);
+    float mA = smoothstep(0.5, 0.9, cov - edgeBias * 0.8);
+    col = mix(mist, C / max(A, 1e-3), A);
+    a = max(max(A, mA), smoothstep(0.95, 0.995, cov));`, {
     px: 1,
     game: (T, f) => { if (T < 1) { f.push = 0.55 * ease(T); f.ui = 1 - ease(T / 0.8); } else { f.push = -0.45 * (1 - ease((T - 1) / 0.95)); f.ui = ease((T - 1.35) / 0.6); } },
   });
