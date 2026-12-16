@@ -263,7 +263,7 @@ export class OwlActor {
   /** World centre of the face (between the eyes). */
   faceCentre(out = new THREE.Vector3()): THREE.Vector3 {
     const [a, b] = this.model.eyeMeshes;
-    if (!a || !b || (a.position.lengthSq() === 0 && b.position.lengthSq() === 0)) return out.copy(this.headWorld).add(new THREE.Vector3(0, -this.model.headUp * PX * 0.5 * this.node.scale.y, 0));
+    if (!a || !b || !a.parent || (a.position.lengthSq() === 0 && b.position.lengthSq() === 0)) return out.copy(this.headWorld).add(new THREE.Vector3(0, -this.model.headUp * PX * 0.5 * this.node.scale.y, 0));
     const p = a.getWorldPosition(new THREE.Vector3());
     return b.getWorldPosition(out).add(p).multiplyScalar(0.5);
   }
@@ -576,7 +576,7 @@ export class OwlActor {
     if (mode === 'normal' || mode === 'sparkle' || mode === 'sparkly' || mode === 'teary' || mode === 'half') {
       if ((this.nextBlink -= dt) <= 0) {
         this.nextBlink = 1.8 + Math.random() * 4 + (Math.random() < 0.2 ? -1.5 : 0);
-        if (Math.random() < 0.28 && this.model.look.skin !== 'meowl') this.nictT = 0; else this.blinkT = 0;
+        if (Math.random() < 0.16 && this.model.look.skin !== 'meowl') this.nictT = 0; else this.blinkT = 0;
       }
       if (this.blinkT >= 0) {
         this.blinkT += dt;

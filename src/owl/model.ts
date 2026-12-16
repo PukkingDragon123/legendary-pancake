@@ -335,7 +335,6 @@ export function buildOwl(look: OwlLook): OwlModel {
       m.position.x += Math.sign(e.at[0]) * eyeR * 0.05;
       m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), ax);
     }
-    bones.head.add(m);
     return m;
   });
   for (const e of eyes) e.draw({ lid: 0, low: 0, tilt: 0, lx: 0, ly: 0, pupil: 5, mode: 'normal', tear: false });
@@ -365,7 +364,10 @@ export function buildOwl(look: OwlLook): OwlModel {
   };
 
   const mount = (gl: GLTFLike) => {
+    // (the eyes go in with the head they sit in: no pair of eyes floating in the air while the model loads, and a
+    // window that frames the owl as it arrives frames the whole owl, not its eyes)
     if (disposed || model.loaded) return;
+    for (const m of eyeMeshes) bones.head.add(m);
     const inst = cloneSkinned(gl.scene);
     inst.updateMatrixWorld(true);
     const joint = new Set(Object.values(GLB));

@@ -110,7 +110,8 @@ vec3 eyeGlow = vec3(0.0);
   eye *= shade;
   // the third eyelid: a milky film wiping across from the inner corner
   float nm = ess(1.25 - 2.7 * uNict, 1.15 - 2.7 * uNict, xi * 0.8 - q.y * 0.35);
-  if (uNict > 0.001) eye = mix(eye, vec3(0.6, 0.64, 0.7) * shade, nm * 0.78);
+  // (a thin translucent sheen: the iris still shows through, so it never reads as a blank white eye)
+  if (uNict > 0.001) eye = mix(eye, eye * 0.62 + vec3(0.15, 0.17, 0.21) * shade, nm * 0.6);
 
   // ---- the lids: rounded, feathered (fine streaks radiating from the eye like the disc's own feathers), lit on their
   // swell and shaded into their margin, a fine dark rim at the edge
