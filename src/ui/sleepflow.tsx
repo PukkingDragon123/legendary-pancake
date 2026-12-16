@@ -497,7 +497,7 @@ function Flight(p: { onArrive: () => void; arriving: boolean }) {
       if (ring.current) {
         ring.current.style.setProperty('--lung', b.lung.toFixed(3));
         // the halo breathes round your owl, following it gently
-        const o = world.current?.pipScreen();
+        const o = world.current?.owlScreen();
         if (o && Number.isFinite(o.x)) { hx += (o.x - hx) * Math.min(1, dt * 3); hy += (o.y + 30 - hy) * Math.min(1, dt * 3); ring.current.style.left = `${Math.round(hx)}px`; ring.current.style.top = `${Math.round(hy)}px`; }
       }
       const rem = Math.max(0, Math.ceil(b.total - b.elapsed));

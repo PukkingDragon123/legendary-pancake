@@ -110,7 +110,7 @@ export function flightRoute(mode: FlightMode, x0: number, z0: number, heading: n
  */
 export function bankFor(yawRate: number, speed: number): number {
   const lateral = -yawRate * speed; // + = turning right
-  return Math.max(-0.62, Math.min(0.62, lateral * 1.35));
+  return Math.max(-0.55, Math.min(0.55, lateral * 1.1));
 }
 
 /** Height above the perch during the launch (blocks), u = seconds after the push: up off the perch, a dip, a climb. */

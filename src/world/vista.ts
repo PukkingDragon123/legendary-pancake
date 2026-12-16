@@ -26,7 +26,7 @@ void main() {
   gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
 }`;
 const RIDGE_FS = /* glsl */ `
-uniform vec3 uBody; uniform vec3 uLit; uniform vec3 uHaze; uniform vec3 uSnow; uniform float uSnowLine; uniform float uTrees; uniform float uTime;
+uniform vec3 uBody; uniform vec3 uLit; uniform vec3 uHaze; uniform vec3 uSnow; uniform float uSnowLine; uniform float uTrees; uniform float uTime; uniform float uSmooth;
 varying float vTop; varying float vSide; varying vec2 vXZ; varying float vY;
 float h21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
 float bayer2(vec2 a) { a = floor(a); return fract(dot(a, vec2(0.5, a.y * 0.75))); }
@@ -34,7 +34,8 @@ float bayer4(vec2 a) { return bayer2(0.5 * a) * 0.25 + bayer2(a); }
 void main() {
   // lit slopes face the sun, the haze thickens towards the foot of the ridge
   float lit = clamp(vSide, 0.0, 1.0);
-  vec3 col = mix(uBody, uLit, floor(lit * 3.0 + bayer4(gl_FragCoord.xy) * 0.99) / 3.0);
+  // ([flight27] the night flight paints them soft: no stepped, dithered tones)
+  vec3 col = mix(uBody, uLit, uSmooth > 0.5 ? smoothstep(0.0, 1.0, lit) : floor(lit * 3.0 + bayer4(gl_FragCoord.xy) * 0.99) / 3.0);
   // forested ridges: crowns as a mottled painted texture
   if (uTrees > 0.0) {
     float a = atan(vXZ.y, vXZ.x) * 160.0;
@@ -330,7 +331,7 @@ export class Vista {
       geo.computeBoundingSphere();
       const mat = new THREE.ShaderMaterial({
         vertexShader: RIDGE_VS, fragmentShader: RIDGE_FS, side: THREE.DoubleSide, fog: false,
-        uniforms: { uBody: { value: new THREE.Color() }, uLit: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uSnow: { value: new THREE.Color(0xf4f6ff) }, uSnowLine: { value: li === 2 ? d.base + d.amp * 0.95 : 1e9 }, uTrees: { value: d.trees }, uTime: { value: 0 } },
+        uniforms: { uBody: { value: new THREE.Color() }, uLit: { value: new THREE.Color() }, uHaze: { value: new THREE.Color() }, uSnow: { value: new THREE.Color(0xf4f6ff) }, uSnowLine: { value: li === 2 ? d.base + d.amp * 0.95 : 1e9 }, uTrees: { value: d.trees }, uTime: { value: 0 }, uSmooth: { value: 0 } },
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.name = `vista:ridge${li}`;
@@ -356,8 +357,12 @@ export class Vista {
       const U = r.mat.uniforms;
       // the ridge's own colour lit by the sky, sunk into the haze by its distance
       const body = tmp.copy(r.body).multiply(new THREE.Color().copy(sky.hemi.color).lerp(new THREE.Color(1, 1, 1), 0.45)).multiplyScalar(0.5 + 0.6 * (1 - night));
-      (U.uBody.value as THREE.Color).copy(body).lerp(fog, r.haze);
-      (U.uLit.value as THREE.Color).copy(body).lerp(sun, 0.18 * (1 - night)).multiplyScalar(1.12).lerp(fog, r.haze * 0.9);
+      // [flight27] in the night flight the hills sink deeper into the haze: far forest under the moon, not bare hills
+      const hz = this.flying ? Math.min(0.9, r.haze + 0.38) : r.haze;
+      if (this.flying) body.multiplyScalar(0.8);
+      U.uSmooth.value = this.flying ? 1 : 0;
+      (U.uBody.value as THREE.Color).copy(body).lerp(fog, hz);
+      (U.uLit.value as THREE.Color).copy(body).lerp(sun, 0.18 * (1 - night)).multiplyScalar(1.12).lerp(fog, hz * 0.9);
       (U.uHaze.value as THREE.Color).copy(fog).lerp(hor, 0.5);
       (U.uSnow.value as THREE.Color).setRGB(0.95, 0.96, 1).multiply(new THREE.Color().copy(sun).lerp(new THREE.Color(1, 1, 1), 0.5)).multiplyScalar(night > 0.5 ? 0.38 : 1.05).lerp(fog, r.haze * 0.5);
     }

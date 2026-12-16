@@ -28,7 +28,7 @@ export interface NightFlight {
   /** 0..1 lung fullness (the breathing flight) */
   setBreath(lung: number): void;
   /** your owl's head on screen (CSS px) */
-  pipScreen(): { x: number; y: number };
+  owlScreen(): { x: number; y: number };
   /** take off from the top of the tree house (until then your owl waits on its perch) */
   launch(mode: FlightMode): void;
   /** seconds since launch(), -1 while perched */
@@ -162,9 +162,9 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
     sky.sun.position.copy(KEY).multiplyScalar(60);
     scene.vista.setSky(sky);
   };
-  relight();
   // the woods dressed for the flight: no bare ground anywhere, mist in the hollows, a horizon that melts into the night
   scene.vista.setFlight(true);
+  relight();
   mist ??= new NightMist();
   scene.scene.add(mist.mesh);
   mist.setLight(sky.fog.color, sky.sun.color);
@@ -404,7 +404,7 @@ export function startNightFlight(scene: Scene, trip: OwlLook, home: OwlLook): Ni
   return Object.assign(api, {
     onAway: null,
     setBreath(l: number) { breath = l; },
-    pipScreen() { return scene.screenOf(owl.headWorld); },
+    owlScreen() { return scene.screenOf(owl.headWorld); },
     launch(m: FlightMode) { if (since >= 0) return; mode = m; since = 0; nextLook = 1e9; owl.lookAt = null; },
     since() { return since; },
     stop() {
