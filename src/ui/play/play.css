@@ -1,0 +1,129 @@
+/* [play27] Play mode: a walnut-and-brass control strip, a velvet bond plaque on an ebony frame, gilt runes inlaid in
+   wooden tokens on brass trays, paper trick cards. Painted frames come from the material kit (play.tsx installStyles). */
+
+.layer > .pl-root { pointer-events: none; }
+.pl-root { position: absolute; inset: 0; z-index: 6; pointer-events: none; }
+.pl-root button { pointer-events: auto; }
+.pl-ink { position: fixed; inset: 0; width: 100vw; height: 100vh; height: 100dvh; pointer-events: none; z-index: 0; }
+
+/* ---------------------------------------------------------------- top: back button and the bond plaque */
+.pl-top { position: absolute; top: calc(10px + var(--safe-t)); left: 0; right: 0; display: flex; justify-content: center; padding: 0 64px; pointer-events: none; z-index: 2; animation: plDrop 0.55s var(--pop) both 0.15s; }
+.pl-back { position: absolute; left: 10px; top: 2px; width: 50px; height: 50px; display: grid; place-items: center; filter: var(--drop); transition: transform 0.15s var(--pop); }
+.pl-back:active { transform: scale(0.93); }
+.pl-back .px { filter: drop-shadow(0 1px 0 rgba(255, 240, 200, 0.4)); }
+.pl-plaque { display: flex; align-items: center; gap: 8px; padding: 2px 12px 2px 4px; min-width: 228px; max-width: 300px; color: #f8ecd2; filter: var(--drop-lg); pointer-events: auto; }
+.pl-plaque.pulse { animation: plPulse 1.2s var(--ease) both; }
+.pl-heart { flex: none; width: 40px; height: 40px; display: grid; place-items: center; animation: plBeat 2.4s ease-in-out infinite; }
+.pl-bond { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.pl-title { font-family: var(--font-title); font-size: 19px; line-height: 1.05; text-shadow: var(--gilt-text); color: #ffe7b0; white-space: nowrap; }
+.pl-bar { position: relative; display: block; height: 14px; }
+.pl-bar > i { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.8s var(--ease); }
+.pl-next { font-size: 13px; line-height: 1.1; color: #f1d9b8; opacity: 0.9; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); white-space: nowrap; }
+
+/* what just happened: a small paper label under the plaque */
+.pl-cap { position: absolute; left: 50%; top: calc(98px + var(--safe-t)); transform: translateX(-50%); width: max-content; max-width: min(340px, calc(100% - 32px)); padding: 3px 14px 4px; font-size: 15px; line-height: 1.2; color: var(--ink); text-align: center; z-index: 2; pointer-events: none; animation: plCap 0.4s var(--pop) both; filter: var(--drop); }
+.pl-cap.gold { color: #4a2a0a; }
+
+/* ---------------------------------------------------------------- the control strip */
+.pl-strip { position: absolute; left: 50%; bottom: calc(6px + var(--safe-b)); width: min(760px, calc(100% - 12px)); transform: translateX(-50%); padding: 2px 2px 4px; color: #f8ecd2; pointer-events: auto; z-index: 3; animation: plRise 0.55s var(--ease) both 0.1s; }
+.pl-root.out .pl-strip { animation: plSink 0.28s ease-in both; }
+.pl-root.out .pl-top, .pl-root.out .pl-cap { animation: plLift 0.25s ease-in both; }
+.pl-tabs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
+.pl-tab { display: flex; align-items: center; justify-content: center; gap: 4px; min-width: 0; min-height: 46px; padding: 0 2px; border-width: 7px 5px 6px !important; font-family: var(--font-display); font-size: 16px; color: #f3e4c6; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); transition: transform 0.15s var(--pop), filter 0.2s; }
+.pl-tab .px { flex: none; }
+.pl-tab > span { white-space: nowrap; }
+@media (max-width: 599px) { .pl-tab { flex-direction: column; gap: 0; min-height: 56px; font-size: 14px; line-height: 1.05; } }
+.pl-tab:active { transform: translateY(1px) scale(0.97); }
+.pl-tab.on { color: #3a2410; text-shadow: var(--ink-emboss); }
+.pl-tab:not(.on) .px { filter: saturate(0.75) brightness(0.92); }
+.pl-body { margin-top: 6px; }
+.pl-well { color: var(--ink); padding: 2px 4px; }
+.pl-lead { display: flex; align-items: center; gap: 6px; font-family: var(--font-display); font-size: 17px; line-height: 1.15; color: #3a2614; }
+.pl-muted { display: block; font-size: 14px; line-height: 1.2; color: #5c4630; }
+
+/* pet */
+.pl-pet { display: flex; flex-direction: column; gap: 6px; padding-bottom: 2px; }
+.pl-spots { display: flex; flex-wrap: wrap; gap: 4px 12px; margin: 0; padding: 0; list-style: none; font-size: 15px; line-height: 1.2; color: #3e2c1a; }
+.pl-spots li { display: flex; align-items: center; gap: 4px; }
+
+/* magic and emote tokens: wooden discs with gilt runes or 3D icons, set in brass trays */
+.pl-tokens { display: grid; grid-template-columns: repeat(4, 1fr); gap: 5px; margin-top: 5px; }
+.pl-magic .pl-tokens { grid-template-columns: repeat(4, 1fr); }
+.pl-token { position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; min-height: 56px; padding: 2px 2px 3px; font-family: var(--font-display); font-size: 12px; line-height: 1.05; color: #3a2614; transition: transform 0.15s var(--pop); }
+.pl-token:active { transform: scale(0.94); }
+.pl-token:disabled { cursor: default; }
+.pl-token > span { white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.pl-token.locked { color: #d8c8a8; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.6); }
+.pl-token.locked > span { font-size: 10px; line-height: 1; white-space: normal; text-align: center; }
+.pl-token .pl-lock { opacity: 0.85; }
+.pl-token.new::after { content: ''; position: absolute; top: 5px; right: 7px; width: 7px; height: 7px; border-radius: 50%; background: radial-gradient(#fff6d0, #e8b040 60%, rgba(232, 176, 64, 0)); box-shadow: 0 0 6px 2px rgba(255, 210, 120, 0.6); animation: plGlint 1.8s ease-in-out infinite; }
+.pl-tokens.tray { grid-template-rows: repeat(2, auto); grid-auto-flow: column; grid-auto-columns: calc((100% - 20px) / 5); grid-template-columns: none; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding-bottom: 2px; }
+.pl-tokens.tray::-webkit-scrollbar { display: none; }
+.pl-tokens.tray .pl-token { font-size: 12px; letter-spacing: -0.02em; border-left-width: 3px !important; border-right-width: 3px !important; }
+.pl-tokens.tray.more { -webkit-mask-image: linear-gradient(90deg, #000 86%, rgba(0, 0, 0, 0.25)); mask-image: linear-gradient(90deg, #000 86%, rgba(0, 0, 0, 0.25)); }
+.pl-rune { display: block; flex: none; filter: drop-shadow(0 1px 0 rgba(255, 244, 214, 0.5)); }
+.pl-rune.dim { opacity: 0.45; filter: grayscale(0.7); }
+
+/* train: paper trick cards, then the command */
+.pl-train { display: flex; flex-direction: column; gap: 6px; }
+.pl-cards { display: flex; gap: 6px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; padding: 3px 2px 4px; scroll-snap-type: x proximity; }
+.pl-cards::-webkit-scrollbar { display: none; }
+.pl-cards.more { -webkit-mask-image: linear-gradient(90deg, #000 84%, rgba(0, 0, 0, 0.2)); mask-image: linear-gradient(90deg, #000 84%, rgba(0, 0, 0, 0.2)); }
+.pl-card { flex: none; width: 84px; min-height: 88px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; padding: 3px 1px; scroll-snap-align: start; color: #3a2614; font-family: var(--font-display); transform: rotate(var(--tilt, 0deg)); filter: drop-shadow(0 2px 2px rgba(40, 24, 10, 0.35)); transition: transform 0.2s var(--pop), filter 0.2s; }
+.pl-card:nth-child(odd) { --tilt: -1.2deg; }
+.pl-card:nth-child(even) { --tilt: 1deg; }
+.pl-card b { font-size: 14px; line-height: 1; text-align: center; overflow-wrap: anywhere; }
+.pl-card.sel { --tilt: 0deg; transform: translateY(-3px); filter: drop-shadow(0 4px 5px rgba(40, 24, 10, 0.45)) drop-shadow(0 0 6px rgba(255, 214, 130, 0.55)); }
+.pl-card.locked { color: #6b5a48; }
+.pl-need { display: flex; align-items: center; gap: 2px; font-size: 11px; line-height: 1.05; text-align: center; white-space: normal; }
+.pl-stars { display: inline-flex; gap: 1px; }
+.pl-stars .px.off { filter: grayscale(1) brightness(0.75); opacity: 0.45; }
+.pl-cmd { display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: stretch; }
+.pl-cmdinfo { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.pl-cmdinfo .pl-muted { font-size: 13px; }
+.pl-break { flex-basis: 100%; height: 0; }
+.pl-cmdbtns { flex: none; width: 118px; display: flex; flex-direction: column; gap: 5px; justify-content: center; }
+.pl-cmdbtns .btn { min-height: 42px; padding: 2px 8px; font-size: 17px; display: flex; align-items: center; justify-content: center; gap: 4px; }
+.pl-energyrow { display: flex; align-items: center; gap: 6px; font-size: 13px; color: #4a3622; }
+.pl-energy { position: relative; display: block; flex: 1; height: 12px; max-width: 160px; }
+.pl-energy > i { position: absolute; left: 0; top: 0; bottom: 0; transition: width 0.5s var(--ease); }
+.pl-ribbon { flex: 0 1 auto; margin: 0 auto; padding: 1px 12px 2px; font-size: 13px; line-height: 1.2; color: #f6efdc; text-shadow: 0 1px 1px rgba(0, 0, 0, 0.55); white-space: nowrap; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+
+/* the mastery card */
+.pl-mastery { position: absolute; left: 50%; top: calc(110px + var(--safe-t)); transform: translateX(-50%); width: 240px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 10px 6px; color: #3a2614; z-index: 5; pointer-events: auto; filter: drop-shadow(0 8px 14px rgba(30, 16, 6, 0.5)); animation: plCard 0.6s var(--pop) both; }
+.pl-mrune { width: 78px; height: 78px; display: grid; place-items: center; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #7a5236, #3e2616 70%); box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.55), 0 0 0 3px #c8963a, 0 0 0 4.5px #120a0e, 0 3px 6px rgba(0, 0, 0, 0.35); }
+.pl-mtitle { font-family: var(--font-title); font-size: 24px; color: #8a4a10; text-shadow: 0 1px 0 rgba(255, 250, 230, 0.7); margin-top: 6px; }
+.pl-mname { font-family: var(--font-display); font-size: 18px; }
+.pl-mastery small { font-size: 14px; color: #5c4630; text-align: center; }
+
+/* ---------------------------------------------------------------- big screens */
+@media (min-width: 900px) {
+  .pl-top { padding: 0 90px; }
+  .pl-back { left: 18px; top: 4px; }
+  .pl-plaque { min-width: 280px; }
+  .pl-title { font-size: 22px; }
+  .pl-cap { top: calc(104px + var(--safe-t)); font-size: 17px; max-width: 460px; }
+  .pl-strip { bottom: calc(14px + var(--safe-b)); }
+  .pl-tab { font-size: 17px; }
+  .pl-tokens, .pl-magic .pl-tokens { grid-template-columns: repeat(7, 1fr); }
+  .pl-tokens.tray { grid-template-rows: none; grid-auto-flow: column; grid-auto-columns: calc((100% - 45px) / 10); }
+  .pl-token { min-height: 70px; font-size: 14px; }
+  .pl-card { width: 80px; }
+  .pl-cmdbtns { width: auto; flex-direction: row; align-items: center; }
+  .pl-cmdbtns .btn { min-width: 118px; }
+  .pl-cards { gap: 5px; justify-content: safe center; }
+  .pl-token { font-size: 13px; }
+  .pl-mastery { top: calc(140px + var(--safe-t)); }
+}
+
+/* ---------------------------------------------------------------- motion */
+@keyframes plRise { from { transform: translate(-50%, 110%); } to { transform: translate(-50%, 0); } }
+@keyframes plSink { to { transform: translate(-50%, 115%); } }
+@keyframes plDrop { from { transform: translateY(-120%); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes plLift { to { transform: translateY(-140%); opacity: 0; } }
+@keyframes plCap { from { opacity: 0; transform: translate(-50%, -6px) scale(0.92); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes plCard { from { opacity: 0; transform: translate(-50%, 16px) scale(0.8) rotate(-3deg); } to { opacity: 1; transform: translate(-50%, 0); } }
+@keyframes plBeat { 0%, 100% { transform: scale(1); } 12% { transform: scale(1.1); } 24% { transform: scale(0.98); } 36% { transform: scale(1.06); } 50% { transform: scale(1); } }
+@keyframes plPulse { 0% { filter: var(--drop-lg) brightness(1); } 30% { filter: var(--drop-lg) brightness(1.35) drop-shadow(0 0 12px rgba(255, 200, 120, 0.9)); } 100% { filter: var(--drop-lg) brightness(1); } }
+@keyframes plGlint { 50% { transform: scale(1.4); opacity: 0.6; } }
+.hh-still .pl-heart, .hh-still .pl-token.new::after { animation: none; }

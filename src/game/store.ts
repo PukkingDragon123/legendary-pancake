@@ -12,6 +12,7 @@ import { AREAS, ITEM_BY_ID, levelOf, TRINKET, ZONE_LEVEL, type LootEntry } from 
 import type { AdventureResult } from './adventure.ts';
 import type { QuestSave } from './quests.ts';
 import { cleanFriend, type FriendSnap } from './social.ts';
+import { cleanPlay, freshPlay, type PlaySave } from './play.ts'; // [play27]
 
 export interface SleepPrefs {
   goalMin: number;
@@ -138,6 +139,8 @@ export interface Save {
   tutorial?: Tutorial;
   /** [postcard] postcards your owl mailed home: place id -> when (the first night spent there; src/game/postcards.ts) */
   postcards?: Record<string, number>;
+  /** [play27] Play mode with your owl: bond, tricks, training energy (src/game/play.ts) */
+  play?: PlaySave;
 }
 /** [tutor] the tour's progress; `gift` says its acorns were already given (a replay does not pay twice) */
 export interface Tutorial { done: boolean; step: number; gift?: boolean }
@@ -169,6 +172,7 @@ export function freshSave(): Save {
     onboarded: false,
     daily: { day: '', gift: false, pets: 0 },
     seen: { zones: [], areas: ['woods'] },
+    play: freshPlay(),
   };
 }
 
@@ -187,7 +191,7 @@ function load(): Save {
       // players from before the tour don't get it pushed on them (Settings can replay it)
       if (s.onboarded && !s.tutorial) s.tutorial = { done: true, step: 99, gift: true };
       // shallow-merge new fields into older saves
-      return migrateProfile(migrateFrames({ ...f, ...s, frameV: s.frameV, home: { ...f.home, ...s.home }, profile: { ...f.profile, ...s.profile }, shop: { ...f.shop, ...s.shop }, look: { ...f.look, ...s.look }, sleep: { ...f.sleep, ...s.sleep }, breath: { ...f.breath, ...s.breath }, settings: { ...f.settings, ...s.settings }, plus: { ...f.plus, ...s.plus }, owned: { ...f.owned, ...s.owned }, daily: { ...f.daily, ...s.daily }, seen: { ...f.seen, ...s.seen }, blocker: { ...f.blocker, ...s.blocker }, diary: cleanDiary(s.diary), tutorial: cleanTutorial(s.tutorial), postcards: cleanPostcards(s.postcards, (s as { travel?: unknown }).travel) }));
+      return migrateProfile(migrateFrames({ ...f, ...s, frameV: s.frameV, home: { ...f.home, ...s.home }, profile: { ...f.profile, ...s.profile }, shop: { ...f.shop, ...s.shop }, look: { ...f.look, ...s.look }, sleep: { ...f.sleep, ...s.sleep }, breath: { ...f.breath, ...s.breath }, settings: { ...f.settings, ...s.settings }, plus: { ...f.plus, ...s.plus }, owned: { ...f.owned, ...s.owned }, daily: { ...f.daily, ...s.daily }, seen: { ...f.seen, ...s.seen }, blocker: { ...f.blocker, ...s.blocker }, diary: cleanDiary(s.diary), tutorial: cleanTutorial(s.tutorial), postcards: cleanPostcards(s.postcards, (s as { travel?: unknown }).travel), play: cleanPlay(s.play) }));
     }
   } catch { /* ignore */ }
   return freshSave();

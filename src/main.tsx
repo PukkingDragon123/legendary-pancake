@@ -22,6 +22,7 @@ import { loadTextures } from './ui/real/tex.ts';
 import { installIconSet } from './ui/chrome/iconset.ts';
 import { installArtPx } from './gfx/artpx.ts'; // one art pixel for the whole game
 import { Scene } from './world/scene.ts';
+import { enterPlay } from './ui/play/state.ts'; // [play27]
 import { fxMoment } from './ui/fx/moment.ts'; // [fx10]
 import { prewarm3D } from './ui/chrome/trans3d.ts';
 import { bindHome } from './build/home-sync.ts'; // [house]
@@ -78,7 +79,7 @@ async function boot() {
     if (e.type === 'tapOwl' && phase.value === 'day' && !breathing.value) {
       scene.owl.poke();
       track('tapPip');
-      say(lines.poke());
+      if (!enterPlay()) say(lines.poke()); // [play27] at home a tap opens Play (petting, magic, emotes, training)
       if (save.value.daily.pets < 5) { edit((x) => { x.daily.pets++; x.coins += 2; }); }
     }
   });

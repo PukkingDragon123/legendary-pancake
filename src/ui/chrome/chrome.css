@@ -90,8 +90,11 @@
 .hh-new { position: absolute; left: -22px; top: 40px; z-index: 2; padding: 2px 6px 1px; font-family: var(--font-display); font-size: var(--t1); line-height: 1; color: #fff6e6; border-radius: 0; background: linear-gradient(#d8443e, #9a2226); box-shadow: 0 2px 3px rgba(30, 8, 4, 0.5), inset 0 1px 1px rgba(255, 200, 190, 0.6); text-shadow: 0 1px 1px rgba(40, 0, 0, 0.6); transform: rotate(-14deg); pointer-events: none; animation: hhNew 1.6s ease-in-out infinite; }
 @keyframes hhNew { 0%, 100% { transform: rotate(-14deg); } 50% { transform: rotate(-8deg) scale(1.08); } }
 @keyframes hhWiggle { 25% { transform: rotate(-8deg); } 50% { transform: rotate(6deg) scale(1.08); } 75% { transform: rotate(-3deg); } }
+/* [play27] seven tags (Play joined the string): on phones of middling height they hang a little closer together, clear
+   of tonight's ticket; on shorter phones in two strings */
+@media (max-width: 899px) and (min-height: 830px) and (max-height: 940px) { .hh-tool { height: max(66px, min(78px, calc((100dvh - 442px) / 6))); z-index: calc(10 - var(--i, 0)); } .hh-badge { top: 15px; } }
 /* short screens: the tags hang in two strings */
-@media (max-height: 740px) {
+@media (max-height: 740px), (max-width: 899px) and (max-height: 829px) {
   .hh-tools { width: 152px; flex-direction: row; flex-wrap: wrap; align-items: flex-start; } /* [ui7] room for the widest label */
   .hh-tool { width: 76px; height: 80px; }
   .hh-toolhang { width: 76px; transform-origin: 38px 4px; }

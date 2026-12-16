@@ -187,6 +187,8 @@ export class Scene {
   stage: Stage | null = null;
   /** takes over the camera while set (cinematics, build mode); return null to fall back to the view */
   director: ((dt: number, t: number) => CamShot | null) | null = null;
+  /** [play27] keep the living room's lamplight and grade while a director holds the camera in it (Play mode's close-up) */
+  keepRoom = false;
   /** fraction of the screen covered by a side panel on the right; the view shifts left to compensate */
   shiftX = 0;
   private shiftXCur = 0;
@@ -734,7 +736,7 @@ export class Scene {
     this.emit({ type: 'outside', on });
   }
   /** [look5] Is the home camera (mostly) inside the living room right now? */
-  get inside() { return this.view === 'home' && this.outK < 0.5 && !this.director; }
+  get inside() { return this.view === 'home' && this.outK < 0.5 && (!this.director || this.keepRoom); }
 
   /**
    * [look5] The living room, close: the camera stands in the open front of the oak at Pip's eye level and looks across
@@ -796,7 +798,7 @@ export class Scene {
   private gradeBase = { exposure: 1, bloom: 0.5, bloomThreshold: 1, vignette: 0.2, vibrance: 0.2, saturation: 1.1, warm: 0.08 };
   private paneBase = new THREE.Color();
   private stepRoomLight(dt: number) {
-    const want = this.view === 'home' && !this.director && !this.stage ? 1 - this.outK : 0;
+    const want = this.view === 'home' && (!this.director || this.keepRoom) && !this.stage ? 1 - this.outK : 0;
     this.inLight += (want - this.inLight) * Math.min(1, dt * 3);
     const k = this.inLight, night = this.sky.night, day = 1 - THREE.MathUtils.smoothstep(night, 0.25, 0.75);
     this.sky.hemi.intensity = this.sky.hemiBase * (1 - k * (0.34 + night * 0.24));

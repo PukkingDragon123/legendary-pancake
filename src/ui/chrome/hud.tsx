@@ -27,6 +27,7 @@ import { clearTransition, installPanelTransitions, panelTransition, previewTrans
 import { installUiFxAuto, lastPointer, uiAdvance, uiAmbient, uiBurst, uiBurstAt, type UiFxKind } from './uifx.ts';
 import { installChromeSkin } from './skin.ts';
 import { iconSrc } from './iconset.ts';
+import { enterPlay } from '../play/state.ts'; // [play27]
 import { installSurfaces } from './surfaces.ts';
 import { textWidthPx, tokenSizes, uiFontPx } from '../font.ts';
 import { artPx } from '../../gfx/artpx.ts';
@@ -270,8 +271,9 @@ function claimedCount() { try { return todaysQuests().filter((q) => q.claimed).l
 
 // ------------------------------------------------------------------ side tools
 
-interface ToolDef { id: NonNullable<Panel>; label: string; tl: Timeline; act: Timeline; fx: UiFxKind; icon?: string; felt: PalRamp }
+interface ToolDef { id: NonNullable<Panel> | 'play'; label: string; tl: Timeline; act: Timeline; fx: UiFxKind; icon?: string; felt: PalRamp }
 const TOOLS: ToolDef[] = [
+  { id: 'play', label: 'Play', tl: [['owl', 4000]], act: [['owl', 300]], fx: 'hearts', icon: 'owl', felt: 'rose' }, // [play27] time with your owl
   { id: 'build', label: 'Build', tl: [['tool_build_0', 2600], ['tool_build_1', 90], ['tool_build_2', 120], ['tool_build_3', 90], ['tool_build_4', 120], ['tool_build_5', 260]], act: rep(seq('tool_build', 5, 70, 1), 2), fx: 'chips', icon: 'tool_build', felt: 'copper' },
   { id: 'shop', label: 'Shop', tl: seq('tool_shop', 6, 260), act: seq('tool_shop', 6, 80), fx: 'acorns', icon: 'tool_shop', felt: 'emerald' },
   { id: 'wardrobe', label: 'Dress up', tl: [...seq('tool_dress', 8, 150), ['tool_dress_6', 1600]], act: rep(seq('tool_dress', 8, 60), 2), fx: 'hearts', icon: 'tool_dress', felt: 'rose' },
@@ -283,7 +285,7 @@ const TOOLS: ToolDef[] = [
 /** [ui5] the side tools' icons: little 3D models from the icon family (src/ui/chrome/iconset.ts); [icons9] each says what
  * it does: a market stall (Shop), a blueprint and pencil (Build), a top hat (Dress up), a checklist scroll (Quests), a
  * globe (Map), gears (Settings) */
-const TOOL_ICON: Partial<Record<string, string>> = { build: 'tool_build', shop: 'tool_shop', wardrobe: 'tool_dress', quests: 'tool_quests', map: 'tool_map', settings: 'tool_settings' };
+const TOOL_ICON: Partial<Record<string, string>> = { play: 'owl', build: 'tool_build', shop: 'tool_shop', wardrobe: 'tool_dress', quests: 'tool_quests', map: 'tool_map', settings: 'tool_settings' };
 const hookCache = new Map<number, string>();
 /**
  * [icons9] What a tool hangs from, instead of a rounded tile behind it: a little brass screw-eye ring at the top centre
@@ -329,7 +331,7 @@ function ToolTag(p: { t: ToolDef; i: number; badge?: number; isNew?: boolean }) 
     haptic(8);
     uiBurstAt(el, 'puff', 5);
     uiBurstAt(el, p.t.fx, 6);
-    setTimeout(() => openPanel(p.t.id), 160);
+    setTimeout(() => { const id = p.t.id; if (id === 'play') enterPlay('pet'); else openPanel(id); }, 160);
   };
   const ico = iconSrc(TOOL_ICON[p.t.id] ?? '', 44 * dpr(), dpr());
   return (
