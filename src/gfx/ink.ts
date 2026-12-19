@@ -110,6 +110,23 @@ export function installInk(): void {
 }
 installInk();
 
+/**
+ * For a renderer that draws onto a see-through canvas (a display case, a thumbnail, a portrait): the ink patch above
+ * writes an ink class (.25-.37) into the alpha of every opaque material, which there becomes the coverage over the
+ * page, so solid objects come out a third opaque, milky and washed-out white. This makes `R` compile its programs from
+ * three's unpatched chunk (opaque parts: alpha 1). Its programs are its own, so the swap only lasts while it renders.
+ */
+export function plainAlpha<R extends THREE.WebGLRenderer>(r: R): R {
+  const SC = THREE.ShaderChunk as unknown as Record<string, string> & { __hhInkOrig?: string };
+  const render = r.render.bind(r);
+  r.render = (sc, cam) => {
+    const cur = SC.opaque_fragment;
+    if (SC.__hhInkOrig) SC.opaque_fragment = SC.__hhInkOrig;
+    try { render(sc, cam); } finally { SC.opaque_fragment = cur; }
+  };
+  return r;
+}
+
 /** Set a material's ink class (a compile-time define; recompiles once if it changed). Call before it first draws. */
 export function inkMaterial<M extends THREE.Material>(m: M, kind: InkKind): M {
   const d = (m.defines ??= {}) as Record<string, string>;

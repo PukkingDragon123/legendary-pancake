@@ -1,0 +1,6 @@
+{
+  "extraKnownMarketplaces": {
+    "pancake-forge": { "source": { "source": "github", "repo": "PukkingDragon123/legendary-pancake" } }
+  },
+  "enabledPlugins": { "forge@pancake-forge": true }
+}

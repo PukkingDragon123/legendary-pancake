@@ -1,0 +1,27 @@
+ฝันดี · Story Board 1 นาที · credits (everything is free to use)
+
+PICTURES
+- No photos. The 3D scenes are the game's own world, rendered for the video: Pip and his owl friends (barn, snowy,
+  burrowing and saw-whet owls) in the treehouse, the clearing, the phone-lock feature and the night flight. They fill
+  the screen in the opening and the title, and play inside walnut frames elsewhere.
+- The interface is the game's own kit: walnut and oak panels, gilt paper cards, slots, brass plaque, enamel buttons,
+  the hanging section sign, the magic bar and the 3D icons. The charts (gauge, ring, flows, tables) are drawn with it.
+- The transitions between sections are the game's own 3D transitions (curtain, page turn, blinds, carved tiles,
+  blueprint, clock face).
+
+MUSIC AND SOUNDS (all from the game's sound library; CC0 1.0 or public domain)
+- Music: "A Small Fire Will Do (Calming Loop)" by Trex0n (Cal McEachern) · CC0 · https://opengameart.org/content/a-small-fire-will-do-calming-loop
+- Night ambience: Barred Owl, Weir Farm National Historical Park · U.S. National Park Service · public domain
+- Cloth whooshes, page turns, paper, clock winding, wood knocks by Joseph Sardin (BigSoundBank) and the game's library · CC0
+- The phone-lock sounds (drag, place, drawer, metal, stamp) and interface sounds by Kenney (www.kenney.nl) and the game's library · CC0 (full list in the game's CREDITS.txt)
+
+FONTS
+- Alegreya and Alegreya Sans (the game's own fonts) · SIL Open Font License 1.1
+- Thai letters: Trirong and IBM Plex Sans Thai Looped · SIL Open Font License 1.1
+
+FILES
+- ฝันดี_1min.mp4                 the video, 1920x1080, 60 s, music + sound effects (record your voice over it)
+- บทพูด_Script_ฝันดี.pdf          the script to say, timed to the video, plus answers for every storyboard box and the references
+- บทพูด_Script.txt               the same script as plain text
+- soundtrack_music_sfx.wav      the music and sound effects on their own
+- hoot-hollow-game.zip          the game itself (newest version with the fixes)

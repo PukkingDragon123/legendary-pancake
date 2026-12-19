@@ -234,8 +234,7 @@ export function SleepScreen() {
 
         <footer class="bd-foot">
           <button class="bd-go btn pillow night" onClick={() => void goToBed()} disabled={busy}>
-            <span class="bd-go-moon" aria-hidden="true" />
-            <span class="bd-go-txt"><b>I’m going to bed</b><small>Lock the phone · pack · fly to {area?.title ?? 'the woods'}</small></span>
+            <span class="bd-go-txt"><b>Go to sleep</b></span>
           </button>
         </footer>
       </>}

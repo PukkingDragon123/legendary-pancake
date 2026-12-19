@@ -5,6 +5,7 @@
 import * as THREE from 'three';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { instanceGLB } from '../../gfx/glb.ts';
+import { plainAlpha } from '../../gfx/ink.ts';
 
 export class SouvenirView {
   private r: THREE.WebGLRenderer;
@@ -24,7 +25,7 @@ export class SouvenirView {
   private shadow: THREE.Mesh;
 
   constructor(private canvas: HTMLCanvasElement) {
-    this.r = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' });
+    this.r = plainAlpha(new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'low-power' })); // solid colours, not milky
     this.r.setPixelRatio(Math.min(2, devicePixelRatio || 1));
     this.r.outputColorSpace = THREE.SRGBColorSpace;
     this.r.toneMapping = THREE.ACESFilmicToneMapping;

@@ -1,0 +1,6 @@
+# pip install -r forge/requirements.txt   (Python 3.13; bpy is optional = headless Blender)
+pillow>=11
+numpy>=2
+opencv-python-headless>=4.10
+scipy>=1.14
+bpy>=5.2 ; python_version == "3.13"

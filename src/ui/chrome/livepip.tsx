@@ -18,6 +18,7 @@ import { sceneRef } from '../state.ts';
 import { FRAME_OPEN, FRAME_D, frameArt, frameSkyOf, portraitSky } from './frameart.ts';
 import { texReady } from '../real/tex.ts';
 import { uiBurstAt, type UiFxKind } from './uifx.ts';
+import { plainAlpha } from '../../gfx/ink.ts';
 
 /** [ui7] device px across the owl's render: sharp, anti-aliased, at the screen's own resolution */
 const artPx = () => (window as unknown as { __pipArt?: number }).__pipArt || Math.round(64 * Math.min(3, Math.max(1, (typeof devicePixelRatio === 'number' && devicePixelRatio) || 1)));
@@ -63,7 +64,7 @@ class OwlCam {
     const c = (this.canvas = document.createElement('canvas'));
     c.width = c.height = ART;
     c.className = 'lp-canvas';
-    this.R = new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+    this.R = plainAlpha(new THREE.WebGLRenderer({ canvas: c, alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'low-power' }));
     this.R.setPixelRatio(1);
     this.R.setSize(ART, ART, false);
     this.R.setClearColor(0x000000, 0);

@@ -18,6 +18,7 @@ import { lootTable } from '../game/catalog.ts';
 import { App } from '../ui/app.tsx';
 import { panel } from '../ui/state.ts';
 import { departing } from '../ui/sleep.tsx';
+import { installIconSet } from '../ui/chrome/iconset.ts';
 
 const q = new URLSearchParams(location.search);
 const screen = q.get('s') ?? 'art';
@@ -60,6 +61,7 @@ function seed() {
     x.nights = nights;
     x.streak = 3; x.bestStreak = 6;
     x.profile = { ...x.profile, latency: 'long', phone: 'nightly', caffeine: 'late', chronotype: 'owl', goals: ['Fall asleep faster', 'Less stress'], relax: ['reading'], interviewed: true };
+    x.tutorial = { done: true, step: 99, gift: true }; // dev screens: the tour is over
   });
 }
 function startFakeNight() {
@@ -70,6 +72,7 @@ function startFakeNight() {
 
 async function boot() {
   await loadTextures(); installRealSkin();
+  await installIconSet(); // the app's real icons, as in main.tsx
   try { await document.fonts.load('20px "TBME Body"'); } catch { /* */ }
   const root = document.getElementById('ui')!;
   root.style.pointerEvents = 'auto';
