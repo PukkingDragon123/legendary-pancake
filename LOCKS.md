@@ -16,7 +16,3 @@
 - face: round eyes with SMALL irises, gap-tooth grin, sunburnt nose, hair hacked short + sticking out on one side
 - odd: dried cracked mud up to the thighs · fish-hook earring · pose: hip cocked, holding the eel's head away from her face
 - palette: mud umber #3b2f25 #6b5a3e · sea-grass olive #7d8f5b · faded denim #4f6d8a · cream #e9d6b0 · accent coral #ff6f59
-
-## 2026-12-19 STYLE (anime characters)
-- match menglow 'Unexpected Reunion' (sketchfab 1e67109206) 1:1: shadeless NPR, hand-painted hard-brush shading, thin warm-brown lines, hand-drawn eyes
-- original characters only (style, not the character) · no code-drawn faces
