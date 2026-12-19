@@ -1,0 +1,11 @@
+The Haar · original kaiju for the game (hand-painted game look) · credits
+
+BASE MESH (licensed, human-made; reshaped, re-topologised, re-UV'd and fully hand-painted for this creature)
+- "Retro Tyrannosaurus" (https://sketchfab.com/3d-models/retro-tyrannosaurus-15f2e48c10314f0ca890b74c978c6427)
+  by Graham (https://sketchfab.com/Graham.Jolliffe), licensed under CC-BY-4.0 (http://creativecommons.org/licenses/by/4.0/)
+
+FILES
+- TheHaar.glb               game asset: 12,988 tris, 1 unlit material (KHR_materials_unlit), 2K painted albedo, alpha-clip grass, double-sided
+- TheHaar_albedo_2k.png     the painted texture (light + AO painted in; reads with lighting off)
+- TheHaar_hero.png          hero shot: estuary mudflat at dusk, sea fog, gill steam, grandma's trap line, stilt hut and boat for scale
+- TheHaar_turntable.png     3/4 · front · side · back · head · eye-turret close-ups (unlit, the actual game look)

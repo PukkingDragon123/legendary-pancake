@@ -16,3 +16,13 @@
 - face: round eyes with SMALL irises, gap-tooth grin, sunburnt nose, hair hacked short + sticking out on one side
 - odd: dried cracked mud up to the thighs · fish-hook earring · pose: hip cocked, holding the eel's head away from her face
 - palette: mud umber #3b2f25 #6b5a3e · sea-grass olive #7d8f5b · faded denim #4f6d8a · cream #e9d6b0 · accent coral #ff6f59
+- 2026-12-19 amend (user asked "make the hair long, beautiful, animated"): hair is now long and wind-animated (physics sim), replacing "hacked short"
+
+## 2026-12-19 CREATURE: The Haar (kaiju concept A) · style: hand-painted game look (same rules as STYLE above)
+- estuary kaiju, upright heavy-hipped biped with a long paddle tail; walks through grandma's trap line and drags it along
+- head: wide flat frog-croc skull · mudskipper eyes on fleshy turrets (lidded cups) · catfish barbels · needle teeth
+- body: lungfish lobe-fin arms · croc scute ridge into a torn fin-sail on the tail, snagged with rope, nets and eel traps
+- surface: wet glossy umber skin, dried cracked mud crust up to the thighs, marsh grass growing in the crust on its back
+- gill bellows that blast boiling brine fog (coral ember glow inside the slits)
+- palette: mud umber · sea-grass olive · bone · coral gill glow (accent ≤10 %)
+- base: built on a licensed human-made base mesh: "Retro Tyrannosaurus" by Graham (sketchfab.com/Graham.Jolliffe), CC-BY-4.0
