@@ -9,3 +9,10 @@
 - edges: painted glints 2–6 px @1K, brightest on top edges, broken every 10–30 px
 - shapes: organic, tapered ≥30 %, bowed planks 2–5°, 60/30/10 masses
 - palette: set at the first asset, then locked here
+
+## 2026-12-19 CHARACTER: mudflat eel-trap kid (concept B)
+- 16, works her grandma's eel traps; loud, laughs first, can't keep a secret
+- silhouette: chest-high waders 2 sizes too big (rolled, patched) · cone woven trap on her back · live eel round her neck like a scarf
+- face: round eyes with SMALL irises, gap-tooth grin, sunburnt nose, hair hacked short + sticking out on one side
+- odd: dried cracked mud up to the thighs · fish-hook earring · pose: hip cocked, holding the eel's head away from her face
+- palette: mud umber #3b2f25 #6b5a3e · sea-grass olive #7d8f5b · faded denim #4f6d8a · cream #e9d6b0 · accent coral #ff6f59
