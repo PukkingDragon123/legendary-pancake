@@ -32,6 +32,7 @@ handpainted · painterly (Arcane-like technique) · blocky-mc · blockbench-hd �
 - Roblox: never build R6/custom humanoid rigs; use the original Roblox rig + their face pack.
 - Animation is physics-based (springs, IK, ragdoll, secondary motion). No prototypes.
 - Short replies.
+- NO code-drawn faces or bodies (SDF heads, script-painted eyes, procedural anime). They read as 'AI slop'. Faces come from human-made art: artist base mesh + hand-drawn face sheet, or the user's own.
 
 ## Rating calibration (use for every score you give)
 | score | means |
@@ -45,3 +46,4 @@ handpainted · painterly (Arcane-like technique) · blocky-mc · blockbench-hd �
 They judge harsher than you think. If unsure between two scores, give the lower.
 
 ## Learned (append one line per pick, reject or complaint: `date · item · what they liked/hated · rule`)
+- 2026-12-19 · eel-trap kid, code-built anime (SDF body, PIL-drawn face, cel renderer) · hated: 'AI slop, deformed creature, obviously code drawn' · never show procedural faces; match the ref style 1:1 or don't show it
